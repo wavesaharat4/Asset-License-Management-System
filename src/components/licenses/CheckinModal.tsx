@@ -1,0 +1,106 @@
+"use client";
+
+import { useState } from "react";
+import type { LicenseAssignmentRecord, SoftwareLicenseRecord } from "@/types/itam";
+import { Modal } from "@/components/ui/Modal";
+
+interface CheckinModalProps {
+  open: boolean;
+  onClose: () => void;
+  onCheckedIn: (license: SoftwareLicenseRecord) => void;
+  license: SoftwareLicenseRecord | null;
+  assignment: LicenseAssignmentRecord | null;
+}
+
+export function CheckinModal({
+  open,
+  onClose,
+  onCheckedIn,
+  license,
+  assignment,
+}: CheckinModalProps) {
+  const [notes, setNotes] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!license || !assignment) return null;
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!license || !assignment) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/licenses/${license.id}/checkin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          assignment_id: assignment.id,
+          notes: notes || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Check-in failed");
+      setNotes("");
+      onClose();
+      onCheckedIn(data.license || license);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={`Check-in: ${license.license_name}`}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error && (
+          <div className="rounded-lg border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+            {error}
+          </div>
+        )}
+
+        <div className="surface-subtle p-3.5 text-xs space-y-1 text-slate-100">
+          <div>
+            <span className="text-slate-200">Holder:</span>{" "}
+            <strong className="text-white">{assignment.user_name || "-"}</strong>
+          </div>
+          {assignment.hardware_asset_tag && (
+            <div>
+              <span className="text-slate-200">Device:</span>{" "}
+              <span className="font-mono text-indigo-300">
+                {assignment.hardware_asset_tag} ({assignment.hardware_name})
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-slate-100 mb-1">
+            Reason / Notes
+          </label>
+          <input
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="e.g. Offboarding / Reassignment"
+            className="input-dark"
+          />
+        </div>
+
+        <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+          <button type="button" onClick={onClose} className="btn-secondary">
+            Cancel
+          </button>
+          <button type="submit" disabled={saving} className="btn-danger">
+            {saving ? "Processing..." : "Confirm Check-in"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

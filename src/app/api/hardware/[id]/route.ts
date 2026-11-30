@@ -1,0 +1,287 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { query, withTransaction } from "@/lib/db";
+import { requireAdmin, requireAuth } from "@/lib/auth";
+import { isValidUuid } from "@/lib/utils";
+import type {
+  HardwareActionType,
+  HardwareAssetRecord,
+  HardwareLogRecord,
+  LicenseAssignmentRecord,
+} from "@/types/itam";
+
+const updateHardwareSchema = z.object({
+  asset_tag: z.string().trim().min(2).max(50).optional(),
+  name: z.string().trim().min(2).max(150).optional(),
+  category_id: z.string().uuid().optional(),
+  serial_number: z.string().trim().min(2).max(100).optional(),
+  specifications: z.record(z.string(), z.string()).optional(),
+  lifecycle_status: z
+    .enum(["IN_STOCK", "IN_USE", "MAINTENANCE", "RETIRED"])
+    .optional(),
+  location: z.string().trim().min(1).max(150).optional(),
+  assigned_to_user_id: z.string().uuid().optional().nullable(),
+  purchase_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  purchase_cost: z.coerce.number().min(0).optional(),
+  warranty_expiry_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .nullable()
+    .or(z.literal("")),
+  notes: z.string().max(2000).optional().nullable(),
+  change_note: z.string().max(500).optional(),
+});
+
+export async function GET(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+
+  const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "รหัสทรัพย์สิน (UUID) ไม่ถูกต้อง" }, { status: 400 });
+  }
+
+  const assetRes = await query<HardwareAssetRecord>(
+    `SELECT
+       h.*,
+       c.name AS category_name,
+       u.full_name AS holder_name,
+       u.email AS holder_email,
+       u.department AS holder_department,
+       CASE
+         WHEN h.warranty_expiry_date IS NULL THEN NULL
+         ELSE (h.warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date)::int
+       END AS days_until_warranty_expiry
+     FROM hardware_assets h
+     JOIN categories c ON c.id = h.category_id
+     LEFT JOIN users u ON u.id = h.assigned_to_user_id
+     WHERE h.id = $1`,
+    [id]
+  );
+
+  if (assetRes.rows.length === 0) {
+    return NextResponse.json({ error: "ไม่พบข้อมูลฮาร์ดแวร์" }, { status: 404 });
+  }
+
+  const [logsRes, licensesRes] = await Promise.all([
+    query<HardwareLogRecord>(
+      `SELECT
+         l.*,
+         hu.full_name AS holder_name,
+         au.full_name AS actor_name
+       FROM hardware_logs l
+       LEFT JOIN users hu ON hu.id = l.holder_user_id
+       JOIN users au ON au.id = l.actor_user_id
+       WHERE l.hardware_id = $1
+       ORDER BY l.created_at DESC`,
+      [id]
+    ),
+    query<LicenseAssignmentRecord>(
+      `SELECT
+         la.*,
+         sl.license_name,
+         sl.vendor,
+         sl.license_type,
+         u.full_name AS user_name
+       FROM license_assignments la
+       JOIN software_licenses sl ON sl.id = la.license_id
+       LEFT JOIN users u ON u.id = la.user_id
+       WHERE la.hardware_id = $1 AND la.is_active = TRUE
+       ORDER BY la.assigned_at DESC`,
+      [id]
+    ),
+  ]);
+
+  return NextResponse.json({
+    asset: assetRes.rows[0],
+    logs: logsRes.rows,
+    boundLicenses: licensesRes.rows,
+  });
+}
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
+
+  const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "รหัสทรัพย์สินไม่ถูกต้อง" }, { status: 400 });
+  }
+
+  try {
+    const body = await request.json();
+    const parsed = updateHardwareSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "ข้อมูลไม่ถูกต้อง" },
+        { status: 400 }
+      );
+    }
+
+    const d = parsed.data;
+
+    const updated = await withTransaction(async (client) => {
+      const existingRes = await client.query<HardwareAssetRecord>(
+        `SELECT * FROM hardware_assets WHERE id = $1 FOR UPDATE`,
+        [id]
+      );
+      if (existingRes.rows.length === 0) {
+        return null;
+      }
+      const prev = existingRes.rows[0];
+
+      const nextStatus = d.lifecycle_status ?? prev.lifecycle_status;
+      const nextHolder =
+        d.assigned_to_user_id !== undefined
+          ? d.assigned_to_user_id
+          : prev.assigned_to_user_id;
+      const warrantyDate =
+        d.warranty_expiry_date !== undefined
+          ? d.warranty_expiry_date || null
+          : prev.warranty_expiry_date;
+
+      const upd = await client.query<HardwareAssetRecord>(
+        `UPDATE hardware_assets SET
+           asset_tag = COALESCE($2, asset_tag),
+           name = COALESCE($3, name),
+           category_id = COALESCE($4, category_id),
+           serial_number = COALESCE($5, serial_number),
+           specifications = COALESCE($6::jsonb, specifications),
+           lifecycle_status = $7,
+           location = COALESCE($8, location),
+           assigned_to_user_id = $9,
+           purchase_date = COALESCE($10, purchase_date),
+           purchase_cost = COALESCE($11, purchase_cost),
+           warranty_expiry_date = $12,
+           notes = CASE WHEN $13::boolean THEN $14 ELSE notes END,
+           updated_at = NOW()
+         WHERE id = $1
+         RETURNING *`,
+        [
+          id,
+          d.asset_tag ?? null,
+          d.name ?? null,
+          d.category_id ?? null,
+          d.serial_number ?? null,
+          d.specifications ? JSON.stringify(d.specifications) : null,
+          nextStatus,
+          d.location ?? null,
+          nextHolder,
+          d.purchase_date ?? null,
+          d.purchase_cost ?? null,
+          warrantyDate,
+          d.notes !== undefined,
+          d.notes ?? null,
+        ]
+      );
+
+      let actionType: HardwareActionType = "STATUS_CHANGE";
+      if (nextStatus === "RETIRED" && prev.lifecycle_status !== "RETIRED") {
+        actionType = "RETIRED";
+      } else if (nextHolder && nextHolder !== prev.assigned_to_user_id) {
+        actionType = "ASSIGNED";
+      } else if (!nextHolder && prev.assigned_to_user_id) {
+        actionType = "RETURNED";
+      }
+
+      await client.query(
+        `INSERT INTO hardware_logs (
+           hardware_id, action_type, previous_status, new_status,
+           holder_user_id, actor_user_id, notes
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [
+          id,
+          actionType,
+          prev.lifecycle_status,
+          nextStatus,
+          nextHolder,
+          auth.user.id,
+          d.change_note || "อัปเดตข้อมูลฮาร์ดแวร์",
+        ]
+      );
+
+      return upd.rows[0];
+    });
+
+    if (!updated) {
+      return NextResponse.json({ error: "ไม่พบข้อมูลฮาร์ดแวร์" }, { status: 404 });
+    }
+    return NextResponse.json({ asset: updated });
+  } catch (err: unknown) {
+    const pgErr = err as { code?: string };
+    if (pgErr.code === "23505") {
+      return NextResponse.json(
+        { error: "Asset Tag หรือ Serial Number ซ้ำกับรายการอื่น" },
+        { status: 409 }
+      );
+    }
+    console.error("Update hardware error:", err);
+    return NextResponse.json({ error: "ไม่สามารถอัปเดตฮาร์ดแวร์ได้" }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
+
+  const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "รหัสทรัพย์สินไม่ถูกต้อง" }, { status: 400 });
+  }
+
+  try {
+    const deleted = await withTransaction(async (client) => {
+      const prevRes = await client.query<HardwareAssetRecord>(
+        `SELECT * FROM hardware_assets WHERE id = $1 FOR UPDATE`,
+        [id]
+      );
+      if (prevRes.rows.length === 0) return null;
+      const prev = prevRes.rows[0];
+
+      const upd = await client.query<HardwareAssetRecord>(
+        `UPDATE hardware_assets
+         SET is_deleted = TRUE,
+             deleted_at = NOW(),
+             lifecycle_status = 'RETIRED',
+             assigned_to_user_id = NULL,
+             updated_at = NOW()
+         WHERE id = $1
+         RETURNING *`,
+        [id]
+      );
+
+      await client.query(
+        `INSERT INTO hardware_logs (
+           hardware_id, action_type, previous_status, new_status,
+           holder_user_id, actor_user_id, notes
+         ) VALUES ($1, 'SOFT_DELETED', $2, 'RETIRED', NULL, $3, $4)`,
+        [
+          id,
+          prev.lifecycle_status,
+          auth.user.id,
+          `Soft Delete: ปลดระวางและย้ายเข้าคลังเก็บถาวร (${prev.asset_tag})`,
+        ]
+      );
+
+      return upd.rows[0];
+    });
+
+    if (!deleted) {
+      return NextResponse.json({ error: "ไม่พบข้อมูลฮาร์ดแวร์" }, { status: 404 });
+    }
+    return NextResponse.json({ asset: deleted });
+  } catch (err) {
+    console.error("Soft delete hardware error:", err);
+    return NextResponse.json({ error: "ไม่สามารถลบทรัพย์สินได้" }, { status: 500 });
+  }
+}

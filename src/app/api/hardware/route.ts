@@ -1,0 +1,200 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { query, withTransaction } from "@/lib/db";
+import { requireAdmin, requireAuth } from "@/lib/auth";
+import type { HardwareAssetRecord } from "@/types/itam";
+
+const createHardwareSchema = z.object({
+  asset_tag: z.string().trim().min(2, "กรุณาระบุ Asset Tag").max(50),
+  name: z.string().trim().min(2, "กรุณาระบุชื่ออุปกรณ์").max(150),
+  category_id: z.string().uuid("กรุณาเลือกหมวดหมู่"),
+  serial_number: z.string().trim().min(2, "กรุณาระบุ Serial Number").max(100),
+  specifications: z.record(z.string(), z.string()).default({}),
+  lifecycle_status: z
+    .enum(["IN_STOCK", "IN_USE", "MAINTENANCE", "RETIRED"])
+    .default("IN_STOCK"),
+  location: z.string().trim().min(1, "กรุณาระบุสถานที่ตั้ง").max(150),
+  assigned_to_user_id: z.string().uuid().optional().nullable(),
+  purchase_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "รูปแบบวันที่ไม่ถูกต้อง"),
+  purchase_cost: z.coerce.number().min(0).default(0),
+  warranty_expiry_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .nullable()
+    .or(z.literal("")),
+  notes: z.string().max(2000).optional().nullable(),
+});
+
+export async function GET(request: Request) {
+  const auth = await requireAuth();
+  if (auth.error) return auth.error;
+
+  const { searchParams } = new URL(request.url);
+  const q = searchParams.get("q")?.trim() || "";
+  const categoryId = searchParams.get("categoryId")?.trim() || "";
+  const status = searchParams.get("status")?.trim() || "";
+  const warrantyStatus = searchParams.get("warrantyStatus")?.trim() || "";
+  const department = searchParams.get("department")?.trim() || "";
+  const includeDeleted =
+    auth.user.role === "ADMIN" &&
+    searchParams.get("includeDeleted") === "true";
+
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+
+  if (!includeDeleted) {
+    conditions.push("h.is_deleted = FALSE");
+  }
+
+  // USER role can only list their own assigned hardware
+  if (auth.user.role === "USER") {
+    params.push(auth.user.id);
+    conditions.push(`h.assigned_to_user_id = $${params.length}`);
+  }
+
+  if (q) {
+    params.push(`%${q}%`);
+    const idx = params.length;
+    conditions.push(`(
+      h.asset_tag ILIKE $${idx}
+      OR h.name ILIKE $${idx}
+      OR h.serial_number ILIKE $${idx}
+      OR h.location ILIKE $${idx}
+      OR COALESCE(u.full_name, '') ILIKE $${idx}
+      OR h.specifications::text ILIKE $${idx}
+    )`);
+  }
+
+  if (categoryId) {
+    params.push(categoryId);
+    conditions.push(`h.category_id = $${params.length}`);
+  }
+
+  if (status) {
+    params.push(status);
+    conditions.push(`h.lifecycle_status = $${params.length}`);
+  }
+
+  if (department) {
+    params.push(department);
+    conditions.push(`u.department = $${params.length}`);
+  }
+
+  if (warrantyStatus === "expiring_30") {
+    conditions.push(
+      `h.warranty_expiry_date IS NOT NULL AND (h.warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) BETWEEN 0 AND 30`
+    );
+  } else if (warrantyStatus === "expired") {
+    conditions.push(
+      `h.warranty_expiry_date IS NOT NULL AND h.warranty_expiry_date < (NOW() AT TIME ZONE 'Asia/Bangkok')::date`
+    );
+  } else if (warrantyStatus === "valid") {
+    conditions.push(
+      `h.warranty_expiry_date IS NOT NULL AND (h.warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) > 30`
+    );
+  }
+
+  const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+  const res = await query<HardwareAssetRecord>(
+    `SELECT
+       h.*,
+       c.name AS category_name,
+       u.full_name AS holder_name,
+       u.email AS holder_email,
+       u.department AS holder_department,
+       CASE
+         WHEN h.warranty_expiry_date IS NULL THEN NULL
+         ELSE (h.warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date)::int
+       END AS days_until_warranty_expiry
+     FROM hardware_assets h
+     JOIN categories c ON c.id = h.category_id
+     LEFT JOIN users u ON u.id = h.assigned_to_user_id
+     ${whereSql}
+     ORDER BY h.is_deleted ASC, h.created_at DESC`,
+    params
+  );
+
+  return NextResponse.json({ assets: res.rows });
+}
+
+export async function POST(request: Request) {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
+
+  try {
+    const body = await request.json();
+    const parsed = createHardwareSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "ข้อมูลฮาร์ดแวร์ไม่ถูกต้อง" },
+        { status: 400 }
+      );
+    }
+
+    const d = parsed.data;
+    const warrantyDate = d.warranty_expiry_date || null;
+    const holderId = d.assigned_to_user_id || null;
+
+    const created = await withTransaction(async (client) => {
+      const ins = await client.query<HardwareAssetRecord>(
+        `INSERT INTO hardware_assets (
+           asset_tag, name, category_id, serial_number, specifications,
+           lifecycle_status, location, assigned_to_user_id, purchase_date,
+           purchase_cost, warranty_expiry_date, notes
+         ) VALUES (
+           $1, $2, $3, $4, $5::jsonb,
+           $6, $7, $8, $9,
+           $10, $11, $12
+         ) RETURNING *`,
+        [
+          d.asset_tag,
+          d.name,
+          d.category_id,
+          d.serial_number,
+          JSON.stringify(d.specifications),
+          d.lifecycle_status,
+          d.location,
+          holderId,
+          d.purchase_date,
+          d.purchase_cost,
+          warrantyDate,
+          d.notes || null,
+        ]
+      );
+
+      const asset = ins.rows[0];
+      await client.query(
+        `INSERT INTO hardware_logs (
+           hardware_id, action_type, previous_status, new_status,
+           holder_user_id, actor_user_id, notes
+         ) VALUES ($1, 'CREATED', NULL, $2, $3, $4, $5)`,
+        [
+          asset.id,
+          asset.lifecycle_status,
+          holderId,
+          auth.user.id,
+          d.notes || `ลงทะเบียนทรัพย์สินใหม่ (${asset.asset_tag})`,
+        ]
+      );
+
+      return asset;
+    });
+
+    return NextResponse.json({ asset: created }, { status: 201 });
+  } catch (err: unknown) {
+    const pgErr = err as { code?: string };
+    if (pgErr.code === "23505") {
+      return NextResponse.json(
+        { error: "Asset Tag หรือ Serial Number นี้มีอยู่ในระบบแล้ว" },
+        { status: 409 }
+      );
+    }
+    console.error("Create hardware error:", err);
+    return NextResponse.json(
+      { error: "ไม่สามารถลงทะเบียนฮาร์ดแวร์ได้" },
+      { status: 500 }
+    );
+  }
+}

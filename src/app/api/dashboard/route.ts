@@ -1,0 +1,234 @@
+import { NextResponse } from "next/server";
+import { query } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
+import type { DashboardSummary, LicenseType } from "@/types/itam";
+
+export async function GET() {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
+
+  const [
+    hwStatsRes,
+    licSummaryRes,
+    licListRes,
+    sunkCostRes,
+    expiringHwRes,
+    expiringLicRes,
+  ] = await Promise.all([
+    query<{ total_active: number; in_maintain: number; expiring_hw: number }>(`
+      SELECT
+        COUNT(*) FILTER (WHERE is_deleted = FALSE)::int AS total_active,
+        COUNT(*) FILTER (WHERE is_deleted = FALSE AND lifecycle_status = 'MAINTENANCE')::int AS in_maintain,
+        COUNT(*) FILTER (
+          WHERE is_deleted = FALSE
+            AND warranty_expiry_date IS NOT NULL
+            AND (warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) BETWEEN 0 AND 30
+        )::int AS expiring_hw
+      FROM hardware_assets
+    `),
+    query<{
+      total_seats: number;
+      assigned_seats: number;
+      expiring_lic: number;
+    }>(`
+      SELECT
+        COALESCE(SUM(total_seats), 0)::int AS total_seats,
+        COALESCE(SUM(assigned_seats), 0)::int AS assigned_seats,
+        COUNT(*) FILTER (
+          WHERE status = 'ACTIVE'
+            AND expiry_date IS NOT NULL
+            AND (expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) BETWEEN 0 AND 30
+        )::int AS expiring_lic
+      FROM software_licenses
+      WHERE status = 'ACTIVE'
+    `),
+    query<{
+      id: string;
+      license_name: string;
+      vendor: string;
+      license_type: LicenseType;
+      assigned_seats: number;
+      total_seats: number;
+    }>(`
+      SELECT id, license_name, vendor, license_type, assigned_seats, total_seats
+      FROM software_licenses
+      WHERE status = 'ACTIVE'
+      ORDER BY total_seats DESC, license_name ASC
+    `),
+    query<{
+      id: string;
+      license_name: string;
+      vendor: string;
+      total_seats: number;
+      assigned_seats: number;
+      unused_seats: number;
+      expiry_date: string;
+      days_remaining: number;
+      purchase_cost: string;
+    }>(`
+      SELECT
+        id,
+        license_name,
+        vendor,
+        total_seats,
+        assigned_seats,
+        (total_seats - assigned_seats)::int AS unused_seats,
+        expiry_date::text,
+        (expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date)::int AS days_remaining,
+        purchase_cost
+      FROM software_licenses
+      WHERE status = 'ACTIVE'
+        AND license_type = 'SUBSCRIPTION'
+        AND expiry_date IS NOT NULL
+        AND (expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) BETWEEN 0 AND 45
+        AND (total_seats - assigned_seats) > 0
+      ORDER BY (total_seats - assigned_seats) DESC
+    `),
+    query<{
+      id: string;
+      asset_tag: string;
+      name: string;
+      category_name: string;
+      warranty_expiry_date: string;
+      days_remaining: number;
+    }>(`
+      SELECT
+        h.id,
+        h.asset_tag,
+        h.name,
+        c.name AS category_name,
+        h.warranty_expiry_date::text,
+        (h.warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date)::int AS days_remaining
+      FROM hardware_assets h
+      JOIN categories c ON c.id = h.category_id
+      WHERE h.is_deleted = FALSE
+        AND h.warranty_expiry_date IS NOT NULL
+        AND (h.warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) BETWEEN 0 AND 30
+      ORDER BY days_remaining ASC
+    `),
+    query<{
+      id: string;
+      license_name: string;
+      vendor: string;
+      expiry_date: string;
+      days_remaining: number;
+    }>(`
+      SELECT
+        id,
+        license_name,
+        vendor,
+        expiry_date::text,
+        (expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date)::int AS days_remaining
+      FROM software_licenses
+      WHERE status = 'ACTIVE'
+        AND expiry_date IS NOT NULL
+        AND (expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) BETWEEN 0 AND 30
+      ORDER BY days_remaining ASC
+    `),
+  ]);
+
+  const hwStats = hwStatsRes.rows[0] ?? {
+    total_active: 0,
+    in_maintain: 0,
+    expiring_hw: 0,
+  };
+  const licSum = licSummaryRes.rows[0] ?? {
+    total_seats: 0,
+    assigned_seats: 0,
+    expiring_lic: 0,
+  };
+
+  const utilizationPct =
+    licSum.total_seats > 0
+      ? Math.round((licSum.assigned_seats / licSum.total_seats) * 100)
+      : 0;
+
+  const licenseQuotaBreakdown = licListRes.rows.map((l) => ({
+    id: l.id,
+    license_name: l.license_name,
+    vendor: l.vendor,
+    license_type: l.license_type,
+    assigned_seats: l.assigned_seats,
+    available_seats: Math.max(l.total_seats - l.assigned_seats, 0),
+    total_seats: l.total_seats,
+    utilization_pct:
+      l.total_seats > 0
+        ? Math.round((l.assigned_seats / l.total_seats) * 100)
+        : 0,
+  }));
+
+  const sunkCostAlerts = sunkCostRes.rows.map((s) => {
+    const cost = Number(s.purchase_cost) || 0;
+    const waste =
+      s.total_seats > 0 ? Math.round((cost / s.total_seats) * s.unused_seats) : 0;
+    return {
+      id: s.id,
+      license_name: s.license_name,
+      vendor: s.vendor,
+      total_seats: s.total_seats,
+      assigned_seats: s.assigned_seats,
+      unused_seats: s.unused_seats,
+      expiry_date: s.expiry_date,
+      days_remaining: s.days_remaining,
+      purchase_cost: cost,
+      estimated_waste: waste,
+    };
+  });
+
+  const unusedSeatsExpiringSoon = sunkCostAlerts.reduce(
+    (acc, cur) => acc + cur.unused_seats,
+    0
+  );
+  const estimatedUnusedValue = sunkCostAlerts.reduce(
+    (acc, cur) => acc + cur.estimated_waste,
+    0
+  );
+
+  const upcomingExpirations = [
+    ...expiringHwRes.rows.map((h) => ({
+      id: h.id,
+      target_type: "HARDWARE_WARRANTY" as const,
+      name: `${h.asset_tag} - ${h.name}`,
+      subtitle: `Hardware Warranty · ${h.category_name}`,
+      expiry_date: h.warranty_expiry_date,
+      days_remaining: h.days_remaining,
+      threshold_bucket: (h.days_remaining <= 7
+        ? "7d"
+        : h.days_remaining <= 15
+          ? "15d"
+          : "30d") as "7d" | "15d" | "30d",
+    })),
+    ...expiringLicRes.rows.map((l) => ({
+      id: l.id,
+      target_type: "SOFTWARE_LICENSE" as const,
+      name: l.license_name,
+      subtitle: `Software License · ${l.vendor}`,
+      expiry_date: l.expiry_date,
+      days_remaining: l.days_remaining,
+      threshold_bucket: (l.days_remaining <= 7
+        ? "7d"
+        : l.days_remaining <= 15
+          ? "15d"
+          : "30d") as "7d" | "15d" | "30d",
+    })),
+  ].sort((a, b) => a.days_remaining - b.days_remaining);
+
+  const summary: DashboardSummary = {
+    kpis: {
+      totalActiveHardware: hwStats.total_active,
+      hardwareInMaintain: hwStats.in_maintain,
+      totalLicenseSeats: licSum.total_seats,
+      assignedLicenseSeats: licSum.assigned_seats,
+      licenseUtilizationPct: utilizationPct,
+      expiringWithin30Days: hwStats.expiring_hw + licSum.expiring_lic,
+      unusedSeatsExpiringSoon,
+      sunkCostLicenseCount: sunkCostAlerts.length,
+      estimatedUnusedValue,
+    },
+    licenseQuotaBreakdown,
+    sunkCostAlerts,
+    upcomingExpirations,
+  };
+
+  return NextResponse.json(summary);
+}

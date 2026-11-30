@@ -1,0 +1,85 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { query } from "@/lib/db";
+import { requireAdmin } from "@/lib/auth";
+import {
+  ALERT_RECIPIENT_SETTING_KEY,
+  getAlertRecipientConfig,
+  parseEmailList,
+} from "@/lib/settings";
+
+const updateSettingsSchema = z.object({
+  alertRecipientEmail: z.string().max(1000).optional(),
+  resetToEnv: z.boolean().optional(),
+});
+
+const singleEmailSchema = z.string().email();
+
+export async function GET() {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
+
+  const config = await getAlertRecipientConfig();
+  return NextResponse.json(config);
+}
+
+export async function PATCH(request: Request) {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
+
+  try {
+    const body = await request.json();
+    const parsed = updateSettingsSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "ข้อมูลไม่ถูกต้อง" },
+        { status: 400 }
+      );
+    }
+
+    if (parsed.data.resetToEnv) {
+      await query(`DELETE FROM system_settings WHERE key = $1`, [
+        ALERT_RECIPIENT_SETTING_KEY,
+      ]);
+      const config = await getAlertRecipientConfig();
+      return NextResponse.json(config);
+    }
+
+    const emails = parseEmailList(parsed.data.alertRecipientEmail);
+    if (emails.length === 0) {
+      return NextResponse.json(
+        { error: "กรุณาระบุอีเมลผู้รับอย่างน้อย 1 อีเมล" },
+        { status: 400 }
+      );
+    }
+
+    for (const email of emails) {
+      if (!singleEmailSchema.safeParse(email).success) {
+        return NextResponse.json(
+          { error: `รูปแบบอีเมลไม่ถูกต้อง: ${email}` },
+          { status: 400 }
+        );
+      }
+    }
+
+    const normalized = emails.join(", ");
+    await query(
+      `INSERT INTO system_settings (key, value, updated_by, updated_at)
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (key) DO UPDATE SET
+         value = EXCLUDED.value,
+         updated_by = EXCLUDED.updated_by,
+         updated_at = NOW()`,
+      [ALERT_RECIPIENT_SETTING_KEY, normalized, auth.user.id]
+    );
+
+    const config = await getAlertRecipientConfig();
+    return NextResponse.json(config);
+  } catch (err) {
+    console.error("Update alert settings error:", err);
+    return NextResponse.json(
+      { error: "ไม่สามารถบันทึกการตั้งค่าอีเมลได้" },
+      { status: 500 }
+    );
+  }
+}

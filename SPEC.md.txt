@@ -1,0 +1,86 @@
+# MASTER SPECIFICATION: IT Asset & Software License Management System (ITAM)
+**Organization:** Bangkok MSP Co., Ltd. (บริษัท แบงคอค เอ็มเอสพี จำกัด)  
+**Architecture:** Full-Stack 3-Tier Web Application (Next.js App Router + TypeScript + Native PostgreSQL `pg` — **NO PRISMA / NO ORM**)  
+**Language / UI:** Bilingual Thai & English (Clean professional Thai UI with standard IT English terms)
+
+---
+
+## 1. ROLE & ENGINEERING STANDARDS
+Act as a Principal Full-Stack Software Engineer and Database Architect. Build a complete, production-ready **IT Asset and Software License Management System (ITAM)** strictly adhering to this specification.
+
+### Strict Rules:
+1. **NO Prisma / NO ORM:** Connect directly to PostgreSQL using the official **`pg` (`node-postgres`)** library with a singleton connection pool (`src/lib/db.ts`).
+2. **SQL Security & ACID Transactions:**
+   - Use **Parameterized Queries (`$1, $2, ...`)** for EVERY SQL statement to prevent SQL Injection 100%. Never concatenate user input into SQL strings.
+   - Use explicit SQL Transactions (`BEGIN` -> `SELECT ... FOR UPDATE` -> `INSERT/UPDATE` -> `COMMIT` / `ROLLBACK`) via a reusable `withTransaction()` helper for all License Check-out, Check-in, and Hardware Lifecycle/Repair updates.
+3. **Zero Shortcuts / Zero Placeholders:** Implement every page, modal, API endpoint, Zod validator, SQL migration script (`db/schema.sql`), and seed script (`db/seed.ts`) completely.
+4. **End-to-End Type Safety:** Strict TypeScript (`strict: true`) with shared interfaces in `src/types/itam.ts` and `zod` validation on all API inputs.
+
+---
+
+## 2. TECH STACK (3-TIER ARCHITECTURE)
+
+### Tier 1: Presentation Tier (Frontend)
+- **Framework:** Next.js 15 (App Router) + React + TypeScript
+- **Styling:** Tailwind CSS (Enterprise Cybersecurity Slate/Navy theme, full Responsive Design for Desktop IT Admin and Mobile QR Scan views, plus `@media print` CSS for QR stickers)
+- **Icons & Charts:** `lucide-react` + `recharts`
+- **QR Code:** `qrcode.react` using **`<QRCodeSVG />`** ONLY (`level="H"` = 30% Error Correction, Vector SVG for sharp sticker printing and SSR compatibility)
+
+### Tier 2: Application Tier (Backend)
+- **Runtime:** Next.js Route Handlers (`src/app/api/**/route.ts`) on Node.js Runtime
+- **Database Driver:** `pg` + `@types/pg` (Connection Pooling + `withTransaction` helper)
+- **Validation & Security:** `zod`, `bcryptjs` (Password Hashing), `jose` (Signed JWT stored in `httpOnly`, `sameSite: 'lax'` cookie), Role-Based Access Control (`ADMIN`, `USER`)
+- **Cron Scheduler Endpoint:** `POST /api/cron/check-expiry` (designed for daily 08:00 AM trigger, secured via `Authorization: Bearer <CRON_SECRET>` OR authenticated `ADMIN` manual trigger)
+
+### Tier 3: Data Tier & External Services
+- **Database:** PostgreSQL 16+ using native `UUID` (`gen_random_uuid()`), `JSONB`, `DATE`, `TIMESTAMPTZ`, Soft Delete (`is_deleted`, `deleted_at`), Foreign Keys, and Indexes.
+- **Email Service:** Microsoft Graph API (`POST https://graph.microsoft.com/v1.0/users/{sender}/sendMail`) over HTTPS Port 443 with **OAuth 2.0 Client Credentials Grant Flow** (Microsoft Entra ID).
+  - **Mock/Demo Fallback:** When `GRAPH_MOCK_MODE=true` (or Azure credentials are empty), generate the exact HTML alert email, save it into `alert_logs` with `status = 'SENT'`, `is_mock = true`, and `email_html` so Admin can preview the rendered email directly inside `/alerts`.
+
+---
+
+## 3. PROJECT STRUCTURE
+
+```text
+db/
+├── schema.sql                       # Complete PostgreSQL DDL (tables, types, constraints, indexes)
+└── seed.ts                          # Idempotent TypeScript seeder using `pg` + `bcryptjs`
+src/
+├── types/itam.ts                    # Shared TypeScript interfaces for all 7 tables & DTOs
+├── lib/
+│   ├── db.ts                        # Singleton pg.Pool + query() + withTransaction()
+│   ├── auth.ts                      # JWT sign/verify (jose), bcryptjs helpers, requireAuth(), requireAdmin()
+│   ├── graph-mail.ts                # OAuth 2.0 Client Credentials + Graph API sendMail + HTML template
+│   ├── expiry-checker.ts            # 30/15/7-day expiry scanner (Asia/Bangkok UTC+7) + deduplication
+│   └── utils.ts                     # Date/currency formatters, Bangkok date diff
+├── middleware.ts                    # Auth redirect & preserve ?callbackUrl=/hardware/[uuid]
+├── app/
+│   ├── (auth)/login/page.tsx
+│   ├── (dashboard)/
+│   │   ├── layout.tsx               # Sidebar + Header + RBAC navigation
+│   │   ├── dashboard/page.tsx       # Real-time Analytics Dashboard (Admin)
+│   │   ├── hardware/
+│   │   │   ├── page.tsx             # Hardware table, search/filter, CRUD, Soft Delete, Batch QR Print
+│   │   │   └── [id]/page.tsx        # Mobile-First QR Scan target page & history timeline
+│   │   ├── licenses/
+│   │   │   ├── page.tsx             # Software License pool, quota bars, Check-out / Check-in
+│   │   │   └── [id]/page.tsx        # License detail, assignment audit history
+│   │   ├── alerts/page.tsx          # Automated Expiry Alert logs, manual trigger, HTML email preview
+│   │   ├── master-data/page.tsx     # Admin CRUD for Users & Categories (with JSONB templates)
+│   │   └── my-assets/page.tsx       # General User read-only view of own hardware & licenses
+│   └── api/
+│       ├── auth/ (login, logout, me)
+│       ├── dashboard/route.ts
+│       ├── users/ (route.ts, [id]/route.ts)
+│       ├── categories/ (route.ts, [id]/route.ts)
+│       ├── hardware/ (route.ts, [id]/route.ts, [id]/logs/route.ts)
+│       ├── licenses/ (route.ts, [id]/route.ts, [id]/checkout/route.ts, [id]/checkin/route.ts)
+│       ├── alerts/route.ts
+│       └── cron/check-expiry/route.ts
+└── components/
+    ├── layout/ (Sidebar.tsx, Header.tsx, MobileNav.tsx)
+    ├── dashboard/ (KpiCards.tsx, LifecycleChart.tsx, LicenseQuotaChart.tsx, ExpiringTable.tsx)
+    ├── hardware/ (HardwareFormModal.tsx, JsonbSpecEditor.tsx, QrStickerModal.tsx, BatchQrPrintModal.tsx, MaintenanceLogModal.tsx)
+    ├── licenses/ (LicenseFormModal.tsx, CheckoutModal.tsx, CheckinModal.tsx, OffboardingReminderModal.tsx)
+    ├── alerts/ (EmailPreviewModal.tsx)
+    └── ui/ (Badge.tsx, Modal.tsx, StatusPill.tsx, EmptyState.tsx)
