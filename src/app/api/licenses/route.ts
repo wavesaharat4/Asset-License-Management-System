@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { query } from "@/lib/db";
 import { requireAdmin, requireAuth } from "@/lib/auth";
+import {
+  enrichLicenseWithKeys,
+  formatLicenseKeys,
+  parseLicenseKeys,
+} from "@/lib/license-keys";
 import type { LicenseAssignmentRecord, SoftwareLicenseRecord } from "@/types/itam";
 
 const createLicenseSchema = z.object({
@@ -15,7 +20,7 @@ const createLicenseSchema = z.object({
   key_mode: z
     .enum(["IDENTITY_BASED", "VOLUME_KEY", "INDIVIDUAL_KEYS"])
     .default("IDENTITY_BASED"),
-  license_key: z.string().max(1000).optional().nullable(),
+  license_key: z.string().max(20000).optional().nullable(),
   total_seats: z.coerce.number().int().min(0, "จำนวนสิทธิ์ต้องไม่ติดลบ"),
   validity_days: z.coerce.number().int().min(1).optional().nullable(),
   purchase_cost: z.coerce.number().min(0).default(0),
@@ -106,15 +111,28 @@ export async function GET(request: Request) {
        CASE
          WHEN sl.expiry_date IS NULL THEN NULL
          ELSE (sl.expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date)::int
-       END AS days_until_expiry
+       END AS days_until_expiry,
+       COALESCE(agg.active_user_ids, ARRAY[]::uuid[]) AS active_user_ids,
+       COALESCE(agg.active_hardware_ids, ARRAY[]::uuid[]) AS active_hardware_ids,
+       COALESCE(agg.used_keys, ARRAY[]::text[]) AS used_keys
      FROM software_licenses sl
      JOIN categories c ON c.id = sl.category_id
+     LEFT JOIN LATERAL (
+       SELECT
+         COALESCE(array_agg(DISTINCT la.user_id) FILTER (WHERE la.user_id IS NOT NULL), ARRAY[]::uuid[]) AS active_user_ids,
+         COALESCE(array_agg(DISTINCT la.hardware_id) FILTER (WHERE la.hardware_id IS NOT NULL), ARRAY[]::uuid[]) AS active_hardware_ids,
+         COALESCE(array_agg(DISTINCT la.assigned_seat_key) FILTER (WHERE la.assigned_seat_key IS NOT NULL), ARRAY[]::text[]) AS used_keys
+       FROM license_assignments la
+       WHERE la.license_id = sl.id AND la.is_active = TRUE
+     ) agg ON TRUE
      ${whereSql}
      ORDER BY sl.status ASC, sl.expiry_date ASC NULLS LAST, sl.license_name ASC`,
     params
   );
 
-  return NextResponse.json({ licenses: res.rows });
+  return NextResponse.json({
+    licenses: res.rows.map((row) => enrichLicenseWithKeys(row)),
+  });
 }
 
 export async function POST(request: Request) {
@@ -132,6 +150,11 @@ export async function POST(request: Request) {
     }
 
     const d = parsed.data;
+    const normalizedLicenseKey =
+      d.key_mode === "INDIVIDUAL_KEYS"
+        ? formatLicenseKeys(parseLicenseKeys(d.license_key))
+        : d.license_key || null;
+
     const res = await query<SoftwareLicenseRecord>(
       `INSERT INTO software_licenses (
          license_name, category_id, vendor, license_type, expiry_mode, key_mode,
@@ -149,7 +172,7 @@ export async function POST(request: Request) {
         d.license_type,
         d.expiry_mode,
         d.key_mode,
-        d.license_key || null,
+        normalizedLicenseKey,
         d.total_seats,
         d.validity_days ?? null,
         d.purchase_cost,
@@ -160,7 +183,10 @@ export async function POST(request: Request) {
       ]
     );
 
-    return NextResponse.json({ license: res.rows[0] }, { status: 201 });
+    return NextResponse.json(
+      { license: enrichLicenseWithKeys(res.rows[0]) },
+      { status: 201 }
+    );
   } catch (err) {
     console.error("Create license error:", err);
     return NextResponse.json(

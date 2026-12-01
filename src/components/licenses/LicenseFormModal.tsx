@@ -10,6 +10,8 @@ import type {
   SoftwareLicenseRecord,
 } from "@/types/itam";
 import { toInputDate } from "@/lib/utils";
+import { parseLicenseKeys } from "@/lib/license-keys";
+import { confirmAction, showError, showSuccess } from "@/lib/swal";
 import { Modal } from "@/components/ui/Modal";
 
 interface LicenseFormModalProps {
@@ -87,6 +89,16 @@ export function LicenseFormModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const confirmed = await confirmAction({
+      title: license
+        ? "ยืนยันการแก้ไขข้อมูลไลเซนส์?"
+        : "ยืนยันการเพิ่มไลเซนส์ใหม่?",
+      text: `${licenseName.trim()} (${vendor.trim()})`,
+      confirmText: license ? "บันทึกการแก้ไข" : "บันทึกข้อมูล",
+      variant: "primary",
+    });
+    if (!confirmed) return;
+
     setSaving(true);
     setError(null);
     try {
@@ -118,8 +130,13 @@ export function LicenseFormModal({
       if (!res.ok) throw new Error(data.error || "Failed to save license");
       onSaved();
       onClose();
+      await showSuccess(
+        license ? "อัปเดตข้อมูลไลเซนส์สำเร็จ" : "เพิ่มไลเซนส์สำเร็จ"
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setError(msg);
+      await showError("บันทึกไม่สำเร็จ", msg);
     } finally {
       setSaving(false);
     }
@@ -142,7 +159,7 @@ export function LicenseFormModal({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-100 mb-1">
-              License Name *
+              License Name <span className="text-rose-400">*</span>
             </label>
             <input
               type="text"
@@ -155,7 +172,7 @@ export function LicenseFormModal({
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-100 mb-1">
-              Vendor *
+              Vendor <span className="text-rose-400">*</span>
             </label>
             <input
               type="text"
@@ -171,7 +188,7 @@ export function LicenseFormModal({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-100 mb-1">
-              Category *
+              Category <span className="text-rose-400">*</span>
             </label>
             <select
               required
@@ -188,7 +205,7 @@ export function LicenseFormModal({
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-100 mb-1">
-              License Type *
+              License Type <span className="text-rose-400">*</span>
             </label>
             <select
               value={licenseType}
@@ -203,7 +220,7 @@ export function LicenseFormModal({
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-100 mb-1">
-              Status *
+              Status <span className="text-rose-400">*</span>
             </label>
             <select
               value={status}
@@ -249,7 +266,7 @@ export function LicenseFormModal({
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-100 mb-1">
-              Total Seats *
+              Total Seats <span className="text-rose-400">*</span>
             </label>
             <input
               type="number"
@@ -313,17 +330,73 @@ export function LicenseFormModal({
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-medium text-slate-100 mb-1">
-            License Key
-          </label>
-          <input
-            type="text"
-            value={licenseKey}
-            onChange={(e) => setLicenseKey(e.target.value)}
-            className="input-dark font-mono"
-          />
-        </div>
+        {keyMode === "INDIVIDUAL_KEYS" ? (
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="block text-xs font-medium text-slate-100">
+                License Keys Pool (1 คีย์ต่อ 1 บรรทัด)
+              </label>
+              <div className="flex items-center gap-2">
+                {(() => {
+                  const uniqueKeys = parseLicenseKeys(licenseKey);
+                  const rawCount = licenseKey
+                    .split(/\r?\n/)
+                    .map((l) => l.trim())
+                    .filter(Boolean).length;
+                  return (
+                    <>
+                      <span className="text-[11px] text-indigo-300 font-medium">
+                        พบ {uniqueKeys.length} คีย์ไม่ซ้ำ
+                      </span>
+                      {rawCount > uniqueKeys.length && (
+                        <span className="text-[11px] text-amber-300">
+                          (ซ้ำ {rawCount - uniqueKeys.length} บรรทัด จะตัดออกอัตโนมัติ)
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setTotalSeats(String(uniqueKeys.length))}
+                        disabled={
+                          uniqueKeys.length === 0 ||
+                          (license ? uniqueKeys.length < license.assigned_seats : false)
+                        }
+                        className="rounded-md border border-indigo-400/40 bg-indigo-500/15 px-2 py-0.5 text-[11px] font-medium text-indigo-200 hover:bg-indigo-500/25 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                      >
+                        ตั้ง Total Seats = {uniqueKeys.length}
+                      </button>
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
+            <textarea
+              rows={5}
+              value={licenseKey}
+              onChange={(e) => setLicenseKey(e.target.value)}
+              placeholder={"XXXXX-XXXXX-XXXXX-00001\nXXXXX-XXXXX-XXXXX-00002\nXXXXX-XXXXX-XXXXX-00003"}
+              className="input-dark font-mono text-xs"
+            />
+          </div>
+        ) : (
+          <div>
+            <label className="block text-xs font-medium text-slate-100 mb-1">
+              {keyMode === "VOLUME_KEY"
+                ? "Volume License Key"
+                : "License Key (ไม่จำเป็นสำหรับ Identity-based / SSO)"}
+            </label>
+            <input
+              type="text"
+              value={licenseKey}
+              onChange={(e) => setLicenseKey(e.target.value)}
+              placeholder={
+                keyMode === "VOLUME_KEY"
+                  ? "XXXXX-XXXXX-XXXXX-XXXXX"
+                  : "Optional"
+              }
+              className="input-dark font-mono"
+            />
+          </div>
+        )}
 
         <div>
           <label className="block text-xs font-medium text-slate-100 mb-1">
@@ -337,13 +410,18 @@ export function LicenseFormModal({
           />
         </div>
 
-        <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
-          <button type="button" onClick={onClose} className="btn-secondary">
-            Cancel
-          </button>
-          <button type="submit" disabled={saving} className="btn-primary">
-            {saving ? "Saving..." : "Save"}
-          </button>
+        <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#1E293B]">
+          <span className="text-xs text-slate-400">
+            <span className="text-rose-400">*</span> จำเป็นต้องกรอก
+          </span>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={onClose} className="btn-secondary">
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className="btn-primary">
+              {saving ? "Saving..." : "Save"}
+            </button>
+          </div>
         </div>
       </form>
     </Modal>

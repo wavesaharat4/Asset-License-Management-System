@@ -116,6 +116,10 @@ export interface SoftwareLicenseRecord {
   days_until_expiry?: number | null;
   status: LicenseStatus;
   notes: string | null;
+  active_user_ids?: string[];
+  active_hardware_ids?: string[];
+  used_keys?: string[];
+  available_keys?: string[];
   created_at: string;
   updated_at: string;
 }
@@ -201,5 +205,19 @@ export interface DashboardSummary {
     expiry_date: string;
     days_remaining: number;
     threshold_bucket: "7d" | "15d" | "30d";
+  }>;
+  hardwareStatusBreakdown: Array<{
+    status: HardwareLifecycleStatus;
+    count: number;
+  }>;
+  assetsByDepartment: Array<{
+    department: string;
+    hardware_count: number;
+    license_count: number;
+  }>;
+  assetsByCategory: Array<{
+    category_name: string;
+    category_type: CategoryType;
+    count: number;
   }>;
 }

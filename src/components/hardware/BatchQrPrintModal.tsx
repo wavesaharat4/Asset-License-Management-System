@@ -1,10 +1,14 @@
 "use client";
 
+import type React from "react";
+import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
-import { Printer } from "lucide-react";
+import { Download, Lock, Printer, Unlock } from "lucide-react";
 import type { HardwareAssetRecord } from "@/types/itam";
 import { Modal } from "@/components/ui/Modal";
 import { getHardwareQrUrl } from "@/components/hardware/QrStickerModal";
+import { downloadQrSheetPng, downloadQrStickerPng } from "@/lib/qr-export";
 
 interface BatchQrPrintModalProps {
   open: boolean;
@@ -12,63 +16,317 @@ interface BatchQrPrintModalProps {
   assets: HardwareAssetRecord[];
 }
 
+const BATCH_SIZE_PRESETS = [
+  { label: "S", size: 110 },
+  { label: "M", size: 150 },
+  { label: "L", size: 190 },
+  { label: "XL", size: 230 },
+];
+
+const MIN_BATCH_DIM = 80;
+const MAX_BATCH_DIM = 320;
+
+function clampBatchDim(val: number): number {
+  if (Number.isNaN(val)) return MIN_BATCH_DIM;
+  return Math.max(MIN_BATCH_DIM, Math.min(MAX_BATCH_DIM, val));
+}
+
 export function BatchQrPrintModal({
   open,
   onClose,
   assets,
 }: BatchQrPrintModalProps) {
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={`A4 QR Sticker Sheet (${assets.length} items)`}
-      maxWidthClass="max-w-5xl"
-    >
-      <div className="space-y-4">
-        <div className="no-print flex items-center justify-between rounded-lg border border-indigo-400/35 bg-indigo-500/15 px-4 py-2.5 text-xs text-indigo-100">
-          <span>
-            Selected <strong>{assets.length}</strong> stickers (แนะนำตั้งค่ากระดาษ A4 ก่อนพิมพ์)
-          </span>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="btn-primary px-3.5 py-1.5 text-xs"
-          >
-            <Printer className="h-3.5 w-3.5" />
-            Print A4
-          </button>
-        </div>
+  const [qrWidth, setQrWidth] = useState(150);
+  const [qrHeight, setQrHeight] = useState(150);
+  const [lockAspect, setLockAspect] = useState(true);
+  const [downloading, setDownloading] = useState(false);
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
-        <div className="qr-batch-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-          {assets.map((asset) => (
-            <div
-              key={asset.id}
-              className="qr-sticker-card rounded-xl border border-slate-300 bg-white p-3 text-center flex flex-col items-center"
-            >
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                BMSP ITAM · BANGKOK MSP
+  const printCols = qrWidth > 200 ? 2 : 3;
+
+  function handleWidthChange(next: number) {
+    const clamped = clampBatchDim(next);
+    setQrWidth(clamped);
+    if (lockAspect) setQrHeight(clamped);
+  }
+
+  function handleHeightChange(next: number) {
+    const clamped = clampBatchDim(next);
+    setQrHeight(clamped);
+    if (lockAspect) setQrWidth(clamped);
+  }
+
+  function handlePreset(size: number) {
+    setQrWidth(size);
+    setQrHeight(size);
+  }
+
+  function getQrSvg(assetId: string): SVGSVGElement | null {
+    return (
+      cardRefs.current[assetId]?.querySelector<SVGSVGElement>(
+        '[data-qr-container="true"] svg'
+      ) ?? null
+    );
+  }
+
+  async function handleDownloadSingle(asset: HardwareAssetRecord) {
+    const svgEl = getQrSvg(asset.id);
+    if (!svgEl) return;
+    await downloadQrStickerPng(
+      svgEl,
+      {
+        asset_tag: asset.asset_tag,
+        name: asset.name,
+        serial_number: asset.serial_number,
+        headerText: "BMSP ITAM · BANGKOK MSP",
+      },
+      qrWidth,
+      qrHeight
+    );
+  }
+
+  async function handleDownloadSheet() {
+    const items = assets
+      .map((asset) => {
+        const svgEl = getQrSvg(asset.id);
+        if (!svgEl) return null;
+        return {
+          svgEl,
+          meta: {
+            asset_tag: asset.asset_tag,
+            name: asset.name,
+            serial_number: asset.serial_number,
+            headerText: "BMSP ITAM · BANGKOK MSP",
+          },
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    if (items.length === 0) return;
+
+    setDownloading(true);
+    try {
+      await downloadQrSheetPng(items, qrWidth, qrHeight, printCols);
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  function renderGrid(forPrint: boolean) {
+    return (
+      <div
+        className={`qr-batch-grid grid gap-4 ${
+          qrWidth > 200
+            ? "grid-cols-1 sm:grid-cols-2"
+            : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3"
+        }`}
+        style={{ "--qr-print-cols": printCols } as React.CSSProperties}
+      >
+        {assets.map((asset) => (
+          <div
+            key={asset.id}
+            ref={
+              forPrint
+                ? undefined
+                : (el) => {
+                    cardRefs.current[asset.id] = el;
+                  }
+            }
+            className="qr-sticker-card relative rounded-xl border border-slate-300 bg-white p-3 text-center flex flex-col items-center"
+          >
+            {!forPrint && (
+              <button
+                type="button"
+                onClick={() => handleDownloadSingle(asset)}
+                title={`Download ${asset.asset_tag} PNG`}
+                aria-label={`Download ${asset.asset_tag} PNG`}
+                className="no-print absolute right-2 top-2 rounded-md border border-slate-200 bg-slate-50 p-1 text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
+              >
+                <Download className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              BMSP ITAM · BANGKOK MSP
+            </div>
+            <div data-qr-container="true" className="my-2 flex justify-center">
+              <QRCodeSVG
+                value={getHardwareQrUrl(asset.id)}
+                size={Math.max(qrWidth, qrHeight)}
+                level="H"
+                includeMargin={true}
+                preserveAspectRatio="none"
+                style={{
+                  width: `${qrWidth}px`,
+                  height: `${qrHeight}px`,
+                  maxWidth: "100%",
+                }}
+              />
+            </div>
+            <div className="text-sm font-extrabold font-mono text-slate-900">
+              {asset.asset_tag}
+            </div>
+            <div className="text-[11px] font-medium text-slate-700 line-clamp-1">
+              {asset.name}
+            </div>
+            <div className="text-[10px] font-mono text-slate-500">
+              S/N: {asset.serial_number}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <Modal
+        open={open}
+        onClose={onClose}
+        title={`A4 QR Sticker Sheet (${assets.length} items)`}
+        maxWidthClass="max-w-5xl"
+      >
+        <div className="space-y-4">
+          <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-lg border border-indigo-400/35 bg-indigo-500/15 px-4 py-2.5 text-xs text-indigo-100">
+            <span>
+              Selected <strong>{assets.length}</strong> stickers (แนะนำตั้งค่ากระดาษ A4 ก่อนพิมพ์)
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleDownloadSheet}
+                disabled={downloading || assets.length === 0}
+                className="btn-secondary px-3 py-1.5 text-xs"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {downloading ? "Exporting..." : "Download PNG"}
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="btn-primary px-3.5 py-1.5 text-xs"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                Print A4
+              </button>
+            </div>
+          </div>
+
+          <div className="no-print surface-subtle p-3 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium text-slate-200">
+                  QR Size ({printCols} columns on A4)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !lockAspect;
+                    setLockAspect(next);
+                    if (next) setQrHeight(qrWidth);
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium border transition-colors ${
+                    lockAspect
+                      ? "border-indigo-400/40 bg-indigo-500/20 text-indigo-200"
+                      : "border-slate-600 bg-slate-800 text-slate-300 hover:text-white"
+                  }`}
+                  title={lockAspect ? "1:1 Locked" : "Free Width × Height"}
+                >
+                  {lockAspect ? (
+                    <Lock className="h-3 w-3" />
+                  ) : (
+                    <Unlock className="h-3 w-3" />
+                  )}
+                  {lockAspect ? "1:1 Locked" : "Free W×H"}
+                </button>
               </div>
-              <div className="my-2">
-                <QRCodeSVG
-                  value={getHardwareQrUrl(asset.id)}
-                  size={150}
-                  level="H"
-                  includeMargin={true}
-                />
-              </div>
-              <div className="text-sm font-extrabold font-mono text-slate-900">
-                {asset.asset_tag}
-              </div>
-              <div className="text-[11px] font-medium text-slate-700 line-clamp-1">
-                {asset.name}
-              </div>
-              <div className="text-[10px] font-mono text-slate-500">
-                S/N: {asset.serial_number}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {BATCH_SIZE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => handlePreset(preset.size)}
+                    className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                      qrWidth === preset.size && qrHeight === preset.size
+                        ? "bg-indigo-600 text-white"
+                        : "bg-slate-800 text-slate-200 hover:bg-slate-700"
+                    }`}
+                  >
+                    {preset.label} ({preset.size})
+                  </button>
+                ))}
               </div>
             </div>
-          ))}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] text-slate-200">
+                  <span>กว้าง (Width)</span>
+                  <span className="font-mono text-indigo-300">{qrWidth}px</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="range"
+                    min={MIN_BATCH_DIM}
+                    max={MAX_BATCH_DIM}
+                    step={10}
+                    value={qrWidth}
+                    onChange={(e) => handleWidthChange(Number(e.target.value))}
+                    aria-label="Batch QR code width"
+                    className="w-full accent-indigo-500 cursor-pointer"
+                  />
+                  <input
+                    type="number"
+                    min={MIN_BATCH_DIM}
+                    max={MAX_BATCH_DIM}
+                    step={10}
+                    value={qrWidth}
+                    onChange={(e) => handleWidthChange(Number(e.target.value))}
+                    aria-label="Batch QR code width px"
+                    className="w-16 rounded-md border border-slate-600/80 bg-[#0a0f1c] px-2 py-1 text-xs font-mono text-white text-right focus:border-indigo-400 focus:outline-none"
+                  />
+                </div>
+              </label>
+
+              <label className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] text-slate-200">
+                  <span>สูง (Height)</span>
+                  <span className="font-mono text-indigo-300">{qrHeight}px</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="range"
+                    min={MIN_BATCH_DIM}
+                    max={MAX_BATCH_DIM}
+                    step={10}
+                    value={qrHeight}
+                    onChange={(e) => handleHeightChange(Number(e.target.value))}
+                    aria-label="Batch QR code height"
+                    className="w-full accent-indigo-500 cursor-pointer"
+                  />
+                  <input
+                    type="number"
+                    min={MIN_BATCH_DIM}
+                    max={MAX_BATCH_DIM}
+                    step={10}
+                    value={qrHeight}
+                    onChange={(e) => handleHeightChange(Number(e.target.value))}
+                    aria-label="Batch QR code height px"
+                    className="w-16 rounded-md border border-slate-600/80 bg-[#0a0f1c] px-2 py-1 text-xs font-mono text-white text-right focus:border-indigo-400 focus:outline-none"
+                  />
+                </div>
+              </label>
+            </div>
+          </div>
+
+          {renderGrid(false)}
         </div>
-      </div>
-    </Modal>
+      </Modal>
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="qr-print-root">{renderGrid(true)}</div>,
+          document.body
+        )}
+    </>
   );
 }

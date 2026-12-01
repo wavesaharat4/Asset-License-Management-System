@@ -89,6 +89,10 @@ export async function GET(request: Request) {
     conditions.push(
       `h.warranty_expiry_date IS NOT NULL AND h.warranty_expiry_date < (NOW() AT TIME ZONE 'Asia/Bangkok')::date`
     );
+  } else if (warrantyStatus === "risk") {
+    conditions.push(
+      `h.warranty_expiry_date IS NOT NULL AND (h.warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) <= 30`
+    );
   } else if (warrantyStatus === "valid") {
     conditions.push(
       `h.warranty_expiry_date IS NOT NULL AND (h.warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) > 30`
@@ -97,26 +101,64 @@ export async function GET(request: Request) {
 
   const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
-  const res = await query<HardwareAssetRecord>(
-    `SELECT
-       h.*,
-       c.name AS category_name,
-       u.full_name AS holder_name,
-       u.email AS holder_email,
-       u.department AS holder_department,
-       CASE
-         WHEN h.warranty_expiry_date IS NULL THEN NULL
-         ELSE (h.warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date)::int
-       END AS days_until_warranty_expiry
-     FROM hardware_assets h
-     JOIN categories c ON c.id = h.category_id
-     LEFT JOIN users u ON u.id = h.assigned_to_user_id
-     ${whereSql}
-     ORDER BY h.is_deleted ASC, h.created_at DESC`,
-    params
-  );
+  const summaryParams: unknown[] = [];
+  const summaryConditions = ["h.is_deleted = FALSE"];
+  if (auth.user.role === "USER") {
+    summaryParams.push(auth.user.id);
+    summaryConditions.push(`h.assigned_to_user_id = $${summaryParams.length}`);
+  }
 
-  return NextResponse.json({ assets: res.rows });
+  const [res, summaryRes] = await Promise.all([
+    query<HardwareAssetRecord>(
+      `SELECT
+         h.*,
+         c.name AS category_name,
+         u.full_name AS holder_name,
+         u.email AS holder_email,
+         u.department AS holder_department,
+         CASE
+           WHEN h.warranty_expiry_date IS NULL THEN NULL
+           ELSE (h.warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date)::int
+         END AS days_until_warranty_expiry
+       FROM hardware_assets h
+       JOIN categories c ON c.id = h.category_id
+       LEFT JOIN users u ON u.id = h.assigned_to_user_id
+       ${whereSql}
+       ORDER BY h.is_deleted ASC, h.created_at DESC`,
+      params
+    ),
+    query<{
+      total_active: number;
+      in_use: number;
+      in_stock: number;
+      maintenance: number;
+      warranty_risk: number;
+    }>(
+      `SELECT
+         COUNT(*)::int AS total_active,
+         COUNT(*) FILTER (WHERE h.lifecycle_status = 'IN_USE')::int AS in_use,
+         COUNT(*) FILTER (WHERE h.lifecycle_status = 'IN_STOCK')::int AS in_stock,
+         COUNT(*) FILTER (WHERE h.lifecycle_status = 'MAINTENANCE')::int AS maintenance,
+         COUNT(*) FILTER (
+           WHERE h.warranty_expiry_date IS NOT NULL
+             AND (h.warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) <= 30
+         )::int AS warranty_risk
+       FROM hardware_assets h
+       WHERE ${summaryConditions.join(" AND ")}`,
+      summaryParams
+    ),
+  ]);
+
+  const s = summaryRes.rows[0];
+  const summary = {
+    totalActive: s?.total_active ?? 0,
+    inUse: s?.in_use ?? 0,
+    inStock: s?.in_stock ?? 0,
+    maintenance: s?.maintenance ?? 0,
+    warrantyRisk: s?.warranty_risk ?? 0,
+  };
+
+  return NextResponse.json({ assets: res.rows, summary });
 }
 
 export async function POST(request: Request) {

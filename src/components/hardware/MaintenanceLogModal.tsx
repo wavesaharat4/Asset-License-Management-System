@@ -7,6 +7,7 @@ import type {
   HardwareLifecycleStatus,
   UserRecord,
 } from "@/types/itam";
+import { confirmAction, showError, showSuccess } from "@/lib/swal";
 import { Modal } from "@/components/ui/Modal";
 
 interface MaintenanceLogModalProps {
@@ -76,6 +77,14 @@ export function MaintenanceLogModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!asset) return;
+    const confirmed = await confirmAction({
+      title: "ยืนยันการบันทึกสถานะ / การซ่อมบำรุง?",
+      text: `${asset.asset_tag} → ${newStatus}`,
+      confirmText: "ยืนยันบันทึก",
+      variant: newStatus === "RETIRED" ? "danger" : "primary",
+    });
+    if (!confirmed) return;
+
     setSaving(true);
     setError(null);
     try {
@@ -95,8 +104,11 @@ export function MaintenanceLogModal({
       if (!res.ok) throw new Error(data.error || "Failed to log action");
       onSaved();
       onClose();
+      await showSuccess("บันทึกสถานะ / การซ่อมบำรุงสำเร็จ");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setError(msg);
+      await showError("บันทึกไม่สำเร็จ", msg);
     } finally {
       setSaving(false);
     }
@@ -113,74 +125,76 @@ export function MaintenanceLogModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="rounded-lg border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+          <div className="rounded-lg border border-rose-500/35 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
             {error}
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
-              Action *
-            </label>
-            <select
-              value={actionType}
-              onChange={(e) =>
-                handleActionChange(e.target.value as HardwareActionType)
-              }
-              className="input-dark"
-            >
-              <option value="REPAIR_SENT">Send to Repair (ส่งซ่อม)</option>
-              <option value="REPAIR_COMPLETED">
-                Repair Completed (ซ่อมเสร็จ)
-              </option>
-              <option value="ASSIGNED">Assign to User (ส่งมอบ)</option>
-              <option value="RETURNED">Return to Stock (รับคืน)</option>
-              <option value="STATUS_CHANGE">Status Change (เปลี่ยนสถานะ)</option>
-              <option value="RETIRED">Retire (ปลดระวาง)</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
-              Target Status *
-            </label>
-            <select
-              value={newStatus}
-              onChange={(e) =>
-                setNewStatus(e.target.value as HardwareLifecycleStatus)
-              }
-              className="input-dark"
-            >
-              <option value="IN_STOCK">In Stock (พร้อมใช้)</option>
-              <option value="IN_USE">In Use (ใช้งานอยู่)</option>
-              <option value="MAINTENANCE">Maintenance (ส่งซ่อม)</option>
-              <option value="RETIRED">Retired (ปลดระวาง)</option>
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-xs font-medium text-slate-100 mb-1">
-            Holder
-          </label>
-          <select
-            value={holderUserId}
-            onChange={(e) => setHolderUserId(e.target.value)}
-            className="input-dark"
-          >
-            <option value="">-- Unassigned --</option>
-            {users
-              .filter((u) => u.is_active)
-              .map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.employee_code} · {u.full_name}
+        <div className="rounded-lg border border-[#1E293B] bg-[#0D1322]/60 p-4 space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-100 mb-1">
+                Action <span className="text-rose-400">*</span>
+              </label>
+              <select
+                value={actionType}
+                onChange={(e) =>
+                  handleActionChange(e.target.value as HardwareActionType)
+                }
+                className="input-dark"
+              >
+                <option value="REPAIR_SENT">Send to Repair (ส่งซ่อม)</option>
+                <option value="REPAIR_COMPLETED">
+                  Repair Completed (ซ่อมเสร็จ)
                 </option>
-              ))}
-          </select>
+                <option value="ASSIGNED">Assign to User (ส่งมอบ)</option>
+                <option value="RETURNED">Return to Stock (รับคืน)</option>
+                <option value="STATUS_CHANGE">Status Change (เปลี่ยนสถานะ)</option>
+                <option value="RETIRED">Retire (ปลดระวาง)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-100 mb-1">
+                Target Status <span className="text-rose-400">*</span>
+              </label>
+              <select
+                value={newStatus}
+                onChange={(e) =>
+                  setNewStatus(e.target.value as HardwareLifecycleStatus)
+                }
+                className="input-dark"
+              >
+                <option value="IN_STOCK">In Stock (พร้อมใช้)</option>
+                <option value="IN_USE">In Use (ใช้งานอยู่)</option>
+                <option value="MAINTENANCE">Maintenance (ส่งซ่อม)</option>
+                <option value="RETIRED">Retired (ปลดระวาง)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-100 mb-1">
+              Holder
+            </label>
+            <select
+              value={holderUserId}
+              onChange={(e) => setHolderUserId(e.target.value)}
+              className="input-dark"
+            >
+              <option value="">-- Unassigned --</option>
+              {users
+                .filter((u) => u.is_active)
+                .map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.employee_code} · {u.full_name}
+                  </option>
+                ))}
+            </select>
+          </div>
         </div>
 
         {(actionType === "REPAIR_SENT" || actionType === "REPAIR_COMPLETED") && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4">
             <div>
               <label className="block text-xs font-medium text-amber-200 mb-1">
                 Repair Vendor
@@ -212,7 +226,7 @@ export function MaintenanceLogModal({
 
         <div>
           <label className="block text-xs font-medium text-slate-100 mb-1">
-            Notes *
+            Notes <span className="text-rose-400">*</span>
           </label>
           <textarea
             rows={3}
@@ -224,13 +238,18 @@ export function MaintenanceLogModal({
           />
         </div>
 
-        <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
-          <button type="button" onClick={onClose} className="btn-secondary">
-            Cancel
-          </button>
-          <button type="submit" disabled={saving} className="btn-primary">
-            {saving ? "Saving..." : "Save"}
-          </button>
+        <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#1E293B]">
+          <span className="text-xs text-slate-400">
+            <span className="text-rose-400">*</span> จำเป็นต้องกรอก
+          </span>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={onClose} className="btn-secondary">
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className="btn-primary">
+              {saving ? "Saving..." : "Save"}
+            </button>
+          </div>
         </div>
       </form>
     </Modal>

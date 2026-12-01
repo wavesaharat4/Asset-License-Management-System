@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Menu, Shield, User } from "lucide-react";
 import type { SessionUser } from "@/types/itam";
+import { confirmAction } from "@/lib/swal";
 import { MobileNav } from "@/components/layout/MobileNav";
 
 interface HeaderProps {
@@ -16,6 +17,13 @@ export function Header({ user }: HeaderProps) {
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function handleLogout() {
+    const confirmed = await confirmAction({
+      title: "ยืนยันการออกจากระบบ?",
+      confirmText: "ออกจากระบบ",
+      variant: "warning",
+    });
+    if (!confirmed) return;
+
     setLoggingOut(true);
     await fetch("/api/auth/logout", { method: "POST" });
     router.replace("/login");

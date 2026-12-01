@@ -27,7 +27,7 @@ export function MobileNav({ open, onClose, role }: MobileNavProps) {
       <div className="relative z-10 flex w-72 max-w-[85vw] flex-col bg-[#0d1322] text-slate-100 border-r border-slate-800 shadow-2xl">
         <div className="flex items-center justify-between px-4 py-4 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
               <ShieldCheck className="h-4 w-4" />
             </div>
             <span className="text-sm font-semibold text-white">BMSP ITAM</span>
@@ -53,7 +53,7 @@ export function MobileNav({ open, onClose, role }: MobileNavProps) {
                 onClick={onClose}
                 className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                   isActive
-                    ? "bg-gradient-to-r from-blue-600/20 to-violet-600/20 text-blue-200 border border-indigo-500/35"
+                    ? "bg-indigo-600/20 text-blue-200 border border-indigo-500/35"
                     : "text-slate-200 hover:bg-slate-800/60 hover:text-white border border-transparent"
                 }`}
               >

@@ -138,6 +138,12 @@ CREATE INDEX IF NOT EXISTS idx_license_assign_active ON license_assignments(lice
 CREATE INDEX IF NOT EXISTS idx_license_assign_user ON license_assignments(user_id, is_active);
 CREATE INDEX IF NOT EXISTS idx_license_assign_hw ON license_assignments(hardware_id, is_active);
 
+CREATE UNIQUE INDEX IF NOT EXISTS uq_license_assign_active_hw
+  ON license_assignments(license_id, hardware_id)
+  WHERE is_active = TRUE AND hardware_id IS NOT NULL;
+
+DROP INDEX IF EXISTS uq_license_assign_active_key;
+
 -- 7. alert_logs (ประวัติการส่งอีเมลแจ้งเตือนวันหมดอายุอัตโนมัติ ป้องกันส่งซ้ำ)
 CREATE TABLE IF NOT EXISTS alert_logs (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -6,6 +6,8 @@ import type {
   SoftwareLicenseRecord,
   UserRecord,
 } from "@/types/itam";
+import { computeAvailableKeys, parseLicenseKeys } from "@/lib/license-keys";
+import { confirmAction, showError, showSuccess } from "@/lib/swal";
 import { Modal } from "@/components/ui/Modal";
 
 interface CheckoutModalProps {
@@ -48,11 +50,28 @@ export function CheckoutModal({
   if (!license) return null;
 
   const isOem = license.license_type === "OEM";
+  const isIndividualKeys = license.key_mode === "INDIVIDUAL_KEYS";
   const available = license.total_seats - license.assigned_seats;
+  const activeUserIds = new Set(license.active_user_ids || []);
+  const activeHardwareIds = new Set(license.active_hardware_ids || []);
+  const poolKeys = parseLicenseKeys(license.license_key);
+  const availableKeys =
+    license.available_keys ??
+    computeAvailableKeys(license.key_mode, license.license_key, license.used_keys);
+  const noKeysAvailable =
+    isIndividualKeys && poolKeys.length > 0 && availableKeys.length === 0;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!license) return;
+    const confirmed = await confirmAction({
+      title: "ยืนยันการเบิกสิทธิ์ซอฟต์แวร์?",
+      text: `${license.license_name}${seatKey ? ` · Key: ${seatKey}` : ""}`,
+      confirmText: "ยืนยันการเบิกสิทธิ์",
+      variant: "primary",
+    });
+    if (!confirmed) return;
+
     setSaving(true);
     setError(null);
     try {
@@ -70,8 +89,11 @@ export function CheckoutModal({
       if (!res.ok) throw new Error(data.error || "Check-out failed");
       onSuccess();
       onClose();
+      await showSuccess("เบิกสิทธิ์ซอฟต์แวร์สำเร็จ");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setError(msg);
+      await showError("เบิกสิทธิ์ไม่สำเร็จ", msg);
     } finally {
       setSaving(false);
     }
@@ -109,17 +131,21 @@ export function CheckoutModal({
             <option value="">-- Select Employee --</option>
             {users
               .filter((u) => u.is_active)
-              .map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.employee_code} · {u.full_name}
-                </option>
-              ))}
+              .map((u) => {
+                const alreadyHeld = !isOem && activeUserIds.has(u.id);
+                return (
+                  <option key={u.id} value={u.id} disabled={alreadyHeld}>
+                    {u.employee_code} · {u.full_name}
+                    {alreadyHeld ? " (ถือครองอยู่แล้ว)" : ""}
+                  </option>
+                );
+              })}
           </select>
         </div>
 
         <div>
           <label className="block text-xs font-medium text-slate-100 mb-1">
-            Bind to Hardware {isOem ? "*" : ""}
+            Bind to Hardware {isOem && <span className="text-rose-400">*</span>}
           </label>
           <select
             required={isOem}
@@ -130,26 +156,55 @@ export function CheckoutModal({
             <option value="">-- Select Hardware --</option>
             {hardwareList
               .filter((h) => !h.is_deleted)
-              .map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.asset_tag} · {h.name}
-                </option>
-              ))}
+              .map((h) => {
+                const alreadyBound = activeHardwareIds.has(h.id);
+                return (
+                  <option key={h.id} value={h.id} disabled={alreadyBound}>
+                    {h.asset_tag} · {h.name}
+                    {alreadyBound ? " (ผูกไลเซนส์นี้แล้ว)" : ""}
+                  </option>
+                );
+              })}
           </select>
         </div>
 
         {license.key_mode !== "IDENTITY_BASED" && (
           <div>
             <label className="block text-xs font-medium text-slate-100 mb-1">
-              License Key
+              License Key {isIndividualKeys && <span className="text-rose-400">*</span>}
             </label>
-            <input
-              type="text"
-              value={seatKey}
-              onChange={(e) => setSeatKey(e.target.value)}
-              placeholder="XXXXX-XXXXX-XXXXX"
-              className="input-dark font-mono"
-            />
+            {isIndividualKeys && poolKeys.length > 0 ? (
+              noKeysAvailable ? (
+                <div className="rounded-lg border border-amber-500/35 bg-amber-500/15 px-3 py-2 text-xs text-amber-200">
+                  คีย์ในคลังถูกใช้งานครบแล้ว (0/{poolKeys.length} คีย์ว่าง)
+                </div>
+              ) : (
+                <select
+                  required
+                  value={seatKey}
+                  onChange={(e) => setSeatKey(e.target.value)}
+                  className="input-dark font-mono"
+                >
+                  <option value="">
+                    -- เลือก License Key (ว่าง {availableKeys.length} คีย์) --
+                  </option>
+                  {availableKeys.map((k) => (
+                    <option key={k} value={k}>
+                      {k}
+                    </option>
+                  ))}
+                </select>
+              )
+            ) : (
+              <input
+                type="text"
+                required={isIndividualKeys}
+                value={seatKey}
+                onChange={(e) => setSeatKey(e.target.value)}
+                placeholder="XXXXX-XXXXX-XXXXX"
+                className="input-dark font-mono"
+              />
+            )}
           </div>
         )}
 
@@ -169,7 +224,11 @@ export function CheckoutModal({
           <button type="button" onClick={onClose} className="btn-secondary">
             Cancel
           </button>
-          <button type="submit" disabled={saving} className="btn-primary">
+          <button
+            type="submit"
+            disabled={saving || noKeysAvailable}
+            className="btn-primary"
+          >
             {saving ? "Processing..." : "Confirm Check-out"}
           </button>
         </div>

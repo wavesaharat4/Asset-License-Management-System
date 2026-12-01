@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { LicenseAssignmentRecord, SoftwareLicenseRecord } from "@/types/itam";
+import { confirmAction, showError, showSuccess } from "@/lib/swal";
 import { Modal } from "@/components/ui/Modal";
 
 interface CheckinModalProps {
@@ -28,6 +29,14 @@ export function CheckinModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!license || !assignment) return;
+    const confirmed = await confirmAction({
+      title: "ยืนยันการรับคืนสิทธิ์ซอฟต์แวร์?",
+      text: `${license.license_name} จาก ${assignment.user_name || "-"}`,
+      confirmText: "ยืนยันรับคืน",
+      variant: "warning",
+    });
+    if (!confirmed) return;
+
     setSaving(true);
     setError(null);
     try {
@@ -44,8 +53,11 @@ export function CheckinModal({
       setNotes("");
       onClose();
       onCheckedIn(data.license || license);
+      await showSuccess("รับคืนสิทธิ์ซอฟต์แวร์สำเร็จ");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setError(msg);
+      await showError("รับคืนสิทธิ์ไม่สำเร็จ", msg);
     } finally {
       setSaving(false);
     }

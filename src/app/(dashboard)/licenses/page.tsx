@@ -10,6 +10,7 @@ import type {
   UserRecord,
 } from "@/types/itam";
 import { formatThaiDate, formatTHB, LICENSE_TYPE_LABELS } from "@/lib/utils";
+import { confirmAction, showError, showSuccess } from "@/lib/swal";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LicenseFormModal } from "@/components/licenses/LicenseFormModal";
@@ -73,9 +74,25 @@ export default function LicensesPage() {
   }, [loadLicenses]);
 
   async function handleRevoke(lic: SoftwareLicenseRecord) {
-    if (!confirm(`Revoke "${lic.license_name}" ?`)) return;
-    const res = await fetch(`/api/licenses/${lic.id}`, { method: "DELETE" });
-    if (res.ok) await loadLicenses();
+    const confirmed = await confirmAction({
+      title: "ยืนยันการเพิกถอนไลเซนส์?",
+      text: `ต้องการเพิกถอน "${lic.license_name}" ใช่หรือไม่`,
+      confirmText: "เพิกถอนสิทธิ์",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+    try {
+      const res = await fetch(`/api/licenses/${lic.id}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "ไม่สามารถเพิกถอนไลเซนส์ได้");
+      await loadLicenses();
+      await showSuccess("เพิกถอนไลเซนส์สำเร็จ");
+    } catch (err) {
+      await showError(
+        "เพิกถอนไลเซนส์ไม่สำเร็จ",
+        err instanceof Error ? err.message : "เกิดข้อผิดพลาด"
+      );
+    }
   }
 
   return (
@@ -104,37 +121,64 @@ export default function LicensesPage() {
 
       {/* Filters */}
       <div className="surface-card p-4 grid grid-cols-1 md:grid-cols-12 gap-3">
-        <div className="md:col-span-6 relative">
-          <Search className="h-4 w-4 text-slate-300 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search license, vendor, key..."
-            className="input-dark pl-9"
-          />
+        <div className="md:col-span-6">
+          <label
+            htmlFor="licSearchInput"
+            className="mb-1.5 block text-xs font-medium text-slate-200"
+          >
+            Search
+          </label>
+          <div className="relative">
+            <Search className="h-4 w-4 text-slate-300 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              id="licSearchInput"
+              type="text"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search license, vendor, key..."
+              className="input-dark pl-9"
+            />
+          </div>
         </div>
-        <select
-          value={licenseType}
-          onChange={(e) => setLicenseType(e.target.value)}
-          className="input-dark md:col-span-3"
-        >
-          <option value="">All Types</option>
-          <option value="SUBSCRIPTION">SUBSCRIPTION</option>
-          <option value="PERPETUAL">PERPETUAL</option>
-          <option value="OEM">OEM</option>
-          <option value="OPEN_SOURCE">OPEN_SOURCE</option>
-        </select>
-        <select
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          className="input-dark md:col-span-3"
-        >
-          <option value="">All Statuses</option>
-          <option value="ACTIVE">ACTIVE</option>
-          <option value="EXPIRED">EXPIRED</option>
-          <option value="REVOKED">REVOKED</option>
-        </select>
+        <div className="md:col-span-3">
+          <label
+            htmlFor="licFilterType"
+            className="mb-1.5 block text-xs font-medium text-slate-200"
+          >
+            License Type
+          </label>
+          <select
+            id="licFilterType"
+            value={licenseType}
+            onChange={(e) => setLicenseType(e.target.value)}
+            className="input-dark"
+          >
+            <option value="">All Types</option>
+            <option value="SUBSCRIPTION">SUBSCRIPTION</option>
+            <option value="PERPETUAL">PERPETUAL</option>
+            <option value="OEM">OEM</option>
+            <option value="OPEN_SOURCE">OPEN_SOURCE</option>
+          </select>
+        </div>
+        <div className="md:col-span-3">
+          <label
+            htmlFor="licFilterStatus"
+            className="mb-1.5 block text-xs font-medium text-slate-200"
+          >
+            Status
+          </label>
+          <select
+            id="licFilterStatus"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+            className="input-dark"
+          >
+            <option value="">All Statuses</option>
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="EXPIRED">EXPIRED</option>
+            <option value="REVOKED">REVOKED</option>
+          </select>
+        </div>
       </div>
 
       {error && (
@@ -246,7 +290,7 @@ export default function LicensesPage() {
                             ? "bg-rose-500"
                             : pct >= 70
                               ? "bg-amber-500"
-                              : "bg-gradient-to-r from-blue-500 to-violet-500"
+                              : "bg-violet-500"
                         }`}
                         style={{ width: `${Math.min(pct, 100)}%` }}
                       />

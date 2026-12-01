@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
-import type { DashboardSummary, LicenseType } from "@/types/itam";
+import type {
+  CategoryType,
+  DashboardSummary,
+  HardwareLifecycleStatus,
+  LicenseType,
+} from "@/types/itam";
 
 export async function GET() {
   const auth = await requireAdmin();
@@ -14,6 +19,10 @@ export async function GET() {
     sunkCostRes,
     expiringHwRes,
     expiringLicRes,
+    hwStatusBreakdownRes,
+    hwByDeptRes,
+    licByDeptRes,
+    assetsByCatRes,
   ] = await Promise.all([
     query<{ total_active: number; in_maintain: number; expiring_hw: number }>(`
       SELECT
@@ -125,6 +134,50 @@ export async function GET() {
         AND (expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) BETWEEN 0 AND 30
       ORDER BY days_remaining ASC
     `),
+    query<{ status: HardwareLifecycleStatus; count: number }>(`
+      SELECT lifecycle_status AS status, COUNT(*)::int AS count
+      FROM hardware_assets
+      GROUP BY lifecycle_status
+    `),
+    query<{ department: string; count: number }>(`
+      SELECT
+        COALESCE(u.department, 'Unassigned / Stock') AS department,
+        COUNT(*)::int AS count
+      FROM hardware_assets h
+      LEFT JOIN users u ON u.id = h.assigned_to_user_id
+      WHERE h.is_deleted = FALSE
+      GROUP BY COALESCE(u.department, 'Unassigned / Stock')
+    `),
+    query<{ department: string; count: number }>(`
+      SELECT
+        COALESCE(u.department, 'Unassigned / Stock') AS department,
+        COUNT(*)::int AS count
+      FROM license_assignments la
+      LEFT JOIN users u ON u.id = la.user_id
+      WHERE la.is_active = TRUE
+      GROUP BY COALESCE(u.department, 'Unassigned / Stock')
+    `),
+    query<{
+      category_name: string;
+      category_type: CategoryType;
+      count: number;
+    }>(`
+      SELECT
+        c.name AS category_name,
+        c.type AS category_type,
+        CASE
+          WHEN c.type = 'HARDWARE' THEN (
+            SELECT COUNT(*)::int FROM hardware_assets h
+            WHERE h.category_id = c.id AND h.is_deleted = FALSE
+          )
+          ELSE (
+            SELECT COUNT(*)::int FROM software_licenses sl
+            WHERE sl.category_id = c.id AND sl.status = 'ACTIVE'
+          )
+        END AS count
+      FROM categories c
+      ORDER BY count DESC, c.name ASC
+    `),
   ]);
 
   const hwStats = hwStatsRes.rows[0] ?? {
@@ -213,6 +266,53 @@ export async function GET() {
     })),
   ].sort((a, b) => a.days_remaining - b.days_remaining);
 
+  const statusOrder: HardwareLifecycleStatus[] = [
+    "IN_USE",
+    "IN_STOCK",
+    "MAINTENANCE",
+    "RETIRED",
+  ];
+  const statusCountMap = new Map<HardwareLifecycleStatus, number>(
+    hwStatusBreakdownRes.rows.map((r) => [r.status, r.count])
+  );
+  const hardwareStatusBreakdown = statusOrder.map((status) => ({
+    status,
+    count: statusCountMap.get(status) ?? 0,
+  }));
+
+  const deptMap = new Map<
+    string,
+    { hardware_count: number; license_count: number }
+  >();
+  for (const row of hwByDeptRes.rows) {
+    const cur = deptMap.get(row.department) ?? {
+      hardware_count: 0,
+      license_count: 0,
+    };
+    cur.hardware_count += row.count;
+    deptMap.set(row.department, cur);
+  }
+  for (const row of licByDeptRes.rows) {
+    const cur = deptMap.get(row.department) ?? {
+      hardware_count: 0,
+      license_count: 0,
+    };
+    cur.license_count += row.count;
+    deptMap.set(row.department, cur);
+  }
+  const assetsByDepartment = Array.from(deptMap.entries())
+    .map(([department, counts]) => ({
+      department,
+      hardware_count: counts.hardware_count,
+      license_count: counts.license_count,
+    }))
+    .sort(
+      (a, b) =>
+        b.hardware_count +
+        b.license_count -
+        (a.hardware_count + a.license_count)
+    );
+
   const summary: DashboardSummary = {
     kpis: {
       totalActiveHardware: hwStats.total_active,
@@ -228,6 +328,9 @@ export async function GET() {
     licenseQuotaBreakdown,
     sunkCostAlerts,
     upcomingExpirations,
+    hardwareStatusBreakdown,
+    assetsByDepartment,
+    assetsByCategory: assetsByCatRes.rows,
   };
 
   return NextResponse.json(summary);

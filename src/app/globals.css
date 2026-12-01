@@ -55,6 +55,11 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
+.swal-dark-popup {
+  border: 1px solid #334155 !important;
+  border-radius: 12px !important;
+}
+
 @layer components {
   .surface-card {
     @apply rounded-xl border border-slate-700/80 bg-[#141c2f] shadow-sm;
@@ -69,7 +74,7 @@ dialog::backdrop {
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-indigo-950/50 transition-all duration-150 disabled:opacity-40 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-indigo-950/50 transition-all duration-150 disabled:opacity-40 disabled:pointer-events-none;
   }
 
   .btn-secondary {
@@ -82,6 +87,10 @@ dialog::backdrop {
 }
 
 /* Print styles for QR stickers and A4 batch sheet */
+.qr-print-root {
+  display: none;
+}
+
 @media print {
   @page {
     size: A4 portrait;
@@ -90,9 +99,33 @@ dialog::backdrop {
 
   html,
   body {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
     background: #ffffff !important;
     color: #000000 !important;
     color-scheme: light !important;
+    overflow: visible !important;
+  }
+
+  body:has(> .qr-print-root) > *:not(.qr-print-root) {
+    display: none !important;
+  }
+
+  body:has(> .qr-print-root) dialog,
+  body:has(> .qr-print-root) dialog::backdrop {
+    display: none !important;
+  }
+
+  .qr-print-root {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
   }
 
   .no-print {
@@ -114,7 +147,7 @@ dialog::backdrop {
 
   .qr-batch-grid {
     display: grid !important;
-    grid-template-columns: repeat(3, 1fr) !important;
+    grid-template-columns: repeat(var(--qr-print-cols, 3), 1fr) !important;
     gap: 8mm !important;
   }
 }

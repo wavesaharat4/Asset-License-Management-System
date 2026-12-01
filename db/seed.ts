@@ -532,6 +532,29 @@ async function seed() {
         status: "ACTIVE",
         notes: "Open-source SIEM/XDR agent (GPLv2) สำหรับ Monitoring ภายใน",
       },
+      {
+        license_name: "Microsoft Office LTSC Professional Plus 2021",
+        category: "Productivity & Cloud",
+        vendor: "Microsoft",
+        license_type: "PERPETUAL",
+        expiry_mode: "CONTRACT_DATE",
+        key_mode: "INDIVIDUAL_KEYS",
+        license_key: [
+          "MSOFF-2021P-8841A-K9210-BMSP1",
+          "MSOFF-2021P-7732B-M1044-BMSP2",
+          "MSOFF-2021P-6629C-N5581-BMSP3",
+          "MSOFF-2021P-5518D-P3392-BMSP4",
+          "MSOFF-2021P-4407E-Q7723-BMSP5",
+        ].join("\n"),
+        total_seats: 5,
+        assigned_seats: 0,
+        validity_days: null,
+        purchase_cost: 42500,
+        start_date: bangkokDateOffset(-90),
+        expiry_date: null,
+        status: "ACTIVE",
+        notes: "ตัวอย่างชุด License Key แยกรายคน/รายเครื่อง (5 คีย์) สำหรับเบิกใช้งานแบบ Individual Keys",
+      },
     ];
 
     const licenseMap = new Map<string, string>();

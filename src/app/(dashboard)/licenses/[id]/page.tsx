@@ -12,6 +12,7 @@ import type {
 } from "@/types/itam";
 import { formatThaiDate, formatThaiDateTime, formatTHB } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
+import { TablePagination, usePagination } from "@/components/ui/TablePagination";
 import { CheckoutModal } from "@/components/licenses/CheckoutModal";
 import { CheckinModal } from "@/components/licenses/CheckinModal";
 import { OffboardingReminderModal } from "@/components/licenses/OffboardingReminderModal";
@@ -58,6 +59,8 @@ export default function LicenseDetailPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const assignmentsPagination = usePagination(assignments, 10);
 
   if (loading) {
     return (
@@ -183,7 +186,7 @@ export default function LicenseDetailPage() {
                   </td>
                 </tr>
               ) : (
-                assignments.map((a) => (
+                assignmentsPagination.paginatedItems.map((a) => (
                   <tr
                     key={a.id}
                     className="hover:bg-slate-800/35 transition-colors"
@@ -247,6 +250,14 @@ export default function LicenseDetailPage() {
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={assignmentsPagination.page}
+          pageSize={assignmentsPagination.pageSize}
+          totalItems={assignmentsPagination.totalItems}
+          totalPages={assignmentsPagination.totalPages}
+          onPageChange={assignmentsPagination.setPage}
+          onPageSizeChange={assignmentsPagination.setPageSize}
+        />
       </div>
 
       <CheckoutModal

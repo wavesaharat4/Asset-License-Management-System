@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Tags, Plus, Pencil, Trash2, Search, X } from "lucide-react";
 import type { CategoryRecord, CategoryType } from "@/types/itam";
+import { confirmAction, showError, showSuccess } from "@/lib/swal";
 import { Modal } from "@/components/ui/Modal";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -80,6 +81,16 @@ export default function CategoriesPage() {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    const confirmed = await confirmAction({
+      title: editingCat
+        ? "ยืนยันการแก้ไขหมวดหมู่?"
+        : "ยืนยันการเพิ่มหมวดหมู่ใหม่?",
+      text: `${name.trim()} (${type})`,
+      confirmText: editingCat ? "บันทึกการแก้ไข" : "บันทึกข้อมูล",
+      variant: "primary",
+    });
+    if (!confirmed) return;
+
     setSaving(true);
     setError(null);
     try {
@@ -100,23 +111,39 @@ export default function CategoriesPage() {
       if (!res.ok) throw new Error(data.error || "Failed to save category");
       setModalOpen(false);
       await loadCategories();
+      await showSuccess(
+        editingCat ? "อัปเดตหมวดหมู่สำเร็จ" : "เพิ่มหมวดหมู่สำเร็จ"
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save category");
+      const msg =
+        err instanceof Error ? err.message : "Failed to save category";
+      setError(msg);
+      await showError("บันทึกไม่สำเร็จ", msg);
     } finally {
       setSaving(false);
     }
   }
 
   async function handleDelete(c: CategoryRecord) {
-    if (!confirm(`Delete category "${c.name}" ?`)) return;
+    const confirmed = await confirmAction({
+      title: "ยืนยันการลบหมวดหมู่?",
+      text: `ต้องการลบหมวดหมู่ "${c.name}" ใช่หรือไม่`,
+      confirmText: "ยืนยันลบ",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+
     setError(null);
     const res = await fetch(`/api/categories/${c.id}`, { method: "DELETE" });
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error || "Failed to delete category");
+      const msg = data.error || "Failed to delete category";
+      setError(msg);
+      await showError("ลบหมวดหมู่ไม่สำเร็จ", msg);
       return;
     }
     await loadCategories();
+    await showSuccess("ลบหมวดหมู่สำเร็จ");
   }
 
   const hwCount = categories.filter((c) => c.type === "HARDWARE").length;
@@ -164,52 +191,66 @@ export default function CategoriesPage() {
       </div>
 
       {/* Filter Tabs + Search */}
-      <div className="surface-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => setTypeFilter("ALL")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-              typeFilter === "ALL"
-                ? "bg-indigo-600 text-white"
-                : "bg-slate-800/80 text-slate-200 hover:text-white"
-            }`}
-          >
-            All ({categories.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTypeFilter("HARDWARE")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-              typeFilter === "HARDWARE"
-                ? "bg-blue-600 text-white"
-                : "bg-blue-500/15 text-blue-200 hover:bg-blue-500/25"
-            }`}
-          >
-            Hardware ({hwCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTypeFilter("SOFTWARE")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-              typeFilter === "SOFTWARE"
-                ? "bg-violet-600 text-white"
-                : "bg-violet-500/15 text-violet-200 hover:bg-violet-500/25"
-            }`}
-          >
-            Software ({swCount})
-          </button>
+      <div className="surface-card p-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span className="mb-1.5 block text-xs font-medium text-slate-200">
+            Category Type
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setTypeFilter("ALL")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                typeFilter === "ALL"
+                  ? "bg-indigo-600 text-white"
+                  : "bg-slate-800/80 text-slate-200 hover:text-white"
+              }`}
+            >
+              All ({categories.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTypeFilter("HARDWARE")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                typeFilter === "HARDWARE"
+                  ? "bg-blue-600 text-white"
+                  : "bg-blue-500/15 text-blue-200 hover:bg-blue-500/25"
+              }`}
+            >
+              Hardware ({hwCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTypeFilter("SOFTWARE")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                typeFilter === "SOFTWARE"
+                  ? "bg-violet-600 text-white"
+                  : "bg-violet-500/15 text-violet-200 hover:bg-violet-500/25"
+              }`}
+            >
+              Software ({swCount})
+            </button>
+          </div>
         </div>
 
-        <div className="relative w-full sm:w-72">
-          <Search className="h-4 w-4 text-slate-300 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search categories..."
-            className="input-dark pl-9 py-1.5"
-          />
+        <div className="w-full sm:w-72">
+          <label
+            htmlFor="catSearchInput"
+            className="mb-1.5 block text-xs font-medium text-slate-200"
+          >
+            Search
+          </label>
+          <div className="relative">
+            <Search className="h-4 w-4 text-slate-300 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              id="catSearchInput"
+              type="text"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search categories..."
+              className="input-dark pl-9 py-1.5"
+            />
+          </div>
         </div>
       </div>
 

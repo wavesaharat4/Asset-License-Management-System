@@ -3,6 +3,7 @@ import { z } from "zod";
 import { withTransaction } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { isValidUuid } from "@/lib/utils";
+import { parseLicenseKeys } from "@/lib/license-keys";
 import type {
   HardwareAssetRecord,
   LicenseAssignmentRecord,
@@ -234,6 +235,59 @@ export async function POST(
           const seatKey =
             item.assigned_seat_key?.trim() ||
             (license.key_mode === "VOLUME_KEY" ? license.license_key : null);
+
+          if (item.hardware_id) {
+            const dupHw = await client.query<{ id: string }>(
+              `SELECT id FROM license_assignments
+               WHERE license_id = $1 AND hardware_id = $2 AND is_active = TRUE
+               LIMIT 1`,
+              [item.license_id, item.hardware_id]
+            );
+            if (dupHw.rows.length > 0) {
+              throw new BatchRuleError(
+                `อุปกรณ์นี้ผูกกับไลเซนส์ "${license.license_name}" อยู่แล้ว ไม่สามารถผูกซ้ำได้`
+              );
+            }
+          }
+
+          if (license.license_type !== "OEM") {
+            const dupUser = await client.query<{ id: string }>(
+              `SELECT id FROM license_assignments
+               WHERE license_id = $1 AND user_id = $2 AND is_active = TRUE
+               LIMIT 1`,
+              [item.license_id, userId]
+            );
+            if (dupUser.rows.length > 0) {
+              throw new BatchRuleError(
+                `ผู้ใช้งานนี้ถือครองไลเซนส์ "${license.license_name}" อยู่แล้ว ไม่สามารถเบิกซ้ำได้`
+              );
+            }
+          }
+
+          if (license.key_mode === "INDIVIDUAL_KEYS") {
+            if (!seatKey) {
+              throw new BatchRuleError(
+                `กรุณาเลือกหรือระบุ License Key สำหรับ "${license.license_name}"`
+              );
+            }
+            const pool = parseLicenseKeys(license.license_key);
+            if (pool.length > 0 && !pool.includes(seatKey)) {
+              throw new BatchRuleError(
+                `คีย์ที่เลือกไม่อยู่ในรายการคีย์ของ "${license.license_name}"`
+              );
+            }
+            const dupKey = await client.query<{ id: string }>(
+              `SELECT id FROM license_assignments
+               WHERE license_id = $1 AND assigned_seat_key = $2 AND is_active = TRUE
+               LIMIT 1`,
+              [item.license_id, seatKey]
+            );
+            if (dupKey.rows.length > 0) {
+              throw new BatchRuleError(
+                `คีย์ "${seatKey}" ถูกใช้งานอยู่แล้ว กรุณาเลือกคีย์อื่น`
+              );
+            }
+          }
 
           const ins = await client.query<LicenseAssignmentRecord>(
             `INSERT INTO license_assignments (

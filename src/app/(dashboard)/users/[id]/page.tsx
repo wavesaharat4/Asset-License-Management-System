@@ -22,9 +22,12 @@ import type {
   UserRecord,
 } from "@/types/itam";
 import { formatThaiDate, formatThaiDateTime } from "@/lib/utils";
+import { computeAvailableKeys, parseLicenseKeys } from "@/lib/license-keys";
+import { confirmAction, showError, showSuccess } from "@/lib/swal";
 import { Badge } from "@/components/ui/Badge";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { Modal } from "@/components/ui/Modal";
+import { TablePagination, usePagination } from "@/components/ui/TablePagination";
 import { CheckinModal } from "@/components/licenses/CheckinModal";
 import { OffboardingReminderModal } from "@/components/licenses/OffboardingReminderModal";
 
@@ -130,6 +133,12 @@ export default function UserDetailAssetsPage() {
     (a) => a.license_type !== "OEM"
   );
   const returnedAssignments = assignments.filter((a) => !a.is_active);
+  const displayedAssignments = showReturnedHistory
+    ? assignments
+    : activeAssignments;
+
+  const hwPagination = usePagination(hardware, 10);
+  const assignPagination = usePagination(displayedAssignments, 10);
 
   function toggleReturnHw(id: string) {
     setSelectedReturnHwIds((prev) =>
@@ -175,6 +184,14 @@ export default function UserDetailAssetsPage() {
       setAssignHwError("Select at least 1 hardware asset");
       return;
     }
+    const confirmed = await confirmAction({
+      title: "ยืนยันการจ่ายอุปกรณ์ฮาร์ดแวร์?",
+      text: `ต้องการจ่ายอุปกรณ์ ${selectedAssignHwIds.length} เครื่องให้ ${user?.full_name || "ผู้ใช้งานนี้"} ใช่หรือไม่`,
+      confirmText: "ยืนยันการจ่ายอุปกรณ์",
+      variant: "primary",
+    });
+    if (!confirmed) return;
+
     setHwSaving(true);
     setAssignHwError(null);
     try {
@@ -191,8 +208,14 @@ export default function UserDetailAssetsPage() {
       if (!res.ok) throw new Error(data.error || "Failed to assign hardware");
       setAssignHwOpen(false);
       await loadData();
+      await showSuccess(
+        "จ่ายอุปกรณ์สำเร็จ",
+        `จ่ายอุปกรณ์จำนวน ${selectedAssignHwIds.length} เครื่องเรียบร้อยแล้ว`
+      );
     } catch (err) {
-      setAssignHwError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setAssignHwError(msg);
+      await showError("จ่ายอุปกรณ์ไม่สำเร็จ", msg);
     } finally {
       setHwSaving(false);
     }
@@ -200,13 +223,14 @@ export default function UserDetailAssetsPage() {
 
   async function handleReturnHardwareBatch(hwIds: string[]) {
     if (hwIds.length === 0) return;
-    if (
-      !confirm(
-        `Return ${hwIds.length} hardware item(s) to stock? (สถานะจะเปลี่ยนเป็น IN_STOCK)`
-      )
-    ) {
-      return;
-    }
+    const confirmed = await confirmAction({
+      title: "ยืนยันการรับคืนอุปกรณ์เข้าคลัง?",
+      text: `รับคืนอุปกรณ์ ${hwIds.length} รายการ (สถานะจะเปลี่ยนเป็น IN_STOCK)`,
+      confirmText: "ยืนยันรับคืน",
+      variant: "warning",
+    });
+    if (!confirmed) return;
+
     setReturningHw(true);
     setError(null);
     try {
@@ -221,8 +245,11 @@ export default function UserDetailAssetsPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to return hardware");
       await loadData();
+      await showSuccess("รับคืนอุปกรณ์เข้าคลังสำเร็จ");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setError(msg);
+      await showError("รับคืนอุปกรณ์ไม่สำเร็จ", msg);
     } finally {
       setReturningHw(false);
     }
@@ -287,6 +314,13 @@ export default function UserDetailAssetsPage() {
       setCheckoutError("Select at least 1 software license");
       return;
     }
+    const confirmed = await confirmAction({
+      title: "ยืนยันการเบิกสิทธิ์ซอฟต์แวร์?",
+      text: `ต้องการเบิก ${selectedEntries.length} รายการให้ ${user?.full_name || "ผู้ใช้งานนี้"} ใช่หรือไม่`,
+      confirmText: "ยืนยันการเบิกสิทธิ์",
+      variant: "primary",
+    });
+    if (!confirmed) return;
 
     setCheckoutSaving(true);
     setCheckoutError(null);
@@ -310,8 +344,11 @@ export default function UserDetailAssetsPage() {
       if (!res.ok) throw new Error(data.error || "Check-out failed");
       setCheckoutOpen(false);
       await loadData();
+      await showSuccess("เบิกสิทธิ์ซอฟต์แวร์สำเร็จ");
     } catch (err) {
-      setCheckoutError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setCheckoutError(msg);
+      await showError("เบิกสิทธิ์ไม่สำเร็จ", msg);
     } finally {
       setCheckoutSaving(false);
     }
@@ -337,6 +374,14 @@ export default function UserDetailAssetsPage() {
   async function handleConfirmBatchCheckin(e: React.FormEvent) {
     e.preventDefault();
     if (selectedReturnAssignIds.length === 0) return;
+    const confirmed = await confirmAction({
+      title: "ยืนยันการรับคืนสิทธิ์ซอฟต์แวร์?",
+      text: `รับคืนสิทธิ์จำนวน ${selectedReturnAssignIds.length} รายการ`,
+      confirmText: "ยืนยันรับคืน",
+      variant: "warning",
+    });
+    if (!confirmed) return;
+
     setBatchCheckinSaving(true);
     setBatchCheckinError(null);
     try {
@@ -354,13 +399,14 @@ export default function UserDetailAssetsPage() {
       setBatchCheckinOpen(false);
       setBatchCheckinNotes("");
       await loadData();
+      await showSuccess("รับคืนสิทธิ์ซอฟต์แวร์สำเร็จ");
       if (Array.isArray(data.licenses) && data.licenses.length > 0) {
         setReminderLicenses(data.licenses);
       }
     } catch (err) {
-      setBatchCheckinError(
-        err instanceof Error ? err.message : "Something went wrong"
-      );
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setBatchCheckinError(msg);
+      await showError("รับคืนสิทธิ์ไม่สำเร็จ", msg);
     } finally {
       setBatchCheckinSaving(false);
     }
@@ -407,9 +453,6 @@ export default function UserDetailAssetsPage() {
     );
   }
 
-  const displayedAssignments = showReturnedHistory
-    ? assignments
-    : activeAssignments;
   const selectedCheckoutCount = Object.keys(selectedCheckoutLicMap).length;
   const selectedBatchCheckinItems = activeAssignments.filter((a) =>
     selectedReturnAssignIds.includes(a.id)
@@ -508,7 +551,8 @@ export default function UserDetailAssetsPage() {
             No hardware assigned
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-[#0d1322] border-b border-slate-800 text-xs font-medium text-slate-200">
                 <tr>
@@ -532,7 +576,7 @@ export default function UserDetailAssetsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
-                {hardware.map((h) => (
+                {hwPagination.paginatedItems.map((h) => (
                   <tr
                     key={h.id}
                     className="hover:bg-slate-800/35 transition-colors"
@@ -586,6 +630,15 @@ export default function UserDetailAssetsPage() {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={hwPagination.page}
+            pageSize={hwPagination.pageSize}
+            totalItems={hwPagination.totalItems}
+            totalPages={hwPagination.totalPages}
+            onPageChange={hwPagination.setPage}
+            onPageSizeChange={hwPagination.setPageSize}
+          />
+          </>
         )}
       </section>
 
@@ -633,7 +686,8 @@ export default function UserDetailAssetsPage() {
             No software licenses assigned
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-[#0d1322] border-b border-slate-800 text-xs font-medium text-slate-200">
                 <tr>
@@ -659,7 +713,7 @@ export default function UserDetailAssetsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
-                {displayedAssignments.map((a) => {
+                {assignPagination.paginatedItems.map((a) => {
                   const isOem = a.license_type === "OEM";
                   const canSelect = a.is_active && !isOem;
                   return (
@@ -762,6 +816,15 @@ export default function UserDetailAssetsPage() {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={assignPagination.page}
+            pageSize={assignPagination.pageSize}
+            totalItems={assignPagination.totalItems}
+            totalPages={assignPagination.totalPages}
+            onPageChange={assignPagination.setPage}
+            onPageSizeChange={assignPagination.setPageSize}
+          />
+          </>
         )}
       </section>
 
@@ -927,18 +990,46 @@ export default function UserDetailAssetsPage() {
                 const checked = Boolean(cfg);
                 const avail = lic.total_seats - lic.assigned_seats;
                 const isOem = lic.license_type === "OEM";
+                const isIndividualKeys = lic.key_mode === "INDIVIDUAL_KEYS";
+                const alreadyHeldByUser =
+                  !isOem && activeAssignments.some((a) => a.license_id === lic.id);
+                const activeHardwareIds = new Set(lic.active_hardware_ids || []);
+                const poolKeys = parseLicenseKeys(lic.license_key);
+                const availableKeys =
+                  lic.available_keys ??
+                  computeAvailableKeys(
+                    lic.key_mode,
+                    lic.license_key,
+                    lic.used_keys
+                  );
+                const noKeysAvailable =
+                  isIndividualKeys &&
+                  poolKeys.length > 0 &&
+                  availableKeys.length === 0;
+                const disabledItem = alreadyHeldByUser || noKeysAvailable;
 
                 return (
                   <div
                     key={lic.id}
                     className={`p-3 space-y-2.5 transition-colors ${
-                      checked ? "bg-indigo-500/20" : "hover:bg-slate-800/50"
+                      checked
+                        ? "bg-indigo-500/20"
+                        : disabledItem
+                          ? "opacity-55"
+                          : "hover:bg-slate-800/50"
                     }`}
                   >
-                    <label className="flex items-start gap-3 cursor-pointer">
+                    <label
+                      className={`flex items-start gap-3 ${
+                        disabledItem && !checked
+                          ? "cursor-not-allowed"
+                          : "cursor-pointer"
+                      }`}
+                    >
                       <input
                         type="checkbox"
                         checked={checked}
+                        disabled={disabledItem && !checked}
                         onChange={() => toggleCheckoutLicense(lic)}
                         className="mt-1"
                       />
@@ -948,6 +1039,12 @@ export default function UserDetailAssetsPage() {
                             {lic.license_name}
                           </span>
                           <div className="flex items-center gap-1.5">
+                            {alreadyHeldByUser && (
+                              <Badge variant="amber">ถือครองอยู่แล้ว</Badge>
+                            )}
+                            {!alreadyHeldByUser && noKeysAvailable && (
+                              <Badge variant="rose">คีย์หมด</Badge>
+                            )}
                             <Badge variant={isOem ? "amber" : "sky"}>
                               {lic.license_type}
                             </Badge>
@@ -988,11 +1085,19 @@ export default function UserDetailAssetsPage() {
                             <option value="">-- Optional --</option>
                             {hardware.length > 0 && (
                               <optgroup label="User's Hardware">
-                                {hardware.map((h) => (
-                                  <option key={h.id} value={h.id}>
-                                    {h.asset_tag} · {h.name}
-                                  </option>
-                                ))}
+                                {hardware.map((h) => {
+                                  const bound = activeHardwareIds.has(h.id);
+                                  return (
+                                    <option
+                                      key={h.id}
+                                      value={h.id}
+                                      disabled={bound}
+                                    >
+                                      {h.asset_tag} · {h.name}
+                                      {bound ? " (ผูกไลเซนส์นี้แล้ว)" : ""}
+                                    </option>
+                                  );
+                                })}
                               </optgroup>
                             )}
                             <optgroup label="Other Hardware">
@@ -1002,11 +1107,19 @@ export default function UserDetailAssetsPage() {
                                     !h.is_deleted &&
                                     !hardware.some((own) => own.id === h.id)
                                 )
-                                .map((h) => (
-                                  <option key={h.id} value={h.id}>
-                                    {h.asset_tag} · {h.name}
-                                  </option>
-                                ))}
+                                .map((h) => {
+                                  const bound = activeHardwareIds.has(h.id);
+                                  return (
+                                    <option
+                                      key={h.id}
+                                      value={h.id}
+                                      disabled={bound}
+                                    >
+                                      {h.asset_tag} · {h.name}
+                                      {bound ? " (ผูกไลเซนส์นี้แล้ว)" : ""}
+                                    </option>
+                                  );
+                                })}
                             </optgroup>
                           </select>
                         </div>
@@ -1014,21 +1127,46 @@ export default function UserDetailAssetsPage() {
                         {lic.key_mode !== "IDENTITY_BASED" && (
                           <div>
                             <label className="block text-[11px] font-medium text-slate-100 mb-1">
-                              License Key
+                              License Key {isIndividualKeys ? "*" : ""}
                             </label>
-                            <input
-                              type="text"
-                              value={cfg.assigned_seat_key}
-                              onChange={(e) =>
-                                updateCheckoutItemConfig(
-                                  lic.id,
-                                  "assigned_seat_key",
-                                  e.target.value
-                                )
-                              }
-                              placeholder="XXXXX-XXXXX-XXXXX"
-                              className="input-dark py-1.5 text-xs font-mono"
-                            />
+                            {isIndividualKeys && poolKeys.length > 0 ? (
+                              <select
+                                required
+                                value={cfg.assigned_seat_key}
+                                onChange={(e) =>
+                                  updateCheckoutItemConfig(
+                                    lic.id,
+                                    "assigned_seat_key",
+                                    e.target.value
+                                  )
+                                }
+                                className="input-dark py-1.5 text-xs font-mono"
+                              >
+                                <option value="">
+                                  -- เลือกคีย์ (ว่าง {availableKeys.length}) --
+                                </option>
+                                {availableKeys.map((k) => (
+                                  <option key={k} value={k}>
+                                    {k}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <input
+                                type="text"
+                                required={isIndividualKeys}
+                                value={cfg.assigned_seat_key}
+                                onChange={(e) =>
+                                  updateCheckoutItemConfig(
+                                    lic.id,
+                                    "assigned_seat_key",
+                                    e.target.value
+                                  )
+                                }
+                                placeholder="XXXXX-XXXXX-XXXXX"
+                                className="input-dark py-1.5 text-xs font-mono"
+                              />
+                            )}
                           </div>
                         )}
                       </div>

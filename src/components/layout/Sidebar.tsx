@@ -113,7 +113,7 @@ export function Sidebar({ role }: SidebarProps) {
   return (
     <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-[#0d1322] text-slate-100 border-r border-slate-800/80">
       <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-800/80">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-sm shadow-indigo-950/60">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm shadow-indigo-950/60">
           <ShieldCheck className="h-5 w-5" />
         </div>
         <div>
@@ -134,7 +134,7 @@ export function Sidebar({ role }: SidebarProps) {
               href={item.href}
               className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${
                 isActive
-                  ? "bg-gradient-to-r from-blue-600/20 to-violet-600/20 text-blue-200 border border-indigo-500/35"
+                  ? "bg-indigo-600/20 text-blue-200 border border-indigo-500/35"
                   : "text-slate-200 hover:bg-slate-800/60 hover:text-white border border-transparent"
               }`}
             >

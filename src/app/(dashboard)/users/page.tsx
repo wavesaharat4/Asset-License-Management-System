@@ -12,6 +12,7 @@ import {
 import type { UserRecord } from "@/types/itam";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { TablePagination, usePagination } from "@/components/ui/TablePagination";
 
 export default function UsersDirectoryPage() {
   const [users, setUsers] = useState<UserRecord[]>([]);
@@ -55,6 +56,8 @@ export default function UsersDirectoryPage() {
     return matchDept && matchQ;
   });
 
+  const usersPagination = usePagination(filtered, 10);
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -74,28 +77,46 @@ export default function UsersDirectoryPage() {
 
       {/* Filters */}
       <div className="surface-card p-4 grid grid-cols-1 md:grid-cols-12 gap-3">
-        <div className="md:col-span-8 relative">
-          <Search className="h-4 w-4 text-slate-300 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search employee code, name, email, department..."
-            className="input-dark pl-9"
-          />
+        <div className="md:col-span-8">
+          <label
+            htmlFor="userSearchInput"
+            className="mb-1.5 block text-xs font-medium text-slate-200"
+          >
+            Search
+          </label>
+          <div className="relative">
+            <Search className="h-4 w-4 text-slate-300 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              id="userSearchInput"
+              type="text"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search employee code, name, email, department..."
+              className="input-dark pl-9"
+            />
+          </div>
         </div>
-        <select
-          value={department}
-          onChange={(e) => setDepartment(e.target.value)}
-          className="input-dark md:col-span-4"
-        >
-          <option value="">All Departments ({users.length})</option>
-          {departments.map((d) => (
-            <option key={d} value={d}>
-              {d}
-            </option>
-          ))}
-        </select>
+        <div className="md:col-span-4">
+          <label
+            htmlFor="userFilterDept"
+            className="mb-1.5 block text-xs font-medium text-slate-200"
+          >
+            Department
+          </label>
+          <select
+            id="userFilterDept"
+            value={department}
+            onChange={(e) => setDepartment(e.target.value)}
+            className="input-dark"
+          >
+            <option value="">All Departments ({users.length})</option>
+            {departments.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {error && (
@@ -129,7 +150,7 @@ export default function UsersDirectoryPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
-                {filtered.map((u) => (
+                {usersPagination.paginatedItems.map((u) => (
                   <tr
                     key={u.id}
                     className="hover:bg-slate-800/35 transition-colors"
@@ -187,6 +208,14 @@ export default function UsersDirectoryPage() {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={usersPagination.page}
+            pageSize={usersPagination.pageSize}
+            totalItems={usersPagination.totalItems}
+            totalPages={usersPagination.totalPages}
+            onPageChange={usersPagination.setPage}
+            onPageSizeChange={usersPagination.setPageSize}
+          />
         </div>
       )}
     </div>

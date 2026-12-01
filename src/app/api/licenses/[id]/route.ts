@@ -3,6 +3,11 @@ import { z } from "zod";
 import { query } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { isValidUuid } from "@/lib/utils";
+import {
+  enrichLicenseWithKeys,
+  formatLicenseKeys,
+  parseLicenseKeys,
+} from "@/lib/license-keys";
 import type { LicenseAssignmentRecord, SoftwareLicenseRecord } from "@/types/itam";
 
 const updateLicenseSchema = z.object({
@@ -16,7 +21,7 @@ const updateLicenseSchema = z.object({
   key_mode: z
     .enum(["IDENTITY_BASED", "VOLUME_KEY", "INDIVIDUAL_KEYS"])
     .optional(),
-  license_key: z.string().max(1000).optional().nullable(),
+  license_key: z.string().max(20000).optional().nullable(),
   total_seats: z.coerce.number().int().min(0).optional(),
   validity_days: z.coerce.number().int().min(1).optional().nullable(),
   purchase_cost: z.coerce.number().min(0).optional(),
@@ -56,9 +61,20 @@ export async function GET(
        CASE
          WHEN sl.expiry_date IS NULL THEN NULL
          ELSE (sl.expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date)::int
-       END AS days_until_expiry
+       END AS days_until_expiry,
+       COALESCE(agg.active_user_ids, ARRAY[]::uuid[]) AS active_user_ids,
+       COALESCE(agg.active_hardware_ids, ARRAY[]::uuid[]) AS active_hardware_ids,
+       COALESCE(agg.used_keys, ARRAY[]::text[]) AS used_keys
      FROM software_licenses sl
      JOIN categories c ON c.id = sl.category_id
+     LEFT JOIN LATERAL (
+       SELECT
+         COALESCE(array_agg(DISTINCT la.user_id) FILTER (WHERE la.user_id IS NOT NULL), ARRAY[]::uuid[]) AS active_user_ids,
+         COALESCE(array_agg(DISTINCT la.hardware_id) FILTER (WHERE la.hardware_id IS NOT NULL), ARRAY[]::uuid[]) AS active_hardware_ids,
+         COALESCE(array_agg(DISTINCT la.assigned_seat_key) FILTER (WHERE la.assigned_seat_key IS NOT NULL), ARRAY[]::text[]) AS used_keys
+       FROM license_assignments la
+       WHERE la.license_id = sl.id AND la.is_active = TRUE
+     ) agg ON TRUE
      WHERE sl.id = $1`,
     [id]
   );
@@ -84,7 +100,7 @@ export async function GET(
   );
 
   return NextResponse.json({
-    license: licRes.rows[0],
+    license: enrichLicenseWithKeys(licRes.rows[0]),
     assignments: assignRes.rows,
   });
 }
@@ -112,23 +128,35 @@ export async function PATCH(
     }
 
     const d = parsed.data;
-    if (d.total_seats !== undefined) {
-      const current = await query<{ assigned_seats: number }>(
-        `SELECT assigned_seats FROM software_licenses WHERE id = $1`,
-        [id]
-      );
-      if (current.rows.length === 0) {
-        return NextResponse.json({ error: "ไม่พบข้อมูลไลเซนส์" }, { status: 404 });
-      }
-      if (d.total_seats < current.rows[0].assigned_seats) {
-        return NextResponse.json(
-          {
-            error: `ไม่สามารถลดจำนวนสิทธิ์รวมให้ต่ำกว่าสิทธิ์ที่กำลังถูกเบิกใช้งานอยู่ (${current.rows[0].assigned_seats} seats) ได้`,
-          },
-          { status: 400 }
-        );
-      }
+    const current = await query<{
+      assigned_seats: number;
+      key_mode: SoftwareLicenseRecord["key_mode"];
+    }>(`SELECT assigned_seats, key_mode FROM software_licenses WHERE id = $1`, [
+      id,
+    ]);
+    if (current.rows.length === 0) {
+      return NextResponse.json({ error: "ไม่พบข้อมูลไลเซนส์" }, { status: 404 });
     }
+
+    if (
+      d.total_seats !== undefined &&
+      d.total_seats < current.rows[0].assigned_seats
+    ) {
+      return NextResponse.json(
+        {
+          error: `ไม่สามารถลดจำนวนสิทธิ์รวมให้ต่ำกว่าสิทธิ์ที่กำลังถูกเบิกใช้งานอยู่ (${current.rows[0].assigned_seats} seats) ได้`,
+        },
+        { status: 400 }
+      );
+    }
+
+    const effectiveKeyMode = d.key_mode ?? current.rows[0].key_mode;
+    const normalizedLicenseKey =
+      d.license_key !== undefined
+        ? effectiveKeyMode === "INDIVIDUAL_KEYS"
+          ? formatLicenseKeys(parseLicenseKeys(d.license_key))
+          : d.license_key || null
+        : null;
 
     const res = await query<SoftwareLicenseRecord>(
       `UPDATE software_licenses SET
@@ -158,7 +186,7 @@ export async function PATCH(
         d.expiry_mode ?? null,
         d.key_mode ?? null,
         d.license_key !== undefined,
-        d.license_key || null,
+        normalizedLicenseKey,
         d.total_seats ?? null,
         d.validity_days !== undefined,
         d.validity_days ?? null,
@@ -176,7 +204,7 @@ export async function PATCH(
     if (res.rows.length === 0) {
       return NextResponse.json({ error: "ไม่พบข้อมูลไลเซนส์" }, { status: 404 });
     }
-    return NextResponse.json({ license: res.rows[0] });
+    return NextResponse.json({ license: enrichLicenseWithKeys(res.rows[0]) });
   } catch (err) {
     console.error("Update license error:", err);
     return NextResponse.json(

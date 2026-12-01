@@ -12,8 +12,10 @@ import {
 } from "lucide-react";
 import type { AlertLogRecord } from "@/types/itam";
 import { formatThaiDate, formatThaiDateTime } from "@/lib/utils";
+import { confirmAction, showError, showSuccess } from "@/lib/swal";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { TablePagination, usePagination } from "@/components/ui/TablePagination";
 import { EmailPreviewModal } from "@/components/alerts/EmailPreviewModal";
 
 interface CronSummary {
@@ -39,6 +41,8 @@ export default function AlertsPage() {
   const [envDefault, setEnvDefault] = useState("");
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsMsg, setSettingsMsg] = useState<string | null>(null);
+
+  const logsPagination = usePagination(logs, 10);
 
   const loadSettings = useCallback(async () => {
     try {
@@ -75,6 +79,14 @@ export default function AlertsPage() {
 
   async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
+    const confirmed = await confirmAction({
+      title: "ยืนยันการบันทึกอีเมลรับแจ้งเตือน?",
+      text: recipientInput,
+      confirmText: "บันทึกการตั้งค่า",
+      variant: "primary",
+    });
+    if (!confirmed) return;
+
     setSavingSettings(true);
     setSettingsMsg(null);
     setError(null);
@@ -90,14 +102,25 @@ export default function AlertsPage() {
       setRecipientSource(data.source);
       setEnvDefault(data.envDefault || "");
       setSettingsMsg("Saved (บันทึกแล้ว)");
+      await showSuccess("บันทึกการตั้งค่าอีเมลสำเร็จ");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setError(msg);
+      await showError("บันทึกการตั้งค่าไม่สำเร็จ", msg);
     } finally {
       setSavingSettings(false);
     }
   }
 
   async function handleResetSettings() {
+    const confirmed = await confirmAction({
+      title: "รีเซ็ตอีเมลกลับเป็นค่าเริ่มต้น (.env)?",
+      text: envDefault ? `ค่าเริ่มต้น: ${envDefault}` : undefined,
+      confirmText: "ยืนยันรีเซ็ต",
+      variant: "warning",
+    });
+    if (!confirmed) return;
+
     setSavingSettings(true);
     setSettingsMsg(null);
     setError(null);
@@ -113,14 +136,25 @@ export default function AlertsPage() {
       setRecipientSource(data.source);
       setEnvDefault(data.envDefault || "");
       setSettingsMsg("Reset to .env default");
+      await showSuccess("รีเซ็ตเป็นค่าเริ่มต้นสำเร็จ");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setError(msg);
+      await showError("รีเซ็ตไม่สำเร็จ", msg);
     } finally {
       setSavingSettings(false);
     }
   }
 
   async function handleRunCheckNow() {
+    const confirmed = await confirmAction({
+      title: "ยืนยันการตรวจสอบวันหมดอายุและส่งแจ้งเตือน?",
+      text: "ระบบจะสแกนรายการที่ใกล้หมดอายุใน 30 / 15 / 7 วัน",
+      confirmText: "เริ่มตรวจสอบ",
+      variant: "primary",
+    });
+    if (!confirmed) return;
+
     setRunning(true);
     setError(null);
     setRunSummary(null);
@@ -130,8 +164,14 @@ export default function AlertsPage() {
       if (!res.ok) throw new Error(data.error || "Failed to run expiry check");
       setRunSummary(data.summary);
       await loadLogs();
+      await showSuccess(
+        "ตรวจสอบวันหมดอายุเสร็จสิ้น",
+        `ส่งแจ้งเตือน ${data.summary?.alertsDispatched ?? 0} รายการ`
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setError(msg);
+      await showError("ตรวจสอบไม่สำเร็จ", msg);
     } finally {
       setRunning(false);
     }
@@ -271,7 +311,7 @@ export default function AlertsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
-                {logs.map((log) => (
+                {logsPagination.paginatedItems.map((log) => (
                   <tr
                     key={log.id}
                     className="hover:bg-slate-800/35 transition-colors"
@@ -339,6 +379,14 @@ export default function AlertsPage() {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={logsPagination.page}
+            pageSize={logsPagination.pageSize}
+            totalItems={logsPagination.totalItems}
+            totalPages={logsPagination.totalPages}
+            onPageChange={logsPagination.setPage}
+            onPageSizeChange={logsPagination.setPageSize}
+          />
         </div>
       )}
 

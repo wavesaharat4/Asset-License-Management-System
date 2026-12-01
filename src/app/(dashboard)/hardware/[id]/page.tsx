@@ -14,9 +14,11 @@ import {
   User,
   Wrench,
   Clock,
+  Pencil,
   Trash2,
 } from "lucide-react";
 import type {
+  CategoryRecord,
   HardwareAssetRecord,
   HardwareLogRecord,
   LicenseAssignmentRecord,
@@ -24,8 +26,10 @@ import type {
   UserRecord,
 } from "@/types/itam";
 import { formatThaiDate, formatThaiDateTime, formatTHB } from "@/lib/utils";
+import { confirmAction, showError, showSuccess } from "@/lib/swal";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { Badge } from "@/components/ui/Badge";
+import { HardwareFormModal } from "@/components/hardware/HardwareFormModal";
 import { MaintenanceLogModal } from "@/components/hardware/MaintenanceLogModal";
 import { QrStickerModal } from "@/components/hardware/QrStickerModal";
 
@@ -41,9 +45,11 @@ export default function HardwareDetailPage() {
   );
   const [me, setMe] = useState<SessionUser | null>(null);
   const [users, setUsers] = useState<UserRecord[]>([]);
+  const [categories, setCategories] = useState<CategoryRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [editOpen, setEditOpen] = useState(false);
   const [maintOpen, setMaintOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
 
@@ -67,10 +73,17 @@ export default function HardwareDetailPage() {
       setBoundLicenses(hwData.boundLicenses || []);
 
       if (currentUser?.role === "ADMIN") {
-        const uRes = await fetch("/api/users");
+        const [uRes, cRes] = await Promise.all([
+          fetch("/api/users"),
+          fetch("/api/categories?type=HARDWARE"),
+        ]);
         if (uRes.ok) {
           const uData = await uRes.json();
           setUsers(uData.users || []);
+        }
+        if (cRes.ok) {
+          const cData = await cRes.json();
+          setCategories(cData.categories || []);
         }
       }
     } catch (err) {
@@ -86,16 +99,27 @@ export default function HardwareDetailPage() {
 
   async function handleSoftDelete() {
     if (!asset) return;
-    if (
-      !confirm(
-        `Retire & Soft Delete ${asset.asset_tag}? (สถานะจะเปลี่ยนเป็น RETIRED)`
-      )
-    ) {
-      return;
-    }
-    const res = await fetch(`/api/hardware/${asset.id}`, { method: "DELETE" });
-    if (res.ok) {
+    const confirmed = await confirmAction({
+      title: "ยืนยันการปลดระวางทรัพย์สิน?",
+      text: `${asset.asset_tag} (${asset.name}) จะเปลี่ยนสถานะเป็น RETIRED และเก็บประวัติไว้ในระบบ`,
+      confirmText: "ยืนยันปลดระวาง",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+
+    try {
+      const res = await fetch(`/api/hardware/${asset.id}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "ไม่สามารถลบทรัพย์สินได้");
+      }
       await loadDetail();
+      await showSuccess("ปลดระวางทรัพย์สินสำเร็จ");
+    } catch (err) {
+      await showError(
+        "ไม่สามารถลบทรัพย์สินได้",
+        err instanceof Error ? err.message : "เกิดข้อผิดพลาด"
+      );
     }
   }
 
@@ -172,6 +196,14 @@ export default function HardwareDetailPage() {
               </button>
               {!asset.is_deleted && (
                 <>
+                  <button
+                    type="button"
+                    onClick={() => setEditOpen(true)}
+                    className="btn-secondary px-3 py-2 text-xs"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    Edit
+                  </button>
                   <button
                     type="button"
                     onClick={() => setMaintOpen(true)}
@@ -349,6 +381,14 @@ export default function HardwareDetailPage() {
 
       {isAdmin && (
         <>
+          <HardwareFormModal
+            open={editOpen}
+            onClose={() => setEditOpen(false)}
+            onSaved={loadDetail}
+            asset={asset}
+            categories={categories}
+            users={users}
+          />
           <MaintenanceLogModal
             open={maintOpen}
             onClose={() => setMaintOpen(false)}

@@ -54,14 +54,14 @@ function LoginFormContent() {
     <div className="min-h-screen bg-[#090d16] flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-lg shadow-indigo-950/60">
+          <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-lg shadow-indigo-950/60">
             <ShieldCheck className="h-6 w-6" />
           </div>
           <h1 className="text-2xl font-semibold text-white tracking-tight">
             BMSP ITAM
           </h1>
           <p className="text-sm text-slate-200">
-            IT Asset &amp; Software License Management (ระบบจัดการทรัพย์สินไอที)
+            IT Asset &amp; Software License Management
           </p>
         </div>
 

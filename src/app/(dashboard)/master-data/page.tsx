@@ -22,6 +22,8 @@ import type {
 } from "@/types/itam";
 import { Modal } from "@/components/ui/Modal";
 import { Badge } from "@/components/ui/Badge";
+import { confirmAction, showError, showSuccess } from "@/lib/swal";
+import { TablePagination, usePagination } from "@/components/ui/TablePagination";
 
 export default function MasterDataPage() {
   const [activeTab, setActiveTab] = useState<"users" | "categories">("users");
@@ -80,6 +82,8 @@ export default function MasterDataPage() {
     loadData();
   }, [loadData]);
 
+  const usersPagination = usePagination(users, 10);
+
   function openNewUser() {
     setEditingUser(null);
     setUserForm({
@@ -112,6 +116,16 @@ export default function MasterDataPage() {
 
   async function handleSaveUser(e: React.FormEvent) {
     e.preventDefault();
+    const confirmed = await confirmAction({
+      title: editingUser
+        ? "ยืนยันการแก้ไขข้อมูลพนักงาน?"
+        : "ยืนยันการเพิ่มพนักงานใหม่?",
+      text: `${userForm.employee_code.trim()} · ${userForm.full_name.trim()}`,
+      confirmText: editingUser ? "บันทึกการแก้ไข" : "บันทึกข้อมูล",
+      variant: "primary",
+    });
+    if (!confirmed) return;
+
     setUserSaving(true);
     setError(null);
     try {
@@ -139,26 +153,47 @@ export default function MasterDataPage() {
       if (!res.ok) throw new Error(data.error || "Failed to save user");
       setUserModalOpen(false);
       await loadData();
+      await showSuccess(
+        editingUser ? "อัปเดตข้อมูลพนักงานสำเร็จ" : "เพิ่มพนักงานสำเร็จ"
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save user");
+      const msg = err instanceof Error ? err.message : "Failed to save user";
+      setError(msg);
+      await showError("บันทึกไม่สำเร็จ", msg);
     } finally {
       setUserSaving(false);
     }
   }
 
   async function toggleUserActive(u: UserRecord) {
+    const willActivate = !u.is_active;
+    const confirmed = await confirmAction({
+      title: willActivate
+        ? "ยืนยันการเปิดใช้งานบัญชีพนักงาน?"
+        : "ยืนยันการระงับการใช้งานบัญชีพนักงาน?",
+      text: `${u.employee_code} · ${u.full_name}`,
+      confirmText: willActivate ? "เปิดใช้งาน" : "ระงับการใช้งาน",
+      variant: willActivate ? "primary" : "warning",
+    });
+    if (!confirmed) return;
+
     setError(null);
     const res = await fetch(`/api/users/${u.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ is_active: !u.is_active }),
+      body: JSON.stringify({ is_active: willActivate }),
     });
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error || "Failed to update user status");
+      const msg = data.error || "Failed to update user status";
+      setError(msg);
+      await showError("อัปเดตสถานะไม่สำเร็จ", msg);
       return;
     }
     await loadData();
+    await showSuccess(
+      willActivate ? "เปิดใช้งานบัญชีสำเร็จ" : "ระงับการใช้งานบัญชีสำเร็จ"
+    );
   }
 
   function openNewCategory() {
@@ -206,6 +241,16 @@ export default function MasterDataPage() {
 
   async function handleSaveCategory(e: React.FormEvent) {
     e.preventDefault();
+    const confirmed = await confirmAction({
+      title: editingCat
+        ? "ยืนยันการแก้ไขหมวดหมู่?"
+        : "ยืนยันการเพิ่มหมวดหมู่ใหม่?",
+      text: `${catForm.name.trim()} (${catForm.type})`,
+      confirmText: editingCat ? "บันทึกการแก้ไข" : "บันทึกข้อมูล",
+      variant: "primary",
+    });
+    if (!confirmed) return;
+
     setCatSaving(true);
     setError(null);
     try {
@@ -227,23 +272,39 @@ export default function MasterDataPage() {
       if (!res.ok) throw new Error(data.error || "Failed to save category");
       setCatModalOpen(false);
       await loadData();
+      await showSuccess(
+        editingCat ? "อัปเดตหมวดหมู่สำเร็จ" : "เพิ่มหมวดหมู่สำเร็จ"
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save category");
+      const msg =
+        err instanceof Error ? err.message : "Failed to save category";
+      setError(msg);
+      await showError("บันทึกไม่สำเร็จ", msg);
     } finally {
       setCatSaving(false);
     }
   }
 
   async function handleDeleteCategory(c: CategoryRecord) {
-    if (!confirm(`Delete category "${c.name}" ?`)) return;
+    const confirmed = await confirmAction({
+      title: "ยืนยันการลบหมวดหมู่?",
+      text: `ต้องการลบหมวดหมู่ "${c.name}" ใช่หรือไม่`,
+      confirmText: "ยืนยันลบ",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+
     setError(null);
     const res = await fetch(`/api/categories/${c.id}`, { method: "DELETE" });
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error || "Failed to delete category");
+      const msg = data.error || "Failed to delete category";
+      setError(msg);
+      await showError("ลบหมวดหมู่ไม่สำเร็จ", msg);
       return;
     }
     await loadData();
+    await showSuccess("ลบหมวดหมู่สำเร็จ");
   }
 
   return (
@@ -319,7 +380,7 @@ export default function MasterDataPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
-                {users.map((u) => (
+                {usersPagination.paginatedItems.map((u) => (
                   <tr
                     key={u.id}
                     className="hover:bg-slate-800/35 transition-colors"
@@ -394,6 +455,14 @@ export default function MasterDataPage() {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={usersPagination.page}
+            pageSize={usersPagination.pageSize}
+            totalItems={usersPagination.totalItems}
+            totalPages={usersPagination.totalPages}
+            onPageChange={usersPagination.setPage}
+            onPageSizeChange={usersPagination.setPageSize}
+          />
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

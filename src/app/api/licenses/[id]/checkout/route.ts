@@ -3,6 +3,7 @@ import { z } from "zod";
 import { withTransaction } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { isValidUuid } from "@/lib/utils";
+import { parseLicenseKeys } from "@/lib/license-keys";
 import type { LicenseAssignmentRecord, SoftwareLicenseRecord } from "@/types/itam";
 
 const checkoutSchema = z.object({
@@ -82,6 +83,64 @@ export async function POST(
       const seatKey =
         d.assigned_seat_key?.trim() ||
         (license.key_mode === "VOLUME_KEY" ? license.license_key : null);
+
+      if (d.hardware_id) {
+        const dupHw = await client.query<{ id: string }>(
+          `SELECT id FROM license_assignments
+           WHERE license_id = $1 AND hardware_id = $2 AND is_active = TRUE
+           LIMIT 1`,
+          [id, d.hardware_id]
+        );
+        if (dupHw.rows.length > 0) {
+          throw new CheckoutRuleError(
+            `อุปกรณ์นี้ผูกกับไลเซนส์ "${license.license_name}" อยู่แล้ว ไม่สามารถผูกซ้ำได้`,
+            400
+          );
+        }
+      }
+
+      if (d.user_id && license.license_type !== "OEM") {
+        const dupUser = await client.query<{ id: string }>(
+          `SELECT id FROM license_assignments
+           WHERE license_id = $1 AND user_id = $2 AND is_active = TRUE
+           LIMIT 1`,
+          [id, d.user_id]
+        );
+        if (dupUser.rows.length > 0) {
+          throw new CheckoutRuleError(
+            `ผู้ใช้งานนี้ถือครองไลเซนส์ "${license.license_name}" อยู่แล้ว ไม่สามารถเบิกซ้ำได้`,
+            400
+          );
+        }
+      }
+
+      if (license.key_mode === "INDIVIDUAL_KEYS") {
+        if (!seatKey) {
+          throw new CheckoutRuleError(
+            `กรุณาเลือกหรือระบุ License Key สำหรับ "${license.license_name}"`,
+            400
+          );
+        }
+        const pool = parseLicenseKeys(license.license_key);
+        if (pool.length > 0 && !pool.includes(seatKey)) {
+          throw new CheckoutRuleError(
+            `คีย์ที่เลือกไม่อยู่ในรายการคีย์ของ "${license.license_name}"`,
+            400
+          );
+        }
+        const dupKey = await client.query<{ id: string }>(
+          `SELECT id FROM license_assignments
+           WHERE license_id = $1 AND assigned_seat_key = $2 AND is_active = TRUE
+           LIMIT 1`,
+          [id, seatKey]
+        );
+        if (dupKey.rows.length > 0) {
+          throw new CheckoutRuleError(
+            `คีย์ "${seatKey}" ถูกใช้งานอยู่แล้ว กรุณาเลือกคีย์อื่น`,
+            400
+          );
+        }
+      }
 
       const ins = await client.query<LicenseAssignmentRecord>(
         `INSERT INTO license_assignments (
