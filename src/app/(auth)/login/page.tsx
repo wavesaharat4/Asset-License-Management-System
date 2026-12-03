@@ -2,7 +2,15 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Lock, Mail, ShieldCheck, Loader2 } from "lucide-react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Mail,
+  ShieldCheck,
+} from "lucide-react";
 
 function LoginFormContent() {
   const router = useRouter();
@@ -15,6 +23,7 @@ function LoginFormContent() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,30 +60,45 @@ function LoginFormContent() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center space-y-2">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#b91c1c] text-white shadow-[0_8px_20px_rgba(185,28,28,0.25)]">
-            <ShieldCheck className="h-6 w-6" />
+    <div className="min-h-screen bg-[#f4f6f9] flex flex-col items-center justify-center px-4 py-10">
+      <div className="w-full max-w-[400px] space-y-6">
+        {/* Minimal Brand Header */}
+        <div className="text-center space-y-2.5">
+          <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#b91c1c] text-white shadow-sm">
+            <ShieldCheck className="h-5 w-5" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            BMSP ITAM
-          </h1>
-          <p className="text-sm text-slate-600">
-            IT Asset &amp; Software License Management
-          </p>
+          <div className="space-y-0.5">
+            <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+              BMSP ITAM
+            </h1>
+            <p className="text-xs text-slate-500">
+              IT Asset &amp; Software License Management
+            </p>
+          </div>
         </div>
 
-        <div className="surface-card p-6 sm:p-7">
+        {/* Floating Minimal Card */}
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-[0_8px_30px_rgba(15,23,42,0.05)]">
+          <div className="mb-6">
+            <h2 className="text-base font-semibold text-slate-900">
+              Sign in to your account
+            </h2>
+            <p className="text-xs text-slate-500 mt-1">
+              Enter your work credentials to continue.
+            </p>
+          </div>
+
           {safeCallback && (
-            <div className="mb-4 rounded-xl bg-white/65 border border-white/85 backdrop-blur-sm px-3 py-2 text-xs text-slate-700">
-              Redirect after login:{" "}
-              <span className="font-mono font-semibold text-slate-900">{safeCallback}</span>
+            <div className="mb-4 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-600">
+              Redirect after sign in:{" "}
+              <span className="font-mono font-medium text-slate-900">
+                {safeCallback}
+              </span>
             </div>
           )}
 
           {error && (
-            <div className="mb-4 rounded-xl bg-rose-50/85 border border-rose-200/90 backdrop-blur-sm px-3.5 py-2.5 text-sm text-rose-700">
+            <div className="mb-4 rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-medium text-rose-700">
               {error}
             </div>
           )}
@@ -88,15 +112,16 @@ function LoginFormContent() {
                 Email
               </label>
               <div className="relative">
-                <Mail className="h-4 w-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Mail className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="loginEmail"
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@bmsp.co.th"
-                  className="input-dark pl-10"
+                  className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/10"
                 />
               </div>
             </div>
@@ -109,23 +134,36 @@ function LoginFormContent() {
                 Password
               </label>
               <div className="relative">
-                <Lock className="h-4 w-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Lock className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="loginPassword"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   required
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="input-dark pl-10"
+                  className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/10"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 transition-colors"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
               </div>
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary w-full py-2.5 inline-flex items-center justify-center gap-2"
+              className="w-full rounded-xl bg-slate-900 hover:bg-slate-800 text-white py-2.5 px-4 text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:pointer-events-none"
             >
               {loading ? (
                 <>
@@ -133,42 +171,32 @@ function LoginFormContent() {
                   Signing in...
                 </>
               ) : (
-                "Sign In"
+                <>
+                  <span>Sign In</span>
+                  <ArrowRight className="h-4 w-4" />
+                </>
               )}
             </button>
           </form>
+        </div>
 
-          <div className="mt-5 pt-4 border-t border-slate-200/60">
-            <div className="text-xs font-medium text-slate-600 mb-2">
-              Demo Accounts (บัญชีทดลอง)
-            </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => fillDemo("admin@bmsp.co.th", "Admin@1234")}
-                className="text-left rounded-xl border border-sky-200/80 bg-sky-50/70 hover:bg-sky-100/80 backdrop-blur-sm p-2.5 transition-colors"
-              >
-                <div className="text-xs font-semibold text-slate-900">
-                  IT Admin
-                </div>
-                <div className="text-xs text-slate-700 truncate">
-                  admin@bmsp.co.th
-                </div>
-              </button>
-              <button
-                type="button"
-                onClick={() => fillDemo("somchai@bmsp.co.th", "User@1234")}
-                className="text-left rounded-xl border border-teal-200/80 bg-teal-50/70 hover:bg-teal-100/80 backdrop-blur-sm p-2.5 transition-colors"
-              >
-                <div className="text-xs font-semibold text-slate-900">
-                  General User
-                </div>
-                <div className="text-xs text-slate-700 truncate">
-                  somchai@bmsp.co.th
-                </div>
-              </button>
-            </div>
-          </div>
+        {/* Detached Minimal Demo Account Strip */}
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+          <span className="text-slate-500">Demo account:</span>
+          <button
+            type="button"
+            onClick={() => fillDemo("admin@bmsp.co.th", "Admin@1234")}
+            className="rounded-full border border-slate-300 bg-white px-3.5 py-1.5 font-medium text-slate-700 hover:border-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-colors"
+          >
+            IT Admin
+          </button>
+          <button
+            type="button"
+            onClick={() => fillDemo("somchai@bmsp.co.th", "User@1234")}
+            className="rounded-full border border-slate-300 bg-white px-3.5 py-1.5 font-medium text-slate-700 hover:border-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-colors"
+          >
+            General User
+          </button>
         </div>
       </div>
     </div>
@@ -179,7 +207,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center text-slate-600 text-sm">
+        <div className="min-h-screen bg-[#f4f6f9] flex items-center justify-center text-slate-500 text-sm">
           Loading...
         </div>
       }

@@ -32,12 +32,12 @@ export function Header({ user }: HeaderProps) {
 
   return (
     <>
-      <header className="no-print sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-white/80 bg-white/60 backdrop-blur-xl px-4 sm:px-6 py-3">
+      <header className="no-print sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-slate-200/90 bg-white/95 backdrop-blur-sm px-4 sm:px-6 py-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-300/90 bg-white/85 text-slate-700 shadow-sm hover:border-slate-400 hover:bg-white transition-colors"
+            className="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-300/90 bg-white text-slate-700 shadow-sm hover:border-slate-400 hover:bg-slate-50 transition-colors"
             aria-label="Open menu"
           >
             <Menu className="h-5 w-5" />
@@ -48,7 +48,7 @@ export function Header({ user }: HeaderProps) {
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2.5 rounded-xl border border-white/85 bg-white/70 backdrop-blur-md shadow-sm px-3 py-1.5">
+          <div className="flex items-center gap-2.5 rounded-xl border border-slate-200/90 bg-slate-50/80 px-3 py-1.5">
             <div className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-900/90 text-white">
               {user.role === "ADMIN" ? (
                 <Shield className="h-3.5 w-3.5" />

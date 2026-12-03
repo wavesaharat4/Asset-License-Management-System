@@ -121,8 +121,8 @@ export function Sidebar({ role }: SidebarProps) {
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(role));
 
   return (
-    <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white/60 backdrop-blur-xl text-slate-700 border-r border-white/80">
-      <div className="flex items-center gap-3 px-5 py-4 border-b border-white/75">
+    <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white text-slate-700 border-r border-slate-200/90">
+      <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-200/80">
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#b91c1c] text-white shadow-sm">
           <ShieldCheck className="h-5 w-5" />
         </div>
@@ -130,7 +130,7 @@ export function Sidebar({ role }: SidebarProps) {
           <div className="text-sm font-bold tracking-tight text-slate-900">
             BMSP ITAM
           </div>
-          <div className="text-xs text-slate-600">Bangkok MSP</div>
+          <div className="text-xs text-slate-500">Bangkok MSP</div>
         </div>
       </div>
 
@@ -142,10 +142,10 @@ export function Sidebar({ role }: SidebarProps) {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150 ${
+              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-150 ${
                 isActive
-                  ? "bg-white/85 text-slate-950 font-semibold border border-white shadow-sm"
-                  : "font-medium text-slate-600 border border-transparent hover:bg-white/55 hover:text-slate-900"
+                  ? "bg-slate-100 text-slate-950 font-semibold border border-slate-200/80"
+                  : "font-medium text-slate-600 border border-transparent hover:bg-slate-50 hover:text-slate-900"
               }`}
             >
               <span className={isActive ? "text-[#b91c1c]" : "text-slate-500"}>

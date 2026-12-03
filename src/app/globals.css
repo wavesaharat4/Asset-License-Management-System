@@ -4,9 +4,9 @@
 
 :root {
   color-scheme: light;
-  --bg-canvas: #f7f8fc;
-  --bg-surface: rgba(255, 255, 255, 0.72);
-  --border-subtle: rgba(255, 255, 255, 0.8);
+  --bg-canvas: #f4f6f9;
+  --bg-surface: #ffffff;
+  --border-subtle: #e2e8f0;
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --brand-primary: #0f172a;
@@ -38,12 +38,6 @@ html {
 
 body {
   background-color: var(--bg-canvas);
-  background-image:
-    radial-gradient(ellipse 65% 50% at 8% 4%, rgba(219, 234, 254, 0.68) 0%, transparent 70%),
-    radial-gradient(ellipse 58% 48% at 92% 8%, rgba(209, 250, 229, 0.56) 0%, transparent 68%),
-    radial-gradient(ellipse 60% 52% at 86% 88%, rgba(252, 231, 243, 0.52) 0%, transparent 70%),
-    radial-gradient(ellipse 62% 52% at 14% 86%, rgba(224, 231, 255, 0.62) 0%, transparent 70%);
-  background-repeat: no-repeat;
   min-height: 100vh;
   color: var(--text-primary);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", "Noto Sans", sans-serif;
@@ -81,11 +75,11 @@ dialog::backdrop {
 
 @layer components {
   .surface-card {
-    @apply rounded-2xl border border-white/80 bg-white/70 backdrop-blur-lg shadow-[0_8px_30px_rgba(15,23,42,0.05)];
+    @apply rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)];
   }
 
   .surface-subtle {
-    @apply rounded-xl border border-slate-200/75 bg-white/60;
+    @apply rounded-xl border border-slate-200/80 bg-slate-50/80;
   }
 
   .input-dark,
