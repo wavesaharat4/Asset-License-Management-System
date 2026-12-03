@@ -151,15 +151,15 @@ export function LicenseFormModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="rounded-lg border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+          <div className="rounded-xl border border-rose-200/90 bg-rose-50/85 backdrop-blur-sm px-3 py-2 text-xs text-rose-700">
             {error}
           </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
-              License Name <span className="text-rose-400">*</span>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              License Name <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
@@ -171,8 +171,8 @@ export function LicenseFormModal({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
-              Vendor <span className="text-rose-400">*</span>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Vendor <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
@@ -187,8 +187,8 @@ export function LicenseFormModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
-              Category <span className="text-rose-400">*</span>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Category <span className="text-rose-500">*</span>
             </label>
             <select
               required
@@ -204,8 +204,8 @@ export function LicenseFormModal({
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
-              License Type <span className="text-rose-400">*</span>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              License Type <span className="text-rose-500">*</span>
             </label>
             <select
               value={licenseType}
@@ -219,8 +219,8 @@ export function LicenseFormModal({
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
-              Status <span className="text-rose-400">*</span>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Status <span className="text-rose-500">*</span>
             </label>
             <select
               value={status}
@@ -236,7 +236,7 @@ export function LicenseFormModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
+            <label className="block text-xs font-medium text-slate-700 mb-1">
               Expiry Mode
             </label>
             <select
@@ -251,7 +251,7 @@ export function LicenseFormModal({
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
+            <label className="block text-xs font-medium text-slate-700 mb-1">
               Key Mode
             </label>
             <select
@@ -265,8 +265,8 @@ export function LicenseFormModal({
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
-              Total Seats <span className="text-rose-400">*</span>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Total Seats <span className="text-rose-500">*</span>
             </label>
             <input
               type="number"
@@ -281,7 +281,7 @@ export function LicenseFormModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
+            <label className="block text-xs font-medium text-slate-700 mb-1">
               Validity (Days)
             </label>
             <input
@@ -294,7 +294,7 @@ export function LicenseFormModal({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
+            <label className="block text-xs font-medium text-slate-700 mb-1">
               Cost (THB)
             </label>
             <input
@@ -307,7 +307,7 @@ export function LicenseFormModal({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
+            <label className="block text-xs font-medium text-slate-700 mb-1">
               Start Date
             </label>
             <input
@@ -318,7 +318,7 @@ export function LicenseFormModal({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
+            <label className="block text-xs font-medium text-slate-700 mb-1">
               Expiry Date
             </label>
             <input
@@ -333,7 +333,7 @@ export function LicenseFormModal({
         {keyMode === "INDIVIDUAL_KEYS" ? (
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="block text-xs font-medium text-slate-100">
+              <label className="block text-xs font-medium text-slate-700">
                 License Keys Pool (1 คีย์ต่อ 1 บรรทัด)
               </label>
               <div className="flex items-center gap-2">
@@ -345,11 +345,11 @@ export function LicenseFormModal({
                     .filter(Boolean).length;
                   return (
                     <>
-                      <span className="text-[11px] text-indigo-300 font-medium">
+                      <span className="text-[11px] text-sky-700 font-medium tabular-nums">
                         พบ {uniqueKeys.length} คีย์ไม่ซ้ำ
                       </span>
                       {rawCount > uniqueKeys.length && (
-                        <span className="text-[11px] text-amber-300">
+                        <span className="text-[11px] text-amber-800">
                           (ซ้ำ {rawCount - uniqueKeys.length} บรรทัด จะตัดออกอัตโนมัติ)
                         </span>
                       )}
@@ -360,7 +360,7 @@ export function LicenseFormModal({
                           uniqueKeys.length === 0 ||
                           (license ? uniqueKeys.length < license.assigned_seats : false)
                         }
-                        className="rounded-md border border-indigo-400/40 bg-indigo-500/15 px-2 py-0.5 text-[11px] font-medium text-indigo-200 hover:bg-indigo-500/25 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                        className="rounded-lg border border-sky-200/80 bg-sky-50/85 backdrop-blur-sm px-2.5 py-0.5 text-[11px] font-medium text-sky-800 hover:bg-sky-100/90 disabled:opacity-40 disabled:pointer-events-none transition-colors"
                       >
                         ตั้ง Total Seats = {uniqueKeys.length}
                       </button>
@@ -379,7 +379,7 @@ export function LicenseFormModal({
           </div>
         ) : (
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
+            <label className="block text-xs font-medium text-slate-700 mb-1">
               {keyMode === "VOLUME_KEY"
                 ? "Volume License Key"
                 : "License Key (ไม่จำเป็นสำหรับ Identity-based / SSO)"}
@@ -399,7 +399,7 @@ export function LicenseFormModal({
         )}
 
         <div>
-          <label className="block text-xs font-medium text-slate-100 mb-1">
+          <label className="block text-xs font-medium text-slate-700 mb-1">
             Notes
           </label>
           <textarea
@@ -410,9 +410,9 @@ export function LicenseFormModal({
           />
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#1E293B]">
-          <span className="text-xs text-slate-400">
-            <span className="text-rose-400">*</span> จำเป็นต้องกรอก
+        <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-200/60">
+          <span className="text-xs text-slate-600">
+            <span className="text-rose-500">*</span> จำเป็นต้องกรอก
           </span>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onClose} className="btn-secondary">

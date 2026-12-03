@@ -7,7 +7,7 @@ import type { CategoryRecord } from "@/types/itam";
 
 const updateCategorySchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
-  type: z.enum(["HARDWARE", "SOFTWARE"]).optional(),
+  type: z.enum(["HARDWARE", "SOFTWARE", "OFFICE_ASSET"]).optional(),
   description: z.string().trim().max(500).optional().nullable(),
   spec_template: z.array(z.string().trim().min(1)).optional(),
 });

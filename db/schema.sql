@@ -19,19 +19,19 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS categories (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name            VARCHAR(100) NOT NULL UNIQUE,
-  type            VARCHAR(20) NOT NULL CHECK (type IN ('HARDWARE', 'SOFTWARE')),
+  type            VARCHAR(20) NOT NULL CHECK (type IN ('HARDWARE', 'SOFTWARE', 'OFFICE_ASSET')),
   description     TEXT,
   spec_template   JSONB NOT NULL DEFAULT '[]'::jsonb,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 3. hardware_assets (ทะเบียนทรัพย์สินฮาร์ดแวร์ - ใช้ UUID ใน QR URL และ JSONB เก็บสเปก)
+-- 3. hardware_assets (ทะเบียนทรัพย์สินฮาร์ดแวร์และครุภัณฑ์สำนักงาน - ใช้ UUID ใน QR URL และ JSONB เก็บสเปก)
 CREATE TABLE IF NOT EXISTS hardware_assets (
   id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   asset_tag             VARCHAR(50) NOT NULL UNIQUE,
   name                  VARCHAR(150) NOT NULL,
   category_id           UUID NOT NULL REFERENCES categories(id),
-  serial_number         VARCHAR(100) NOT NULL UNIQUE,
+  serial_number         VARCHAR(100),
   specifications        JSONB NOT NULL DEFAULT '{}'::jsonb,
   lifecycle_status      VARCHAR(20) NOT NULL DEFAULT 'IN_STOCK'
                         CHECK (lifecycle_status IN ('IN_STOCK', 'IN_USE', 'MAINTENANCE', 'RETIRED')),
@@ -164,3 +164,51 @@ CREATE TABLE IF NOT EXISTS alert_logs (
 CREATE INDEX IF NOT EXISTS idx_alert_logs_sent ON alert_logs(sent_at DESC);
 
 ALTER TABLE alert_logs ALTER COLUMN recipient_email TYPE TEXT;
+
+-- 8. asset_documents (เอกสารใบยืม-คืนที่เซ็นแล้ว และไฟล์แนบ PDF/รูปภาพประจำพนักงาน)
+CREATE TABLE IF NOT EXISTS asset_documents (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  doc_type        VARCHAR(30) NOT NULL DEFAULT 'BORROW_RETURN_FORM'
+                  CHECK (doc_type IN ('BORROW_RETURN_FORM', 'BORROW_FORM', 'RETURN_FORM', 'OTHER')),
+  title           VARCHAR(200) NOT NULL,
+  asset_summary   TEXT,
+  file_name       VARCHAR(255) NOT NULL,
+  storage_key     VARCHAR(255) NOT NULL,
+  mime_type       VARCHAR(100) NOT NULL,
+  file_size       INTEGER NOT NULL,
+  notes           TEXT,
+  uploaded_by     UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_asset_documents_user ON asset_documents(user_id, created_at DESC);
+
+-- Safe migration for OFFICE_ASSET support (desks, cabinets, office furniture)
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'categories'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) NOT LIKE '%OFFICE_ASSET%'
+  ) THEN
+    ALTER TABLE categories DROP CONSTRAINT IF EXISTS categories_type_check;
+    ALTER TABLE categories ADD CONSTRAINT categories_type_check
+      CHECK (type IN ('HARDWARE', 'SOFTWARE', 'OFFICE_ASSET'));
+  END IF;
+END $$;
+
+ALTER TABLE hardware_assets ALTER COLUMN serial_number DROP NOT NULL;
+ALTER TABLE hardware_assets DROP CONSTRAINT IF EXISTS hardware_assets_serial_number_key;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_hardware_serial_number_not_null
+  ON hardware_assets(serial_number)
+  WHERE serial_number IS NOT NULL AND serial_number <> '';
+
+INSERT INTO categories (name, type, description, spec_template)
+VALUES
+  ('Office Desk', 'OFFICE_ASSET', 'โต๊ะทำงานและโต๊ะประชุม', '["Dimensions","Material","Color","Brand"]'::jsonb),
+  ('Storage Cabinet', 'OFFICE_ASSET', 'ตู้เก็บเอกสาร ตู้เหล็ก และล็อกเกอร์', '["Dimensions","Compartments","Material","Color"]'::jsonb),
+  ('Office Chair', 'OFFICE_ASSET', 'เก้าอี้สำนักงานและเก้าอี้ประชุม', '["Material","Color","Brand","Ergonomic"]'::jsonb)
+ON CONFLICT (name) DO NOTHING;

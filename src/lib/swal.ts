@@ -16,18 +16,26 @@ function getSwalTarget(): HTMLElement {
   if (typeof document === "undefined") {
     throw new Error("SweetAlert2 can only be used in the browser");
   }
-  return (
-    (document.querySelector("dialog[open]") as HTMLElement | null) ??
-    document.body
-  );
+  const openDialogs = document.querySelectorAll("dialog[open]");
+  if (openDialogs.length > 0) {
+    return openDialogs[openDialogs.length - 1] as HTMLElement;
+  }
+  return document.body;
+}
+
+function waitForCommit(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, 20);
+  });
 }
 
 const BASE_SWAL_OPTIONS = {
-  background: "#111827",
-  color: "#f1f5f9",
-  cancelButtonColor: "#334155",
+  background: "rgba(255, 255, 255, 0.92)",
+  color: "#0f172a",
+  cancelButtonColor: "#64748b",
+  backdrop: "rgba(15, 23, 42, 0.25)",
   customClass: {
-    popup: "swal-dark-popup",
+    popup: "swal-clean-popup",
   },
 };
 
@@ -44,11 +52,12 @@ export async function confirmAction({
     danger: "warning",
   };
   const colorMap: Record<ConfirmVariant, string> = {
-    primary: "#4f46e5",
+    primary: "#0f172a",
     warning: "#d97706",
     danger: "#e11d48",
   };
 
+  await waitForCommit();
   const result = await Swal.fire({
     ...BASE_SWAL_OPTIONS,
     target: getSwalTarget(),
@@ -70,13 +79,14 @@ export async function showSuccess(
   title: string,
   text?: string
 ): Promise<void> {
+  await waitForCommit();
   await Swal.fire({
     ...BASE_SWAL_OPTIONS,
     target: getSwalTarget(),
     icon: "success",
     title,
     text,
-    confirmButtonColor: "#4f46e5",
+    confirmButtonColor: "#0f172a",
     confirmButtonText: "ตกลง",
     timer: 2200,
     timerProgressBar: true,
@@ -84,6 +94,7 @@ export async function showSuccess(
 }
 
 export async function showError(title: string, text?: string): Promise<void> {
+  await waitForCommit();
   await Swal.fire({
     ...BASE_SWAL_OPTIONS,
     target: getSwalTarget(),

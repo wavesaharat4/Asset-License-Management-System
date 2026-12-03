@@ -42,33 +42,31 @@ export function ExpiringTable({ items }: ExpiringTableProps) {
   } = usePagination(filteredItems, 5);
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-amber-500/25 bg-[#121a2e] shadow-sm">
-      <div className="h-1 w-full bg-amber-500" />
-
-      <div className="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+    <div className="surface-card overflow-hidden">
+      <div className="px-5 py-4 border-b border-white/75 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="rounded-xl border border-amber-400/30 bg-amber-500/15 p-2 text-amber-300">
+          <div className="rounded-xl border border-amber-200/80 bg-amber-100/80 p-2 text-amber-700">
             <CalendarClock className="h-4 w-4" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white">
+            <h3 className="text-sm font-semibold text-slate-900">
               Upcoming Expirations (30 Days)
-            </h2>
-            <p className="text-xs text-slate-300">
+            </h3>
+            <p className="text-xs text-slate-600">
               รายการประกันฮาร์ดแวร์และสัญญาซอฟต์แวร์ที่กำลังจะหมดอายุ
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-slate-700/80 bg-[#0b1120] p-1 text-xs">
+          <div className="inline-flex rounded-xl border border-slate-300/85 bg-white/70 backdrop-blur-md p-1 text-xs shadow-sm tabular-nums">
             <button
               type="button"
               onClick={() => setFilter("ALL")}
               className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
                 filter === "ALL"
-                  ? "bg-amber-500/25 text-amber-200 border border-amber-400/35"
-                  : "text-slate-300 hover:text-white"
+                  ? "bg-slate-900/90 text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               All ({items.length})
@@ -78,8 +76,8 @@ export function ExpiringTable({ items }: ExpiringTableProps) {
               onClick={() => setFilter("HARDWARE_WARRANTY")}
               className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
                 filter === "HARDWARE_WARRANTY"
-                  ? "bg-cyan-500/25 text-cyan-200 border border-cyan-400/35"
-                  : "text-slate-300 hover:text-white"
+                  ? "bg-slate-900/90 text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               Hardware ({hwCount})
@@ -89,8 +87,8 @@ export function ExpiringTable({ items }: ExpiringTableProps) {
               onClick={() => setFilter("SOFTWARE_LICENSE")}
               className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
                 filter === "SOFTWARE_LICENSE"
-                  ? "bg-violet-500/25 text-violet-200 border border-violet-400/35"
-                  : "text-slate-300 hover:text-white"
+                  ? "bg-slate-900/90 text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               Software ({swCount})
@@ -99,7 +97,7 @@ export function ExpiringTable({ items }: ExpiringTableProps) {
 
           <Link
             href="/alerts"
-            className="rounded-lg border border-indigo-400/35 bg-indigo-500/15 px-3 py-1.5 text-xs font-medium text-indigo-200 hover:bg-indigo-500/25 transition-colors"
+            className="btn-secondary px-3 py-1.5 text-xs"
           >
             Manage Alerts →
           </Link>
@@ -108,7 +106,7 @@ export function ExpiringTable({ items }: ExpiringTableProps) {
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-[#0d1322] border-b border-slate-800 text-xs font-medium text-slate-200">
+          <thead className="bg-white/50 border-b border-slate-200/60 text-xs font-medium text-slate-600">
             <tr>
               <th className="px-4 py-3">Type</th>
               <th className="px-4 py-3">Item</th>
@@ -117,12 +115,12 @@ export function ExpiringTable({ items }: ExpiringTableProps) {
               <th className="px-4 py-3 text-right">Details</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/70">
+          <tbody className="divide-y divide-slate-200/50">
             {paginatedItems.length === 0 ? (
               <tr>
                 <td
                   colSpan={5}
-                  className="px-4 py-8 text-center text-xs text-slate-300"
+                  className="px-4 py-8 text-center text-xs text-slate-600"
                 >
                   No items expiring within 30 days
                 </td>
@@ -133,39 +131,41 @@ export function ExpiringTable({ items }: ExpiringTableProps) {
                 return (
                   <tr
                     key={`${item.target_type}-${item.id}`}
-                    className="hover:bg-slate-800/40 transition-colors"
+                    className="hover:bg-white/70 transition-colors"
                   >
                     <td className="px-4 py-3">
-                      <Badge variant={isHw ? "sky" : "purple"}>
+                      <Badge variant={isHw ? "sky" : "emerald"}>
                         {isHw ? "Hardware" : "Software"}
                       </Badge>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="font-medium text-white">{item.name}</div>
-                      <div className="text-xs text-slate-300">
+                      <div className="font-medium text-slate-900">
+                        {item.name}
+                      </div>
+                      <div className="text-xs text-slate-600">
                         {item.subtitle}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-100 whitespace-nowrap">
+                    <td className="px-4 py-3 text-xs text-slate-700 whitespace-nowrap tabular-nums">
                       {formatThaiDate(item.expiry_date)}
                     </td>
                     <td className="px-4 py-3">
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
                           item.days_remaining <= 7
-                            ? "border-rose-400/40 bg-rose-500/20 text-rose-200"
+                            ? "border-rose-200/85 bg-rose-100/80 text-rose-800"
                             : item.days_remaining <= 15
-                              ? "border-amber-400/40 bg-amber-500/20 text-amber-200"
-                              : "border-sky-400/40 bg-sky-500/15 text-sky-200"
+                              ? "border-amber-200/85 bg-amber-100/80 text-amber-800"
+                              : "border-sky-200/85 bg-sky-100/80 text-sky-800"
                         }`}
                       >
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${
                             item.days_remaining <= 7
-                              ? "bg-rose-400"
+                              ? "bg-rose-500"
                               : item.days_remaining <= 15
-                                ? "bg-amber-400"
-                                : "bg-sky-400"
+                                ? "bg-amber-500"
+                                : "bg-sky-500"
                           }`}
                         />
                         {item.days_remaining}d left
@@ -176,7 +176,7 @@ export function ExpiringTable({ items }: ExpiringTableProps) {
                         href={
                           isHw ? `/hardware/${item.id}` : `/licenses/${item.id}`
                         }
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-800/70 px-2.5 py-1 text-xs font-medium text-indigo-200 hover:bg-indigo-500/20 hover:border-indigo-400/40 transition-colors"
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-300/90 bg-white/85 px-2.5 py-1 text-xs font-medium text-slate-800 shadow-sm hover:bg-white hover:border-sky-400 hover:text-sky-700 transition-colors"
                       >
                         View <ExternalLink className="h-3.5 w-3.5" />
                       </Link>

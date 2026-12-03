@@ -77,8 +77,11 @@ export function BatchQrPrintModal({
       {
         asset_tag: asset.asset_tag,
         name: asset.name,
-        serial_number: asset.serial_number,
-        headerText: "BMSP ITAM · BANGKOK MSP",
+        serial_number: asset.serial_number || "-",
+        headerText:
+          asset.category_type === "OFFICE_ASSET"
+            ? "BANGKOK MSP · OFFICE ASSET"
+            : "BMSP ITAM · BANGKOK MSP",
       },
       qrWidth,
       qrHeight
@@ -95,8 +98,11 @@ export function BatchQrPrintModal({
           meta: {
             asset_tag: asset.asset_tag,
             name: asset.name,
-            serial_number: asset.serial_number,
-            headerText: "BMSP ITAM · BANGKOK MSP",
+            serial_number: asset.serial_number || "-",
+            headerText:
+              asset.category_type === "OFFICE_ASSET"
+                ? "BANGKOK MSP · OFFICE ASSET"
+                : "BMSP ITAM · BANGKOK MSP",
           },
         };
       })
@@ -140,13 +146,15 @@ export function BatchQrPrintModal({
                 onClick={() => handleDownloadSingle(asset)}
                 title={`Download ${asset.asset_tag} PNG`}
                 aria-label={`Download ${asset.asset_tag} PNG`}
-                className="no-print absolute right-2 top-2 rounded-md border border-slate-200 bg-slate-50 p-1 text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
+                className="no-print absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200/90 bg-white/90 text-slate-600 hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700 transition-colors"
               >
                 <Download className="h-3.5 w-3.5" />
               </button>
             )}
             <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              BMSP ITAM · BANGKOK MSP
+              {asset.category_type === "OFFICE_ASSET"
+                ? "BANGKOK MSP · OFFICE ASSET"
+                : "BMSP ITAM · BANGKOK MSP"}
             </div>
             <div data-qr-container="true" className="my-2 flex justify-center">
               <QRCodeSVG
@@ -169,7 +177,7 @@ export function BatchQrPrintModal({
               {asset.name}
             </div>
             <div className="text-[10px] font-mono text-slate-500">
-              S/N: {asset.serial_number}
+              S/N: {asset.serial_number || "-"}
             </div>
           </div>
         ))}
@@ -186,9 +194,9 @@ export function BatchQrPrintModal({
         maxWidthClass="max-w-5xl"
       >
         <div className="space-y-4">
-          <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-lg border border-indigo-400/35 bg-indigo-500/15 px-4 py-2.5 text-xs text-indigo-100">
+          <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200/80 bg-sky-50/80 backdrop-blur-md px-4 py-2.5 text-xs text-sky-900">
             <span>
-              Selected <strong>{assets.length}</strong> stickers (แนะนำตั้งค่ากระดาษ A4 ก่อนพิมพ์)
+              Selected <strong className="tabular-nums">{assets.length}</strong> stickers (แนะนำตั้งค่ากระดาษ A4 ก่อนพิมพ์)
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -211,10 +219,10 @@ export function BatchQrPrintModal({
             </div>
           </div>
 
-          <div className="no-print surface-subtle p-3 space-y-3">
+          <div className="no-print surface-subtle p-3.5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-slate-200">
+                <span className="text-xs font-medium text-slate-700">
                   QR Size ({printCols} columns on A4)
                 </span>
                 <button
@@ -224,10 +232,10 @@ export function BatchQrPrintModal({
                     setLockAspect(next);
                     if (next) setQrHeight(qrWidth);
                   }}
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium border transition-colors ${
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium border backdrop-blur-sm transition-colors ${
                     lockAspect
-                      ? "border-indigo-400/40 bg-indigo-500/20 text-indigo-200"
-                      : "border-slate-600 bg-slate-800 text-slate-300 hover:text-white"
+                      ? "border-sky-300/80 bg-sky-100/80 text-sky-800 shadow-sm"
+                      : "border-slate-300/90 bg-white/85 text-slate-700 hover:border-slate-400 hover:bg-white hover:text-slate-900"
                   }`}
                   title={lockAspect ? "1:1 Locked" : "Free Width × Height"}
                 >
@@ -245,10 +253,10 @@ export function BatchQrPrintModal({
                     key={preset.label}
                     type="button"
                     onClick={() => handlePreset(preset.size)}
-                    className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-medium border backdrop-blur-sm transition-colors ${
                       qrWidth === preset.size && qrHeight === preset.size
-                        ? "bg-indigo-600 text-white"
-                        : "bg-slate-800 text-slate-200 hover:bg-slate-700"
+                        ? "border-sky-300/90 bg-sky-100/85 text-sky-900 font-semibold shadow-sm"
+                        : "border-slate-300/90 bg-white/85 text-slate-700 hover:border-sky-400 hover:bg-sky-50 hover:text-sky-800"
                     }`}
                   >
                     {preset.label} ({preset.size})
@@ -259,9 +267,9 @@ export function BatchQrPrintModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] text-slate-200">
+                <div className="flex items-center justify-between text-[11px] text-slate-600">
                   <span>กว้าง (Width)</span>
-                  <span className="font-mono text-indigo-300">{qrWidth}px</span>
+                  <span className="font-mono text-sky-700 font-semibold tabular-nums">{qrWidth}px</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <input
@@ -272,7 +280,7 @@ export function BatchQrPrintModal({
                     value={qrWidth}
                     onChange={(e) => handleWidthChange(Number(e.target.value))}
                     aria-label="Batch QR code width"
-                    className="w-full accent-indigo-500 cursor-pointer"
+                    className="w-full accent-sky-600 cursor-pointer"
                   />
                   <input
                     type="number"
@@ -282,15 +290,15 @@ export function BatchQrPrintModal({
                     value={qrWidth}
                     onChange={(e) => handleWidthChange(Number(e.target.value))}
                     aria-label="Batch QR code width px"
-                    className="w-16 rounded-md border border-slate-600/80 bg-[#0a0f1c] px-2 py-1 text-xs font-mono text-white text-right focus:border-indigo-400 focus:outline-none"
+                    className="w-16 rounded-lg border border-slate-200/80 bg-white/80 backdrop-blur-sm px-2 py-1 text-xs font-mono text-slate-900 text-right tabular-nums focus:border-sky-500 focus:bg-white focus:outline-none"
                   />
                 </div>
               </label>
 
               <label className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] text-slate-200">
+                <div className="flex items-center justify-between text-[11px] text-slate-600">
                   <span>สูง (Height)</span>
-                  <span className="font-mono text-indigo-300">{qrHeight}px</span>
+                  <span className="font-mono text-sky-700 font-semibold tabular-nums">{qrHeight}px</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <input
@@ -301,7 +309,7 @@ export function BatchQrPrintModal({
                     value={qrHeight}
                     onChange={(e) => handleHeightChange(Number(e.target.value))}
                     aria-label="Batch QR code height"
-                    className="w-full accent-indigo-500 cursor-pointer"
+                    className="w-full accent-sky-600 cursor-pointer"
                   />
                   <input
                     type="number"
@@ -311,7 +319,7 @@ export function BatchQrPrintModal({
                     value={qrHeight}
                     onChange={(e) => handleHeightChange(Number(e.target.value))}
                     aria-label="Batch QR code height px"
-                    className="w-16 rounded-md border border-slate-600/80 bg-[#0a0f1c] px-2 py-1 text-xs font-mono text-white text-right focus:border-indigo-400 focus:outline-none"
+                    className="w-16 rounded-lg border border-slate-200/80 bg-white/80 backdrop-blur-sm px-2 py-1 text-xs font-mono text-slate-900 text-right tabular-nums focus:border-sky-500 focus:bg-white focus:outline-none"
                   />
                 </div>
               </label>

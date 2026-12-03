@@ -73,9 +73,13 @@ export default function HardwareDetailPage() {
       setBoundLicenses(hwData.boundLicenses || []);
 
       if (currentUser?.role === "ADMIN") {
+        const catType =
+          hwData.asset?.category_type === "OFFICE_ASSET"
+            ? "OFFICE_ASSET"
+            : "HARDWARE";
         const [uRes, cRes] = await Promise.all([
           fetch("/api/users"),
-          fetch("/api/categories?type=HARDWARE"),
+          fetch(`/api/categories?type=${catType}`),
         ]);
         if (uRes.ok) {
           const uData = await uRes.json();
@@ -125,7 +129,7 @@ export default function HardwareDetailPage() {
 
   if (loading) {
     return (
-      <div className="max-w-3xl mx-auto p-6 text-center text-sm text-slate-200">
+      <div className="max-w-3xl mx-auto p-6 text-center text-sm text-slate-500">
         Loading...
       </div>
     );
@@ -133,9 +137,9 @@ export default function HardwareDetailPage() {
 
   if (error || !asset) {
     return (
-      <div className="max-w-lg mx-auto surface-card p-6 text-center space-y-3 border-rose-500/30">
-        <ShieldAlert className="h-8 w-8 text-rose-300 mx-auto" />
-        <h2 className="text-base font-semibold text-white">
+      <div className="max-w-lg mx-auto surface-card p-6 text-center space-y-3 border-rose-200/80">
+        <ShieldAlert className="h-8 w-8 text-rose-500 mx-auto" />
+        <h2 className="text-base font-semibold text-slate-800">
           {error || "Asset not found"}
         </h2>
         <button
@@ -150,6 +154,7 @@ export default function HardwareDetailPage() {
   }
 
   const isAdmin = me?.role === "ADMIN";
+  const isOfficeAsset = asset.category_type === "OFFICE_ASSET";
   const daysLeft = asset.days_until_warranty_expiry;
   const specEntries = Object.entries(asset.specifications || {});
 
@@ -157,11 +162,21 @@ export default function HardwareDetailPage() {
     <div className="max-w-3xl mx-auto space-y-4 pb-8">
       <div className="flex items-center justify-between gap-2">
         <Link
-          href={isAdmin ? "/hardware" : "/my-assets"}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-200 hover:text-white"
+          href={
+            isAdmin
+              ? isOfficeAsset
+                ? "/office-assets"
+                : "/hardware"
+              : "/my-assets"
+          }
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
-          {isAdmin ? "Back to Hardware" : "Back to My Assets"}
+          {isAdmin
+            ? isOfficeAsset
+              ? "Back to Office Assets"
+              : "Back to Hardware"
+            : "Back to My Assets"}
         </Link>
         {!isAdmin && <Badge variant="slate">Read-Only (อ่านอย่างเดียว)</Badge>}
       </div>
@@ -170,17 +185,17 @@ export default function HardwareDetailPage() {
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/35 px-2.5 py-0.5 rounded-md">
+              <span className="font-mono text-xs font-semibold bg-sky-100/80 text-sky-800 border border-sky-200/80 px-2.5 py-0.5 rounded-lg backdrop-blur-sm">
                 {asset.asset_tag}
               </span>
               <StatusPill status={asset.lifecycle_status} showThai={true} />
               {asset.is_deleted && <Badge variant="rose">Deleted</Badge>}
             </div>
-            <h1 className="text-lg sm:text-xl font-semibold text-white mt-2">
+            <h1 className="text-lg sm:text-xl font-semibold text-slate-900 mt-2">
               {asset.name}
             </h1>
-            <div className="text-xs text-slate-200 font-mono mt-0.5">
-              {asset.category_name} · S/N: {asset.serial_number}
+            <div className="text-xs text-slate-600 font-mono mt-0.5">
+              {asset.category_name} · S/N: {asset.serial_number || "-"}
             </div>
           </div>
 
@@ -226,41 +241,41 @@ export default function HardwareDetailPage() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-800">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-200/60">
           <div className="surface-subtle p-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-200">
-              <User className="h-3.5 w-3.5 text-blue-300" /> Holder
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
+              <User className="h-3.5 w-3.5 text-sky-600" /> Holder
             </div>
-            <div className="text-sm font-semibold text-white mt-1">
+            <div className="text-sm font-semibold text-slate-900 mt-1">
               {asset.holder_name || "In Stock"}
             </div>
-            <div className="text-[11px] text-slate-200">
+            <div className="text-[11px] text-slate-500">
               {asset.holder_department || "-"}
             </div>
           </div>
 
           <div className="surface-subtle p-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-200">
-              <MapPin className="h-3.5 w-3.5 text-violet-300" /> Location
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
+              <MapPin className="h-3.5 w-3.5 text-teal-600" /> Location
             </div>
-            <div className="text-sm font-semibold text-white mt-1">
+            <div className="text-sm font-semibold text-slate-900 mt-1">
               {asset.location}
             </div>
-            <div className="text-[11px] text-slate-200">
+            <div className="text-[11px] text-slate-500 tabular-nums">
               Cost {formatTHB(asset.purchase_cost)}
             </div>
           </div>
 
           <div className="surface-subtle p-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-200">
-              <Calendar className="h-3.5 w-3.5 text-amber-300" /> Warranty
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
+              <Calendar className="h-3.5 w-3.5 text-amber-600" /> Warranty
             </div>
-            <div className="text-sm font-semibold text-white mt-1">
+            <div className="text-sm font-semibold text-slate-900 mt-1">
               {formatThaiDate(asset.warranty_expiry_date)}
             </div>
             <div className="mt-1">
               {daysLeft === null || daysLeft === undefined ? (
-                <span className="text-[11px] text-slate-200">N/A</span>
+                <span className="text-[11px] text-slate-500">N/A</span>
               ) : daysLeft < 0 ? (
                 <Badge variant="rose">Expired ({Math.abs(daysLeft)}d)</Badge>
               ) : daysLeft <= 30 ? (
@@ -273,8 +288,8 @@ export default function HardwareDetailPage() {
         </div>
 
         {asset.notes && (
-          <div className="surface-subtle px-3.5 py-2.5 text-xs text-slate-100">
-            <span className="font-semibold text-white">Notes:</span>{" "}
+          <div className="surface-subtle px-3.5 py-2.5 text-xs text-slate-700">
+            <span className="font-semibold text-slate-900">Notes:</span>{" "}
             {asset.notes}
           </div>
         )}
@@ -282,12 +297,12 @@ export default function HardwareDetailPage() {
 
       {/* Specs */}
       <div className="surface-card p-5">
-        <div className="flex items-center gap-2 text-sm font-semibold text-white mb-3">
-          <Cpu className="h-4 w-4 text-blue-300" />
+        <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 mb-3">
+          <Cpu className="h-4 w-4 text-sky-600" />
           Specifications
         </div>
         {specEntries.length === 0 ? (
-          <div className="text-xs text-slate-200">No specifications</div>
+          <div className="text-xs text-slate-500">No specifications</div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {specEntries.map(([key, val]) => (
@@ -295,8 +310,8 @@ export default function HardwareDetailPage() {
                 key={key}
                 className="flex items-center justify-between surface-subtle px-3 py-2"
               >
-                <span className="font-mono text-xs text-slate-200">{key}</span>
-                <span className="text-xs font-medium text-white text-right">
+                <span className="font-mono text-xs text-slate-600">{key}</span>
+                <span className="text-xs font-medium text-slate-900 text-right">
                   {String(val)}
                 </span>
               </div>
@@ -306,66 +321,68 @@ export default function HardwareDetailPage() {
       </div>
 
       {/* Bound Licenses */}
-      <div className="surface-card p-5">
-        <div className="flex items-center gap-2 text-sm font-semibold text-white mb-3">
-          <KeyRound className="h-4 w-4 text-violet-300" />
-          Bound Licenses ({boundLicenses.length})
-        </div>
-        {boundLicenses.length === 0 ? (
-          <div className="text-xs text-slate-200">No bound licenses</div>
-        ) : (
-          <div className="space-y-2">
-            {boundLicenses.map((lic) => (
-              <div
-                key={lic.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 surface-subtle p-3"
-              >
-                <div>
-                  <div className="text-sm font-medium text-white">
-                    {lic.license_name}
-                  </div>
-                  <div className="text-xs text-slate-200">
-                    {lic.vendor} · {lic.license_type}
-                    {lic.user_name ? ` · ${lic.user_name}` : ""}
-                  </div>
-                </div>
-                {lic.assigned_seat_key && (
-                  <span className="font-mono text-[11px] bg-slate-800 px-2 py-1 rounded text-slate-100">
-                    {lic.assigned_seat_key}
-                  </span>
-                )}
-              </div>
-            ))}
+      {!isOfficeAsset && (
+        <div className="surface-card p-5">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 mb-3">
+            <KeyRound className="h-4 w-4 text-teal-600" />
+            Bound Licenses ({boundLicenses.length})
           </div>
-        )}
-      </div>
+          {boundLicenses.length === 0 ? (
+            <div className="text-xs text-slate-500">No bound licenses</div>
+          ) : (
+            <div className="space-y-2">
+              {boundLicenses.map((lic) => (
+                <div
+                  key={lic.id}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 surface-subtle p-3"
+                >
+                  <div>
+                    <div className="text-sm font-medium text-slate-900">
+                      {lic.license_name}
+                    </div>
+                    <div className="text-xs text-slate-600">
+                      {lic.vendor} · {lic.license_type}
+                      {lic.user_name ? ` · ${lic.user_name}` : ""}
+                    </div>
+                  </div>
+                  {lic.assigned_seat_key && (
+                    <span className="font-mono text-[11px] bg-white/80 border border-white/90 px-2 py-1 rounded-lg text-slate-700 shadow-sm">
+                      {lic.assigned_seat_key}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* History */}
       <div className="surface-card p-5">
-        <div className="flex items-center gap-2 text-sm font-semibold text-white mb-4">
-          <Clock className="h-4 w-4 text-indigo-300" />
+        <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 mb-4">
+          <Clock className="h-4 w-4 text-sky-600" />
           Audit History ({logs.length})
         </div>
         {logs.length === 0 ? (
-          <div className="text-xs text-slate-200">No history</div>
+          <div className="text-xs text-slate-500">No history</div>
         ) : (
-          <div className="space-y-4 border-l-2 border-slate-700 pl-4 ml-2">
+          <div className="space-y-4 border-l-2 border-sky-200/80 pl-4 ml-2">
             {logs.map((log) => (
               <div key={log.id} className="relative">
-                <span className="absolute -left-[23px] top-1 h-3 w-3 rounded-full bg-indigo-500 ring-4 ring-[#141c2f]" />
+                <span className="absolute -left-[23px] top-1 h-3 w-3 rounded-full bg-sky-500 ring-4 ring-white/90" />
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="indigo">{log.action_type}</Badge>
+                  <Badge variant="sky">{log.action_type}</Badge>
                   {log.previous_status && log.new_status && (
-                    <span className="text-xs font-mono text-slate-200">
+                    <span className="text-xs font-mono text-slate-600">
                       {log.previous_status} → {log.new_status}
                     </span>
                   )}
-                  <span className="text-[11px] text-slate-200 ml-auto">
+                  <span className="text-[11px] text-slate-500 ml-auto">
                     {formatThaiDateTime(log.created_at)}
                   </span>
                 </div>
-                <p className="text-xs text-slate-100 mt-1">{log.notes || "-"}</p>
-                <div className="text-[11px] text-slate-200 mt-1 flex flex-wrap gap-3">
+                <p className="text-xs text-slate-700 mt-1">{log.notes || "-"}</p>
+                <div className="text-[11px] text-slate-500 mt-1 flex flex-wrap gap-3">
                   <span>By: {log.actor_name}</span>
                   {log.holder_name && <span>Holder: {log.holder_name}</span>}
                   {log.repair_vendor && <span>Vendor: {log.repair_vendor}</span>}
@@ -388,6 +405,7 @@ export default function HardwareDetailPage() {
             asset={asset}
             categories={categories}
             users={users}
+            assetType={isOfficeAsset ? "OFFICE_ASSET" : "HARDWARE"}
           />
           <MaintenanceLogModal
             open={maintOpen}

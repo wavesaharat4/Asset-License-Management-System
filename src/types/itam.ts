@@ -1,5 +1,5 @@
 export type UserRole = "ADMIN" | "USER";
-export type CategoryType = "HARDWARE" | "SOFTWARE";
+export type CategoryType = "HARDWARE" | "SOFTWARE" | "OFFICE_ASSET";
 export type HardwareLifecycleStatus =
   | "IN_STOCK"
   | "IN_USE"
@@ -61,7 +61,8 @@ export interface HardwareAssetRecord {
   name: string;
   category_id: string;
   category_name?: string;
-  serial_number: string;
+  category_type?: CategoryType;
+  serial_number: string | null;
   specifications: Record<string, string>;
   lifecycle_status: HardwareLifecycleStatus;
   location: string;
@@ -220,4 +221,26 @@ export interface DashboardSummary {
     category_type: CategoryType;
     count: number;
   }>;
+}
+
+export type AssetDocumentType =
+  | "BORROW_RETURN_FORM"
+  | "BORROW_FORM"
+  | "RETURN_FORM"
+  | "OTHER";
+
+export interface AssetDocumentRecord {
+  id: string;
+  user_id: string;
+  doc_type: AssetDocumentType;
+  title: string;
+  asset_summary: string | null;
+  file_name: string;
+  storage_key: string;
+  mime_type: string;
+  file_size: number;
+  notes: string | null;
+  uploaded_by: string | null;
+  uploaded_by_name?: string | null;
+  created_at: string;
 }

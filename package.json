@@ -4,7 +4,7 @@
   "private": true,
   "description": "Bangkok MSP Co., Ltd. IT Asset & Software License Management System (ITAM)",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",

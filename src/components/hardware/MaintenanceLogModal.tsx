@@ -125,16 +125,16 @@ export function MaintenanceLogModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="rounded-lg border border-rose-500/35 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+          <div className="rounded-xl border border-rose-200/90 bg-rose-50/85 backdrop-blur-sm px-3 py-2 text-xs text-rose-700">
             {error}
           </div>
         )}
 
-        <div className="rounded-lg border border-[#1E293B] bg-[#0D1322]/60 p-4 space-y-3">
+        <div className="surface-subtle p-4 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
-                Action <span className="text-rose-400">*</span>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Action <span className="text-rose-500">*</span>
               </label>
               <select
                 value={actionType}
@@ -154,8 +154,8 @@ export function MaintenanceLogModal({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
-                Target Status <span className="text-rose-400">*</span>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Target Status <span className="text-rose-500">*</span>
               </label>
               <select
                 value={newStatus}
@@ -173,7 +173,7 @@ export function MaintenanceLogModal({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
+            <label className="block text-xs font-medium text-slate-700 mb-1">
               Holder
             </label>
             <select
@@ -194,9 +194,9 @@ export function MaintenanceLogModal({
         </div>
 
         {(actionType === "REPAIR_SENT" || actionType === "REPAIR_COMPLETED") && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-amber-200/80 bg-amber-50/75 backdrop-blur-md p-4">
             <div>
-              <label className="block text-xs font-medium text-amber-200 mb-1">
+              <label className="block text-xs font-medium text-amber-900 mb-1">
                 Repair Vendor
               </label>
               <input
@@ -208,7 +208,7 @@ export function MaintenanceLogModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-amber-200 mb-1">
+              <label className="block text-xs font-medium text-amber-900 mb-1">
                 Repair Cost (THB)
               </label>
               <input
@@ -225,8 +225,8 @@ export function MaintenanceLogModal({
         )}
 
         <div>
-          <label className="block text-xs font-medium text-slate-100 mb-1">
-            Notes <span className="text-rose-400">*</span>
+          <label className="block text-xs font-medium text-slate-700 mb-1">
+            Notes <span className="text-rose-500">*</span>
           </label>
           <textarea
             rows={3}
@@ -238,9 +238,9 @@ export function MaintenanceLogModal({
           />
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#1E293B]">
-          <span className="text-xs text-slate-400">
-            <span className="text-rose-400">*</span> จำเป็นต้องกรอก
+        <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-200/60">
+          <span className="text-xs text-slate-600">
+            <span className="text-rose-500">*</span> จำเป็นต้องกรอก
           </span>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onClose} className="btn-secondary">

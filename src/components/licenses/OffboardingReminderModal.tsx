@@ -30,10 +30,10 @@ export function OffboardingReminderModal({
       maxWidthClass="max-w-lg"
     >
       <div className="space-y-4">
-        <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
-          <AlertTriangle className="h-5 w-5 text-amber-300 shrink-0 mt-0.5" />
-          <div className="text-xs text-amber-100 space-y-2.5 flex-1">
-            <div className="font-semibold text-sm text-amber-200">
+        <div className="flex items-start gap-3 rounded-xl border border-amber-200/80 bg-amber-50/80 backdrop-blur-sm p-4">
+          <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="text-xs text-amber-900 space-y-2.5 flex-1">
+            <div className="font-semibold text-sm text-amber-900">
               Checked in ({list.length}) — อย่าลืมถอดสิทธิ์ฝั่ง Vendor Console
             </div>
             <div className="space-y-2">
@@ -42,15 +42,15 @@ export function OffboardingReminderModal({
                 return (
                   <div
                     key={item.id}
-                    className="rounded-lg border border-slate-700 bg-[#0f1628] p-2.5 space-y-1 text-slate-100"
+                    className="rounded-xl border border-amber-200/70 bg-white/75 backdrop-blur-sm p-3 space-y-1 text-slate-700"
                   >
-                    <p className="font-semibold text-white">
+                    <p className="font-semibold text-slate-900">
                       {item.license_name} ({item.vendor})
                     </p>
                     {isIdentity ? (
                       <p>
                         กรุณาเข้า{" "}
-                        <strong className="text-amber-200">
+                        <strong className="text-amber-800">
                           Vendor Admin Console
                         </strong>{" "}
                         แล้วกด Unassign / Revoke User Session เพื่อป้องกันการคิดค่าบริการซ้ำ
@@ -58,7 +58,7 @@ export function OffboardingReminderModal({
                     ) : (
                       <p>
                         กรุณาดำเนินการ{" "}
-                        <strong className="text-amber-200">
+                        <strong className="text-amber-800">
                           Deactivate License Key หรือถอดการติดตั้ง
                         </strong>{" "}
                         จากเครื่องเดิมก่อนนำไปใช้งานต่อ

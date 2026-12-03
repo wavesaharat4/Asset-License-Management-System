@@ -6,7 +6,7 @@ import type { CategoryRecord } from "@/types/itam";
 
 const categorySchema = z.object({
   name: z.string().trim().min(2, "กรุณาระบุชื่อหมวดหมู่").max(100),
-  type: z.enum(["HARDWARE", "SOFTWARE"]),
+  type: z.enum(["HARDWARE", "SOFTWARE", "OFFICE_ASSET"]),
   description: z.string().trim().max(500).optional().nullable(),
   spec_template: z.array(z.string().trim().min(1)).default([]),
 });
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
 
   const params: unknown[] = [];
   let whereClause = "";
-  if (type === "HARDWARE" || type === "SOFTWARE") {
+  if (type === "HARDWARE" || type === "SOFTWARE" || type === "OFFICE_ASSET") {
     whereClause = "WHERE type = $1";
     params.push(type);
   }

@@ -3,6 +3,7 @@ import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/jwt";
 
 const ADMIN_ONLY_PREFIXES = [
   "/dashboard",
+  "/office-assets",
   "/licenses",
   "/users",
   "/categories",

@@ -14,8 +14,16 @@ import {
   History,
   Search,
   Lock,
+  FileText,
+  FileCheck2,
+  Upload,
+  Eye,
+  Download,
+  Trash2,
 } from "lucide-react";
 import type {
+  AssetDocumentRecord,
+  AssetDocumentType,
   HardwareAssetRecord,
   LicenseAssignmentRecord,
   SoftwareLicenseRecord,
@@ -30,10 +38,31 @@ import { Modal } from "@/components/ui/Modal";
 import { TablePagination, usePagination } from "@/components/ui/TablePagination";
 import { CheckinModal } from "@/components/licenses/CheckinModal";
 import { OffboardingReminderModal } from "@/components/licenses/OffboardingReminderModal";
+import {
+  AssetFormPdfModal,
+  type PdfFormMode,
+} from "@/components/users/AssetFormPdfModal";
+import { UploadSignedDocModal } from "@/components/users/UploadSignedDocModal";
 
 interface BatchCheckoutConfig {
   hardware_id: string;
   assigned_seat_key: string;
+}
+
+const DOC_TYPE_META: Record<
+  AssetDocumentType,
+  { label: string; variant: "emerald" | "sky" | "amber" | "slate" }
+> = {
+  BORROW_RETURN_FORM: { label: "ยืม-คืน", variant: "emerald" },
+  BORROW_FORM: { label: "ใบยืม", variant: "sky" },
+  RETURN_FORM: { label: "ใบคืน", variant: "amber" },
+  OTHER: { label: "อื่นๆ", variant: "slate" },
+};
+
+function formatDocSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 export default function UserDetailAssetsPage() {
@@ -43,6 +72,7 @@ export default function UserDetailAssetsPage() {
   const [user, setUser] = useState<UserRecord | null>(null);
   const [hardware, setHardware] = useState<HardwareAssetRecord[]>([]);
   const [assignments, setAssignments] = useState<LicenseAssignmentRecord[]>([]);
+  const [documents, setDocuments] = useState<AssetDocumentRecord[]>([]);
   const [allLicenses, setAllLicenses] = useState<SoftwareLicenseRecord[]>([]);
   const [allHardware, setAllHardware] = useState<HardwareAssetRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -87,14 +117,29 @@ export default function UserDetailAssetsPage() {
     SoftwareLicenseRecord[]
   >([]);
 
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [pdfModalMode, setPdfModalMode] = useState<PdfFormMode>("GENERAL");
+  const [pdfModalAssets, setPdfModalAssets] = useState<HardwareAssetRecord[]>(
+    []
+  );
+
+  const [uploadDocOpen, setUploadDocOpen] = useState(false);
+  const [uploadDocDefaultType, setUploadDocDefaultType] =
+    useState<AssetDocumentType>("BORROW_RETURN_FORM");
+  const [uploadDocDefaultSummary, setUploadDocDefaultSummary] = useState("");
+  const [previewDoc, setPreviewDoc] = useState<AssetDocumentRecord | null>(
+    null
+  );
+
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [uRes, lRes, hRes] = await Promise.all([
+      const [uRes, lRes, hRes, dRes] = await Promise.all([
         fetch(`/api/users/${userId}`),
         fetch("/api/licenses"),
         fetch("/api/hardware"),
+        fetch(`/api/users/${userId}/documents`),
       ]);
       const uData = await uRes.json();
       if (!uRes.ok) throw new Error(uData.error || "User not found");
@@ -106,6 +151,7 @@ export default function UserDetailAssetsPage() {
 
       if (lRes.ok) setAllLicenses((await lRes.json()).licenses || []);
       if (hRes.ok) setAllHardware((await hRes.json()).assets || []);
+      if (dRes.ok) setDocuments((await dRes.json()).documents || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -139,6 +185,7 @@ export default function UserDetailAssetsPage() {
 
   const hwPagination = usePagination(hardware, 10);
   const assignPagination = usePagination(displayedAssignments, 10);
+  const docsPagination = usePagination(documents, 10);
 
   function toggleReturnHw(id: string) {
     setSelectedReturnHwIds((prev) =>
@@ -160,7 +207,7 @@ export default function UserDetailAssetsPage() {
     return (
       h.asset_tag.toLowerCase().includes(t) ||
       h.name.toLowerCase().includes(t) ||
-      h.serial_number.toLowerCase().includes(t)
+      (h.serial_number || "").toLowerCase().includes(t)
     );
   });
 
@@ -194,6 +241,9 @@ export default function UserDetailAssetsPage() {
 
     setHwSaving(true);
     setAssignHwError(null);
+    const newlyAssigned = availableHardware.filter((h) =>
+      selectedAssignHwIds.includes(h.id)
+    );
     try {
       const res = await fetch(`/api/users/${userId}/batch-assets`, {
         method: "POST",
@@ -208,10 +258,18 @@ export default function UserDetailAssetsPage() {
       if (!res.ok) throw new Error(data.error || "Failed to assign hardware");
       setAssignHwOpen(false);
       await loadData();
-      await showSuccess(
-        "จ่ายอุปกรณ์สำเร็จ",
-        `จ่ายอุปกรณ์จำนวน ${selectedAssignHwIds.length} เครื่องเรียบร้อยแล้ว`
-      );
+      const printNow = await confirmAction({
+        title: "จ่ายอุปกรณ์สำเร็จ!",
+        text: "ต้องการสร้างใบยืมอุปกรณ์ (PDF) สำหรับปริ้นเซ็นเลยหรือไม่?",
+        confirmText: "สร้างใบยืม (PDF)",
+        cancelText: "ไว้ทีหลัง",
+        variant: "primary",
+      });
+      if (printNow) {
+        setPdfModalMode("BORROW");
+        setPdfModalAssets(newlyAssigned);
+        setPdfModalOpen(true);
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
       setAssignHwError(msg);
@@ -233,6 +291,7 @@ export default function UserDetailAssetsPage() {
 
     setReturningHw(true);
     setError(null);
+    const returnedAssets = hardware.filter((h) => hwIds.includes(h.id));
     try {
       const res = await fetch(`/api/users/${userId}/batch-assets`, {
         method: "POST",
@@ -245,13 +304,71 @@ export default function UserDetailAssetsPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to return hardware");
       await loadData();
-      await showSuccess("รับคืนอุปกรณ์เข้าคลังสำเร็จ");
+      const printNow = await confirmAction({
+        title: "รับคืนอุปกรณ์สำเร็จ!",
+        text: "ต้องการสร้างใบคืนอุปกรณ์ (PDF) สำหรับปริ้นเซ็นเลยหรือไม่?",
+        confirmText: "สร้างใบคืน (PDF)",
+        cancelText: "ไว้ทีหลัง",
+        variant: "primary",
+      });
+      if (printNow) {
+        setPdfModalMode("RETURN");
+        setPdfModalAssets(returnedAssets);
+        setPdfModalOpen(true);
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
       setError(msg);
       await showError("รับคืนอุปกรณ์ไม่สำเร็จ", msg);
     } finally {
       setReturningHw(false);
+    }
+  }
+
+  function openPdfFormForSelected() {
+    const targetAssets =
+      selectedReturnHwIds.length > 0
+        ? hardware.filter((h) => selectedReturnHwIds.includes(h.id))
+        : hardware;
+    setPdfModalMode("GENERAL");
+    setPdfModalAssets(targetAssets);
+    setPdfModalOpen(true);
+  }
+
+  function openUploadDocModal(
+    defaultType: AssetDocumentType = "BORROW_RETURN_FORM",
+    assetsForSummary: HardwareAssetRecord[] = []
+  ) {
+    const summary = assetsForSummary
+      .map((a) => `${a.asset_tag} (${a.name})`)
+      .join(", ");
+    setUploadDocDefaultType(defaultType);
+    setUploadDocDefaultSummary(summary);
+    setUploadDocOpen(true);
+  }
+
+  async function handleDeleteDocument(doc: AssetDocumentRecord) {
+    const confirmed = await confirmAction({
+      title: "ยืนยันการลบเอกสารแนบ?",
+      text: `ต้องการลบเอกสาร "${doc.title}" (${doc.file_name}) ใช่หรือไม่`,
+      confirmText: "ยืนยันลบ",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+
+    try {
+      const res = await fetch(`/api/documents/${doc.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "ไม่สามารถลบเอกสารได้");
+      await loadData();
+      await showSuccess("ลบเอกสารเรียบร้อยแล้ว");
+    } catch (err) {
+      await showError(
+        "ลบเอกสารไม่สำเร็จ",
+        err instanceof Error ? err.message : "เกิดข้อผิดพลาด"
+      );
     }
   }
 
@@ -439,7 +556,7 @@ export default function UserDetailAssetsPage() {
 
   if (loading) {
     return (
-      <div className="p-8 text-center text-sm text-slate-200">
+      <div className="surface-card p-8 text-center text-sm text-slate-600">
         Loading...
       </div>
     );
@@ -447,7 +564,7 @@ export default function UserDetailAssetsPage() {
 
   if (!user) {
     return (
-      <div className="surface-card p-6 text-center text-sm text-rose-200 border-rose-500/30">
+      <div className="surface-card p-6 text-center text-sm text-rose-700 border-rose-200/90">
         {error || "User not found"}
       </div>
     );
@@ -462,7 +579,7 @@ export default function UserDetailAssetsPage() {
     <div className="space-y-6">
       <Link
         href="/users"
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-200 hover:text-white"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to Users
@@ -472,7 +589,7 @@ export default function UserDetailAssetsPage() {
       <div className="surface-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/35 px-2.5 py-0.5 rounded-md">
+            <span className="font-mono text-xs font-semibold bg-sky-100/80 text-sky-800 border border-sky-200/80 backdrop-blur-sm px-2.5 py-0.5 rounded-full">
               {user.employee_code}
             </span>
             <Badge variant={user.role === "ADMIN" ? "indigo" : "slate"}>
@@ -482,10 +599,10 @@ export default function UserDetailAssetsPage() {
               {user.is_active ? "Active" : "Inactive"}
             </Badge>
           </div>
-          <h1 className="text-xl font-semibold text-white mt-1">
+          <h1 className="text-xl font-semibold text-slate-900 mt-1">
             {user.full_name}
           </h1>
-          <p className="text-xs text-slate-200">
+          <p className="text-xs text-slate-600">
             {user.email} · {user.department}
             {user.position ? ` · ${user.position}` : ""}
           </p>
@@ -498,7 +615,7 @@ export default function UserDetailAssetsPage() {
             onClick={openAssignHardwareModal}
             className="btn-secondary text-xs"
           >
-            <HardDrive className="h-4 w-4 text-blue-300" />
+            <HardDrive className="h-4 w-4 text-sky-600" />
             Assign Hardware
           </button>
           <button
@@ -514,47 +631,58 @@ export default function UserDetailAssetsPage() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/15 px-4 py-3 text-sm text-rose-200">
+        <div className="rounded-xl border border-rose-200/90 bg-rose-50/85 backdrop-blur-sm px-4 py-3 text-sm text-rose-700">
           {error}
         </div>
       )}
 
       {/* Bound Hardware */}
       <section className="surface-card overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-5 py-4 border-b border-white/80 bg-white/40 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <HardDrive className="h-4 w-4 text-blue-300" />
-            <h2 className="text-sm font-semibold text-white">
+            <HardDrive className="h-4 w-4 text-sky-600" />
+            <h2 className="text-sm font-semibold text-slate-900">
               Assigned Hardware ({hardware.length})
             </h2>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={openPdfFormForSelected}
+              className="btn-secondary px-3 py-1.5 text-xs"
+            >
+              <FileText className="h-3.5 w-3.5 text-sky-600" />
+              Print Borrow/Return Form
+              {selectedReturnHwIds.length > 0
+                ? ` (${selectedReturnHwIds.length})`
+                : ""}
+            </button>
             {selectedReturnHwIds.length > 0 && (
               <button
                 type="button"
                 disabled={returningHw}
                 onClick={() => handleReturnHardwareBatch(selectedReturnHwIds)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/80 bg-amber-100/85 hover:bg-amber-200/90 backdrop-blur-sm text-amber-900 px-3 py-1.5 text-xs font-semibold disabled:opacity-50 transition-colors"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Return Selected ({selectedReturnHwIds.length})
               </button>
             )}
-            <span className="text-xs text-slate-200">
+            <span className="text-xs text-slate-600">
               In stock: {availableHardware.length}
             </span>
           </div>
         </div>
 
         {hardware.length === 0 ? (
-          <div className="p-8 text-center text-xs text-slate-200">
+          <div className="p-8 text-center text-xs text-slate-600">
             No hardware assigned
           </div>
         ) : (
           <>
             <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#0d1322] border-b border-slate-800 text-xs font-medium text-slate-200">
+              <thead className="bg-white/50 border-b border-white/80 text-xs font-medium text-slate-700">
                 <tr>
                   <th className="px-3 py-3 w-10">
                     <input
@@ -575,11 +703,11 @@ export default function UserDetailAssetsPage() {
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70">
+              <tbody className="divide-y divide-slate-200/55">
                 {hwPagination.paginatedItems.map((h) => (
                   <tr
                     key={h.id}
-                    className="hover:bg-slate-800/35 transition-colors"
+                    className="hover:bg-white/70 transition-colors"
                   >
                     <td className="px-3 py-3">
                       <input
@@ -592,26 +720,26 @@ export default function UserDetailAssetsPage() {
                     <td className="px-4 py-3">
                       <Link
                         href={`/hardware/${h.id}`}
-                        className="font-mono text-xs font-semibold text-indigo-300 hover:underline inline-flex items-center gap-1"
+                        className="font-mono text-xs font-semibold text-sky-700 hover:text-sky-900 hover:underline inline-flex items-center gap-1"
                       >
                         {h.asset_tag}
                         <ExternalLink className="h-3 w-3" />
                       </Link>
-                      <div className="font-medium text-white">{h.name}</div>
-                      <div className="text-[11px] font-mono text-slate-200">
+                      <div className="font-medium text-slate-900">{h.name}</div>
+                      <div className="text-[11px] font-mono text-slate-600">
                         {h.serial_number}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-100">
+                    <td className="px-4 py-3 text-xs text-slate-700">
                       {h.category_name}
                     </td>
                     <td className="px-4 py-3">
                       <StatusPill status={h.lifecycle_status} />
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-200">
+                    <td className="px-4 py-3 text-xs text-slate-600">
                       {h.location}
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-100">
+                    <td className="px-4 py-3 text-xs text-slate-700">
                       {formatThaiDate(h.warranty_expiry_date)}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -644,10 +772,10 @@ export default function UserDetailAssetsPage() {
 
       {/* Bound Licenses */}
       <section className="surface-card overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-5 py-4 border-b border-white/80 bg-white/40 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-violet-300" />
-            <h2 className="text-sm font-semibold text-white">
+            <KeyRound className="h-4 w-4 text-teal-600" />
+            <h2 className="text-sm font-semibold text-slate-900">
               Assigned Software Licenses ({activeAssignments.length})
             </h2>
           </div>
@@ -670,7 +798,7 @@ export default function UserDetailAssetsPage() {
               <button
                 type="button"
                 onClick={() => setShowReturnedHistory((v) => !v)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-200 hover:text-white"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors"
               >
                 <History className="h-3.5 w-3.5" />
                 {showReturnedHistory
@@ -682,14 +810,14 @@ export default function UserDetailAssetsPage() {
         </div>
 
         {displayedAssignments.length === 0 ? (
-          <div className="p-8 text-center text-xs text-slate-200">
+          <div className="p-8 text-center text-xs text-slate-600">
             No software licenses assigned
           </div>
         ) : (
           <>
             <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#0d1322] border-b border-slate-800 text-xs font-medium text-slate-200">
+              <thead className="bg-white/50 border-b border-white/80 text-xs font-medium text-slate-700">
                 <tr>
                   <th className="px-3 py-3 w-10">
                     <input
@@ -712,14 +840,14 @@ export default function UserDetailAssetsPage() {
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70">
+              <tbody className="divide-y divide-slate-200/55">
                 {assignPagination.paginatedItems.map((a) => {
                   const isOem = a.license_type === "OEM";
                   const canSelect = a.is_active && !isOem;
                   return (
                     <tr
                       key={a.id}
-                      className="hover:bg-slate-800/35 transition-colors"
+                      className="hover:bg-white/70 transition-colors"
                     >
                       <td className="px-3 py-3">
                         <input
@@ -738,12 +866,12 @@ export default function UserDetailAssetsPage() {
                       <td className="px-4 py-3">
                         <Link
                           href={`/licenses/${a.license_id}`}
-                          className="font-medium text-white hover:text-indigo-200"
+                          className="font-medium text-slate-900 hover:text-sky-700 transition-colors"
                         >
                           {a.license_name}
                         </Link>
                         <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="text-xs text-slate-200">
+                          <span className="text-xs text-slate-600">
                             {a.vendor}
                           </span>
                           {a.license_type && (
@@ -757,21 +885,21 @@ export default function UserDetailAssetsPage() {
                         {a.hardware_id ? (
                           <Link
                             href={`/hardware/${a.hardware_id}`}
-                            className="font-mono text-xs text-indigo-300 hover:underline"
+                            className="font-mono text-xs font-medium text-sky-700 hover:text-sky-900 hover:underline"
                           >
                             {a.hardware_asset_tag}
                           </Link>
                         ) : (
-                          <span className="text-xs text-slate-200">-</span>
+                          <span className="text-xs text-slate-500">-</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 font-mono text-xs text-slate-100">
+                      <td className="px-4 py-3 font-mono text-xs text-slate-700">
                         {a.assigned_seat_key || "-"}
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-200">
+                      <td className="px-4 py-3 text-xs text-slate-600">
                         <div>Out: {formatThaiDateTime(a.assigned_at)}</div>
                         {(a.seat_expiry_date || a.license_expiry_date) && (
-                          <div className="text-amber-300">
+                          <div className="text-amber-700">
                             Exp:{" "}
                             {formatThaiDate(
                               a.seat_expiry_date || a.license_expiry_date
@@ -779,7 +907,7 @@ export default function UserDetailAssetsPage() {
                           </div>
                         )}
                         {a.returned_at && (
-                          <div className="text-rose-300">
+                          <div className="text-rose-600">
                             In: {formatThaiDateTime(a.returned_at)}
                           </div>
                         )}
@@ -793,7 +921,7 @@ export default function UserDetailAssetsPage() {
                         {a.is_active &&
                           (isOem ? (
                             <span
-                              className="inline-flex items-center gap-1 text-[11px] text-amber-200 font-medium"
+                              className="inline-flex items-center gap-1 text-[11px] text-amber-700 font-medium"
                               title="ผูกติดเครื่องถาวร (OEM)"
                             >
                               <Lock className="h-3 w-3" />
@@ -828,6 +956,142 @@ export default function UserDetailAssetsPage() {
         )}
       </section>
 
+      {/* Signed Borrow / Return Forms */}
+      <section className="surface-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-white/80 bg-white/40 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <FileCheck2 className="h-4 w-4 text-emerald-600" />
+            <h2 className="text-sm font-semibold text-slate-900">
+              Signed Borrow / Return Forms (เอกสารยืม-คืนที่เซ็นแล้ว) ({documents.length})
+            </h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={openPdfFormForSelected}
+              className="btn-secondary px-3 py-1.5 text-xs"
+            >
+              <FileText className="h-3.5 w-3.5 text-sky-600" />
+              Create PDF Form
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                openUploadDocModal("BORROW_RETURN_FORM", hardware)
+              }
+              className="btn-primary px-3 py-1.5 text-xs"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Upload Signed Form
+            </button>
+          </div>
+        </div>
+
+        {documents.length === 0 ? (
+          <div className="p-8 text-center text-xs text-slate-600">
+            ยังไม่มีเอกสารยืม-คืนที่อัปโหลดเก็บไว้ — สามารถกดปุ่ม Create PDF Form เพื่อปริ้นเซ็นแล้วแนบเก็บที่นี่ได้
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-white/50 border-b border-white/80 text-xs font-medium text-slate-700">
+                  <tr>
+                    <th className="px-4 py-3">Type</th>
+                    <th className="px-4 py-3">Document Title &amp; File</th>
+                    <th className="px-4 py-3">Related Assets</th>
+                    <th className="px-4 py-3">Size</th>
+                    <th className="px-4 py-3">Uploaded</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/55">
+                  {docsPagination.paginatedItems.map((doc) => {
+                    const meta =
+                      DOC_TYPE_META[doc.doc_type] || DOC_TYPE_META.OTHER;
+                    return (
+                      <tr
+                        key={doc.id}
+                        className="hover:bg-white/70 transition-colors"
+                      >
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <Badge variant={meta.variant}>{meta.label}</Badge>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-slate-900">
+                            {doc.title}
+                          </div>
+                          <div className="text-[11px] font-mono text-slate-600">
+                            {doc.file_name}
+                          </div>
+                          {doc.notes && (
+                            <div className="text-[11px] text-slate-600 mt-0.5">
+                              {doc.notes}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-slate-600 max-w-xs">
+                          {doc.asset_summary || "-"}
+                        </td>
+                        <td className="px-4 py-3 font-mono text-xs text-slate-600 whitespace-nowrap">
+                          {formatDocSize(doc.file_size)}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">
+                          <div>{formatThaiDateTime(doc.created_at)}</div>
+                          {doc.uploaded_by_name && (
+                            <div className="text-[11px] text-slate-500">
+                              By: {doc.uploaded_by_name}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewDoc(doc)}
+                              className="btn-secondary h-8 px-2.5 py-1 text-xs"
+                              title="Preview"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              Preview
+                            </button>
+                            <a
+                              href={`/api/documents/${doc.id}?download=1`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-300/90 bg-white/85 hover:border-slate-400 hover:bg-white text-slate-700 shadow-sm transition-colors"
+                              aria-label={`Download ${doc.title}`}
+                              title="Download"
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteDocument(doc)}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-rose-200/90 bg-rose-50/85 hover:bg-rose-100/90 text-rose-700 transition-colors"
+                              aria-label={`Delete ${doc.title}`}
+                              title="Delete"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <TablePagination
+              page={docsPagination.page}
+              pageSize={docsPagination.pageSize}
+              totalItems={docsPagination.totalItems}
+              totalPages={docsPagination.totalPages}
+              onPageChange={docsPagination.setPage}
+              onPageSizeChange={docsPagination.setPageSize}
+            />
+          </>
+        )}
+      </section>
+
       {/* Multi-Select Assign Hardware Modal */}
       <Modal
         open={assignHwOpen}
@@ -838,14 +1102,14 @@ export default function UserDetailAssetsPage() {
       >
         <form onSubmit={handleBatchAssignHardware} className="space-y-4">
           {assignHwError && (
-            <div className="rounded-lg border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+            <div className="rounded-xl border border-rose-200/90 bg-rose-50/85 backdrop-blur-sm px-3 py-2 text-xs text-rose-700">
               {assignHwError}
             </div>
           )}
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="relative flex-1">
-              <Search className="h-4 w-4 text-slate-300 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="h-4 w-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={assignHwSearch}
@@ -874,9 +1138,9 @@ export default function UserDetailAssetsPage() {
             </div>
           </div>
 
-          <div className="max-h-64 overflow-y-auto rounded-xl border border-slate-700 divide-y divide-slate-800 bg-[#0f1628]">
+          <div className="max-h-64 overflow-y-auto rounded-xl border border-white/80 divide-y divide-slate-200/55 bg-white/60 backdrop-blur-md">
             {filteredAvailableHw.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-200">
+              <div className="p-6 text-center text-xs text-slate-600">
                 No available hardware in stock
               </div>
             ) : (
@@ -886,7 +1150,7 @@ export default function UserDetailAssetsPage() {
                   <label
                     key={h.id}
                     className={`flex items-start gap-3 p-3 cursor-pointer transition-colors ${
-                      checked ? "bg-indigo-500/20" : "hover:bg-slate-800/50"
+                      checked ? "bg-sky-50/90" : "hover:bg-white/80"
                     }`}
                   >
                     <input
@@ -897,14 +1161,14 @@ export default function UserDetailAssetsPage() {
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-indigo-200">
+                        <span className="font-mono text-xs font-semibold text-sky-700">
                           {h.asset_tag}
                         </span>
-                        <span className="text-xs font-medium text-white truncate">
+                        <span className="text-xs font-medium text-slate-900 truncate">
                           {h.name}
                         </span>
                       </div>
-                      <div className="text-[11px] text-slate-200 font-mono">
+                      <div className="text-[11px] text-slate-600 font-mono">
                         {h.category_name} · {h.serial_number}
                       </div>
                     </div>
@@ -915,7 +1179,7 @@ export default function UserDetailAssetsPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
+            <label className="block text-xs font-medium text-slate-700 mb-1">
               Notes
             </label>
             <input
@@ -926,8 +1190,8 @@ export default function UserDetailAssetsPage() {
             />
           </div>
 
-          <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-800">
-            <span className="text-xs text-slate-200">
+          <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/75">
+            <span className="text-xs text-slate-600">
               Selected {selectedAssignHwIds.length} item(s)
             </span>
             <div className="flex gap-2">
@@ -963,13 +1227,13 @@ export default function UserDetailAssetsPage() {
       >
         <form onSubmit={handleBatchCheckoutLicenses} className="space-y-4">
           {checkoutError && (
-            <div className="rounded-lg border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+            <div className="rounded-xl border border-rose-200/90 bg-rose-50/85 backdrop-blur-sm px-3 py-2 text-xs text-rose-700">
               {checkoutError}
             </div>
           )}
 
           <div className="relative">
-            <Search className="h-4 w-4 text-slate-300 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="h-4 w-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={checkoutSearch}
@@ -979,9 +1243,9 @@ export default function UserDetailAssetsPage() {
             />
           </div>
 
-          <div className="max-h-80 overflow-y-auto rounded-xl border border-slate-700 divide-y divide-slate-800 bg-[#0f1628]">
+          <div className="max-h-80 overflow-y-auto rounded-xl border border-white/80 divide-y divide-slate-200/55 bg-white/60 backdrop-blur-md">
             {filteredAvailableLicenses.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-200">
+              <div className="p-6 text-center text-xs text-slate-600">
                 No available licenses
               </div>
             ) : (
@@ -1013,10 +1277,10 @@ export default function UserDetailAssetsPage() {
                     key={lic.id}
                     className={`p-3 space-y-2.5 transition-colors ${
                       checked
-                        ? "bg-indigo-500/20"
+                        ? "bg-sky-50/90"
                         : disabledItem
                           ? "opacity-55"
-                          : "hover:bg-slate-800/50"
+                          : "hover:bg-white/80"
                     }`}
                   >
                     <label
@@ -1035,7 +1299,7 @@ export default function UserDetailAssetsPage() {
                       />
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-white">
+                          <span className="text-sm font-semibold text-slate-900">
                             {lic.license_name}
                           </span>
                           <div className="flex items-center gap-1.5">
@@ -1048,12 +1312,12 @@ export default function UserDetailAssetsPage() {
                             <Badge variant={isOem ? "amber" : "sky"}>
                               {lic.license_type}
                             </Badge>
-                            <span className="text-xs font-medium text-emerald-300">
+                            <span className="text-xs font-medium text-emerald-700">
                               {avail}/{lic.total_seats} left
                             </span>
                           </div>
                         </div>
-                        <div className="text-xs text-slate-200">
+                        <div className="text-xs text-slate-600">
                           {lic.vendor}
                         </div>
                       </div>
@@ -1062,10 +1326,10 @@ export default function UserDetailAssetsPage() {
                     {checked && (
                       <div className="ml-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                         <div>
-                          <label className="block text-[11px] font-medium text-slate-100 mb-1">
+                          <label className="block text-[11px] font-medium text-slate-700 mb-1">
                             Bind Hardware{" "}
                             {isOem && (
-                              <span className="text-rose-300">
+                              <span className="text-rose-500">
                                 * (บังคับ OEM)
                               </span>
                             )}
@@ -1126,8 +1390,13 @@ export default function UserDetailAssetsPage() {
 
                         {lic.key_mode !== "IDENTITY_BASED" && (
                           <div>
-                            <label className="block text-[11px] font-medium text-slate-100 mb-1">
-                              License Key {isIndividualKeys ? "*" : ""}
+                            <label className="block text-[11px] font-medium text-slate-700 mb-1">
+                              License Key{" "}
+                              {isIndividualKeys ? (
+                                <span className="text-rose-500">*</span>
+                              ) : (
+                                ""
+                              )}
                             </label>
                             {isIndividualKeys && poolKeys.length > 0 ? (
                               <select
@@ -1178,7 +1447,7 @@ export default function UserDetailAssetsPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
+            <label className="block text-xs font-medium text-slate-700 mb-1">
               Notes
             </label>
             <input
@@ -1189,8 +1458,8 @@ export default function UserDetailAssetsPage() {
             />
           </div>
 
-          <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-800">
-            <span className="text-xs text-slate-200">
+          <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/75">
+            <span className="text-xs text-slate-600">
               Selected {selectedCheckoutCount} license(s)
             </span>
             <div className="flex gap-2">
@@ -1223,7 +1492,7 @@ export default function UserDetailAssetsPage() {
       >
         <form onSubmit={handleConfirmBatchCheckin} className="space-y-4">
           {batchCheckinError && (
-            <div className="rounded-lg border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+            <div className="rounded-xl border border-rose-200/90 bg-rose-50/85 backdrop-blur-sm px-3 py-2 text-xs text-rose-700">
               {batchCheckinError}
             </div>
           )}
@@ -1232,13 +1501,13 @@ export default function UserDetailAssetsPage() {
             {selectedBatchCheckinItems.map((item) => (
               <div
                 key={item.id}
-                className="rounded-lg border border-slate-700 bg-[#141c2f] px-3 py-2 text-xs flex items-center justify-between gap-2"
+                className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm px-3 py-2 text-xs flex items-center justify-between gap-2"
               >
                 <div>
-                  <div className="font-semibold text-white">
+                  <div className="font-semibold text-slate-900">
                     {item.license_name}
                   </div>
-                  <div className="text-slate-200">
+                  <div className="text-slate-600">
                     {item.vendor}
                     {item.hardware_asset_tag
                       ? ` · ${item.hardware_asset_tag}`
@@ -1251,7 +1520,7 @@ export default function UserDetailAssetsPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
+            <label className="block text-xs font-medium text-slate-700 mb-1">
               Reason / Notes
             </label>
             <input
@@ -1262,7 +1531,7 @@ export default function UserDetailAssetsPage() {
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+          <div className="flex justify-end gap-2 pt-3 border-t border-white/75">
             <button
               type="button"
               onClick={() => setBatchCheckinOpen(false)}
@@ -1299,6 +1568,78 @@ export default function UserDetailAssetsPage() {
         onClose={() => setReminderLicenses([])}
         licenses={reminderLicenses}
       />
+
+      <AssetFormPdfModal
+        open={pdfModalOpen}
+        onClose={() => setPdfModalOpen(false)}
+        user={user}
+        assets={pdfModalAssets}
+        mode={pdfModalMode}
+        activeLicenses={activeAssignments}
+        onOpenUpload={() => {
+          setPdfModalOpen(false);
+          const nextDocType: AssetDocumentType =
+            pdfModalMode === "BORROW"
+              ? "BORROW_FORM"
+              : pdfModalMode === "RETURN"
+                ? "RETURN_FORM"
+                : "BORROW_RETURN_FORM";
+          openUploadDocModal(nextDocType, pdfModalAssets);
+        }}
+      />
+
+      <UploadSignedDocModal
+        open={uploadDocOpen}
+        onClose={() => setUploadDocOpen(false)}
+        onUploaded={loadData}
+        user={user}
+        defaultDocType={uploadDocDefaultType}
+        defaultAssetSummary={uploadDocDefaultSummary}
+      />
+
+      <Modal
+        open={Boolean(previewDoc)}
+        onClose={() => setPreviewDoc(null)}
+        title={previewDoc?.title || "Document Preview"}
+        subtitle={previewDoc ? `${previewDoc.file_name} (${formatDocSize(previewDoc.file_size)})` : undefined}
+        maxWidthClass="max-w-4xl"
+      >
+        {previewDoc && (
+          <div className="space-y-3">
+            {previewDoc.mime_type === "application/pdf" ? (
+              <iframe
+                src={`/api/documents/${previewDoc.id}`}
+                title={previewDoc.title}
+                className="w-full h-[70vh] rounded-xl border border-white/80 bg-white"
+              />
+            ) : (
+              <div className="rounded-xl border border-white/80 bg-white/70 backdrop-blur-sm p-3 flex justify-center">
+                <img
+                  src={`/api/documents/${previewDoc.id}`}
+                  alt={previewDoc.title}
+                  className="max-h-[70vh] w-auto rounded-lg object-contain"
+                />
+              </div>
+            )}
+            <div className="flex justify-end gap-2 pt-2 border-t border-white/75">
+              <button
+                type="button"
+                onClick={() => setPreviewDoc(null)}
+                className="btn-secondary"
+              >
+                Close
+              </button>
+              <a
+                href={`/api/documents/${previewDoc.id}?download=1`}
+                className="btn-primary"
+              >
+                <Download className="h-4 w-4" />
+                Download
+              </a>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

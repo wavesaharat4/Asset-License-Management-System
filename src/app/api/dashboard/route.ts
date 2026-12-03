@@ -26,14 +26,16 @@ export async function GET() {
   ] = await Promise.all([
     query<{ total_active: number; in_maintain: number; expiring_hw: number }>(`
       SELECT
-        COUNT(*) FILTER (WHERE is_deleted = FALSE)::int AS total_active,
-        COUNT(*) FILTER (WHERE is_deleted = FALSE AND lifecycle_status = 'MAINTENANCE')::int AS in_maintain,
+        COUNT(*) FILTER (WHERE h.is_deleted = FALSE)::int AS total_active,
+        COUNT(*) FILTER (WHERE h.is_deleted = FALSE AND h.lifecycle_status = 'MAINTENANCE')::int AS in_maintain,
         COUNT(*) FILTER (
-          WHERE is_deleted = FALSE
-            AND warranty_expiry_date IS NOT NULL
-            AND (warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) BETWEEN 0 AND 30
+          WHERE h.is_deleted = FALSE
+            AND h.warranty_expiry_date IS NOT NULL
+            AND (h.warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) BETWEEN 0 AND 30
         )::int AS expiring_hw
-      FROM hardware_assets
+      FROM hardware_assets h
+      JOIN categories c ON c.id = h.category_id
+      WHERE c.type = 'HARDWARE'
     `),
     query<{
       total_seats: number;
@@ -135,17 +137,20 @@ export async function GET() {
       ORDER BY days_remaining ASC
     `),
     query<{ status: HardwareLifecycleStatus; count: number }>(`
-      SELECT lifecycle_status AS status, COUNT(*)::int AS count
-      FROM hardware_assets
-      GROUP BY lifecycle_status
+      SELECT h.lifecycle_status AS status, COUNT(*)::int AS count
+      FROM hardware_assets h
+      JOIN categories c ON c.id = h.category_id
+      WHERE c.type = 'HARDWARE'
+      GROUP BY h.lifecycle_status
     `),
     query<{ department: string; count: number }>(`
       SELECT
         COALESCE(u.department, 'Unassigned / Stock') AS department,
         COUNT(*)::int AS count
       FROM hardware_assets h
+      JOIN categories c ON c.id = h.category_id
       LEFT JOIN users u ON u.id = h.assigned_to_user_id
-      WHERE h.is_deleted = FALSE
+      WHERE h.is_deleted = FALSE AND c.type = 'HARDWARE'
       GROUP BY COALESCE(u.department, 'Unassigned / Stock')
     `),
     query<{ department: string; count: number }>(`
@@ -166,7 +171,7 @@ export async function GET() {
         c.name AS category_name,
         c.type AS category_type,
         CASE
-          WHEN c.type = 'HARDWARE' THEN (
+          WHEN c.type IN ('HARDWARE', 'OFFICE_ASSET') THEN (
             SELECT COUNT(*)::int FROM hardware_assets h
             WHERE h.category_id = c.id AND h.is_deleted = FALSE
           )

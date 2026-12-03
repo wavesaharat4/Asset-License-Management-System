@@ -12,3 +12,6 @@ next-env.d.ts
 # local env files (never commit secrets)
 .env
 .env*.local
+
+# uploaded documents and attachments
+storage/uploads/

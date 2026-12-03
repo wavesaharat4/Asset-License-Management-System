@@ -20,8 +20,8 @@ interface AssetDistributionChartProps {
   byCategory: DashboardSummary["assetsByCategory"];
 }
 
-const HARDWARE_PALETTE = ["#06b6d4", "#38bdf8", "#3b82f6", "#6366f1"];
-const SOFTWARE_PALETTE = ["#a855f7", "#c084fc", "#d946ef", "#ec4899"];
+const HARDWARE_PALETTE = ["#0f172a", "#0284c7", "#0ea5e9", "#38bdf8"];
+const SOFTWARE_PALETTE = ["#14b8a6", "#0d9488", "#f59e0b", "#fb7185"];
 
 export function AssetDistributionChart({
   byDepartment,
@@ -60,12 +60,10 @@ export function AssetDistributionChart({
     mode === "department" ? deptData.length > 0 : categoryData.length > 0;
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-indigo-500/25 bg-[#121a2e] p-5 shadow-sm flex flex-col justify-between h-full">
-      <div className="absolute inset-x-0 top-0 h-1 bg-indigo-500" />
-
+    <div className="surface-card p-5 flex flex-col justify-between h-full">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="rounded-xl border border-indigo-400/30 bg-indigo-500/15 p-2 text-indigo-300">
+          <div className="rounded-xl border border-teal-200/80 bg-teal-100/80 p-2 text-teal-700">
             {mode === "department" ? (
               <Building2 className="h-4 w-4" />
             ) : (
@@ -73,11 +71,11 @@ export function AssetDistributionChart({
             )}
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white">
+            <h3 className="text-sm font-semibold text-slate-900">
               Asset Distribution (
               {mode === "department" ? "By Department" : "By Category"})
-            </h2>
-            <p className="text-xs text-slate-300">
+            </h3>
+            <p className="text-xs text-slate-600">
               {mode === "department"
                 ? "เปรียบเทียบฮาร์ดแวร์และสิทธิ์ซอฟต์แวร์แยกตามแผนก"
                 : "จำนวนรายการฮาร์ดแวร์และซอฟต์แวร์แยกตามหมวดหมู่"}
@@ -85,14 +83,14 @@ export function AssetDistributionChart({
           </div>
         </div>
 
-        <div className="inline-flex rounded-xl border border-slate-700/80 bg-[#0b1120] p-1 text-xs">
+        <div className="inline-flex rounded-xl border border-slate-300/85 bg-white/70 backdrop-blur-md p-1 text-xs shadow-sm">
           <button
             type="button"
             onClick={() => setMode("department")}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors ${
               mode === "department"
-                ? "bg-sky-600 text-white shadow-sm"
-                : "text-slate-300 hover:text-white"
+                ? "bg-slate-900/90 text-white shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
             <Building2 className="h-3.5 w-3.5" />
@@ -103,8 +101,8 @@ export function AssetDistributionChart({
             onClick={() => setMode("category")}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-colors ${
               mode === "category"
-                ? "bg-violet-600 text-white shadow-sm"
-                : "text-slate-300 hover:text-white"
+                ? "bg-slate-900/90 text-white shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
             <Layers className="h-3.5 w-3.5" />
@@ -114,7 +112,7 @@ export function AssetDistributionChart({
       </div>
 
       {!hasData ? (
-        <div className="flex-1 flex items-center justify-center py-12 text-xs text-slate-300">
+        <div className="flex-1 flex items-center justify-center py-12 text-xs text-slate-600">
           No distribution data available
         </div>
       ) : mode === "department" ? (
@@ -124,37 +122,39 @@ export function AssetDistributionChart({
               data={deptData}
               margin={{ top: 5, right: 16, left: 0, bottom: 5 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.25)" />
               <XAxis
                 dataKey="name"
-                tick={{ fontSize: 11, fill: "#e2e8f0" }}
-                axisLine={{ stroke: "#475569" }}
+                tick={{ fontSize: 11, fill: "#475569" }}
+                axisLine={{ stroke: "#cbd5e1" }}
               />
               <YAxis
                 allowDecimals={false}
-                tick={{ fontSize: 11, fill: "#cbd5e1" }}
-                axisLine={{ stroke: "#475569" }}
+                tick={{ fontSize: 11, fill: "#475569" }}
+                axisLine={{ stroke: "#cbd5e1" }}
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "#0f172a",
-                  borderColor: "#475569",
-                  borderRadius: "10px",
+                  backgroundColor: "rgba(255, 255, 255, 0.9)",
+                  backdropFilter: "blur(12px)",
+                  borderColor: "rgba(255, 255, 255, 0.9)",
+                  borderRadius: "12px",
                   fontSize: "12px",
-                  color: "#f8fafc",
+                  color: "#0f172a",
+                  boxShadow: "0 10px 25px rgba(15, 23, 42, 0.08)",
                 }}
-                cursor={{ fill: "rgba(99, 102, 241, 0.12)" }}
+                cursor={{ fill: "rgba(14, 165, 233, 0.08)" }}
               />
-              <Legend wrapperStyle={{ fontSize: "12px", color: "#f1f5f9" }} />
+              <Legend wrapperStyle={{ fontSize: "12px", color: "#334155" }} />
               <Bar
                 dataKey="hardware"
-                fill="#38bdf8"
+                fill="#0284c7"
                 name="Hardware"
                 radius={[6, 6, 0, 0]}
               />
               <Bar
                 dataKey="licenses"
-                fill="#a855f7"
+                fill="#14b8a6"
                 name="Licenses"
                 radius={[6, 6, 0, 0]}
               />
@@ -164,12 +164,12 @@ export function AssetDistributionChart({
       ) : (
         <div className="space-y-3">
           <div className="flex items-center justify-end gap-2 text-[11px]">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/15 px-2.5 py-0.5 font-medium text-cyan-200">
-              <span className="h-2 w-2 rounded-full bg-cyan-400" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/80 bg-sky-100/80 px-2.5 py-0.5 font-medium text-sky-800">
+              <span className="h-2 w-2 rounded-full bg-sky-500" />
               Hardware
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-fuchsia-500/30 bg-fuchsia-500/15 px-2.5 py-0.5 font-medium text-fuchsia-200">
-              <span className="h-2 w-2 rounded-full bg-fuchsia-400" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-200/80 bg-teal-100/80 px-2.5 py-0.5 font-medium text-teal-800">
+              <span className="h-2 w-2 rounded-full bg-teal-500" />
               Software
             </span>
           </div>
@@ -180,29 +180,31 @@ export function AssetDistributionChart({
                 layout="vertical"
                 margin={{ top: 5, right: 20, left: 10, bottom: 5 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.25)" />
                 <XAxis
                   type="number"
                   allowDecimals={false}
-                  tick={{ fontSize: 11, fill: "#cbd5e1" }}
-                  axisLine={{ stroke: "#475569" }}
+                  tick={{ fontSize: 11, fill: "#475569" }}
+                  axisLine={{ stroke: "#cbd5e1" }}
                 />
                 <YAxis
                   type="category"
                   dataKey="name"
                   width={155}
-                  tick={{ fontSize: 11, fill: "#f8fafc" }}
-                  axisLine={{ stroke: "#475569" }}
+                  tick={{ fontSize: 11, fill: "#334155" }}
+                  axisLine={{ stroke: "#cbd5e1" }}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#0f172a",
-                    borderColor: "#475569",
-                    borderRadius: "10px",
+                    backgroundColor: "rgba(255, 255, 255, 0.9)",
+                    backdropFilter: "blur(12px)",
+                    borderColor: "rgba(255, 255, 255, 0.9)",
+                    borderRadius: "12px",
                     fontSize: "12px",
-                    color: "#f8fafc",
+                    color: "#0f172a",
+                    boxShadow: "0 10px 25px rgba(15, 23, 42, 0.08)",
                   }}
-                  cursor={{ fill: "rgba(99, 102, 241, 0.12)" }}
+                  cursor={{ fill: "rgba(14, 165, 233, 0.08)" }}
                 />
                 <Bar dataKey="count" name="Items" radius={[0, 6, 6, 0]}>
                   {categoryData.map((entry) => (

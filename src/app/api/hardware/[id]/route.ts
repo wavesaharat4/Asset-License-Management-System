@@ -14,7 +14,13 @@ const updateHardwareSchema = z.object({
   asset_tag: z.string().trim().min(2).max(50).optional(),
   name: z.string().trim().min(2).max(150).optional(),
   category_id: z.string().uuid().optional(),
-  serial_number: z.string().trim().min(2).max(100).optional(),
+  serial_number: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .nullable()
+    .or(z.literal("")),
   specifications: z.record(z.string(), z.string()).optional(),
   lifecycle_status: z
     .enum(["IN_STOCK", "IN_USE", "MAINTENANCE", "RETIRED"])
@@ -49,6 +55,7 @@ export async function GET(
     `SELECT
        h.*,
        c.name AS category_name,
+       c.type AS category_type,
        u.full_name AS holder_name,
        u.email AS holder_email,
        u.department AS holder_department,
@@ -152,15 +159,15 @@ export async function PATCH(
            asset_tag = COALESCE($2, asset_tag),
            name = COALESCE($3, name),
            category_id = COALESCE($4, category_id),
-           serial_number = COALESCE($5, serial_number),
-           specifications = COALESCE($6::jsonb, specifications),
-           lifecycle_status = $7,
-           location = COALESCE($8, location),
-           assigned_to_user_id = $9,
-           purchase_date = COALESCE($10, purchase_date),
-           purchase_cost = COALESCE($11, purchase_cost),
-           warranty_expiry_date = $12,
-           notes = CASE WHEN $13::boolean THEN $14 ELSE notes END,
+           serial_number = CASE WHEN $5::boolean THEN $6 ELSE serial_number END,
+           specifications = COALESCE($7::jsonb, specifications),
+           lifecycle_status = $8,
+           location = COALESCE($9, location),
+           assigned_to_user_id = $10,
+           purchase_date = COALESCE($11, purchase_date),
+           purchase_cost = COALESCE($12, purchase_cost),
+           warranty_expiry_date = $13,
+           notes = CASE WHEN $14::boolean THEN $15 ELSE notes END,
            updated_at = NOW()
          WHERE id = $1
          RETURNING *`,
@@ -169,7 +176,8 @@ export async function PATCH(
           d.asset_tag ?? null,
           d.name ?? null,
           d.category_id ?? null,
-          d.serial_number ?? null,
+          d.serial_number !== undefined,
+          d.serial_number?.trim() || null,
           d.specifications ? JSON.stringify(d.specifications) : null,
           nextStatus,
           d.location ?? null,

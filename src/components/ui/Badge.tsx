@@ -7,13 +7,13 @@ interface BadgeProps {
 }
 
 const VARIANT_CLASSES: Record<NonNullable<BadgeProps["variant"]>, string> = {
-  slate: "bg-slate-800 text-slate-200 border-slate-600/80",
-  sky: "bg-blue-500/20 text-blue-200 border-blue-400/35",
-  emerald: "bg-emerald-500/20 text-emerald-200 border-emerald-400/35",
-  amber: "bg-amber-500/20 text-amber-200 border-amber-400/35",
-  rose: "bg-rose-500/20 text-rose-200 border-rose-400/35",
-  indigo: "bg-indigo-500/20 text-indigo-200 border-indigo-400/35",
-  purple: "bg-violet-500/20 text-violet-200 border-violet-400/35",
+  slate: "bg-slate-100/80 text-slate-700 border-slate-200/80 backdrop-blur-sm",
+  sky: "bg-sky-100/80 text-sky-800 border-sky-200/80 backdrop-blur-sm",
+  emerald: "bg-emerald-100/80 text-emerald-800 border-emerald-200/80 backdrop-blur-sm",
+  amber: "bg-amber-100/80 text-amber-800 border-amber-200/80 backdrop-blur-sm",
+  rose: "bg-rose-100/80 text-rose-800 border-rose-200/80 backdrop-blur-sm",
+  indigo: "bg-slate-900/90 text-white border-slate-900/90 backdrop-blur-sm",
+  purple: "bg-teal-100/80 text-teal-800 border-teal-200/80 backdrop-blur-sm",
 };
 
 export function Badge({

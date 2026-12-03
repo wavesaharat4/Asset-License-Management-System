@@ -8,7 +8,13 @@ const createHardwareSchema = z.object({
   asset_tag: z.string().trim().min(2, "กรุณาระบุ Asset Tag").max(50),
   name: z.string().trim().min(2, "กรุณาระบุชื่ออุปกรณ์").max(150),
   category_id: z.string().uuid("กรุณาเลือกหมวดหมู่"),
-  serial_number: z.string().trim().min(2, "กรุณาระบุ Serial Number").max(100),
+  serial_number: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .nullable()
+    .or(z.literal("")),
   specifications: z.record(z.string(), z.string()).default({}),
   lifecycle_status: z
     .enum(["IN_STOCK", "IN_USE", "MAINTENANCE", "RETIRED"])
@@ -36,6 +42,11 @@ export async function GET(request: Request) {
   const status = searchParams.get("status")?.trim() || "";
   const warrantyStatus = searchParams.get("warrantyStatus")?.trim() || "";
   const department = searchParams.get("department")?.trim() || "";
+  const rawAssetGroup = searchParams.get("assetGroup")?.trim() || "HARDWARE";
+  const assetGroup =
+    rawAssetGroup === "OFFICE_ASSET" || rawAssetGroup === "ALL"
+      ? rawAssetGroup
+      : "HARDWARE";
   const includeDeleted =
     auth.user.role === "ADMIN" &&
     searchParams.get("includeDeleted") === "true";
@@ -45,6 +56,11 @@ export async function GET(request: Request) {
 
   if (!includeDeleted) {
     conditions.push("h.is_deleted = FALSE");
+  }
+
+  if (assetGroup === "HARDWARE" || assetGroup === "OFFICE_ASSET") {
+    params.push(assetGroup);
+    conditions.push(`c.type = $${params.length}`);
   }
 
   // USER role can only list their own assigned hardware
@@ -59,7 +75,7 @@ export async function GET(request: Request) {
     conditions.push(`(
       h.asset_tag ILIKE $${idx}
       OR h.name ILIKE $${idx}
-      OR h.serial_number ILIKE $${idx}
+      OR COALESCE(h.serial_number, '') ILIKE $${idx}
       OR h.location ILIKE $${idx}
       OR COALESCE(u.full_name, '') ILIKE $${idx}
       OR h.specifications::text ILIKE $${idx}
@@ -103,6 +119,10 @@ export async function GET(request: Request) {
 
   const summaryParams: unknown[] = [];
   const summaryConditions = ["h.is_deleted = FALSE"];
+  if (assetGroup === "HARDWARE" || assetGroup === "OFFICE_ASSET") {
+    summaryParams.push(assetGroup);
+    summaryConditions.push(`c.type = $${summaryParams.length}`);
+  }
   if (auth.user.role === "USER") {
     summaryParams.push(auth.user.id);
     summaryConditions.push(`h.assigned_to_user_id = $${summaryParams.length}`);
@@ -113,6 +133,7 @@ export async function GET(request: Request) {
       `SELECT
          h.*,
          c.name AS category_name,
+         c.type AS category_type,
          u.full_name AS holder_name,
          u.email AS holder_email,
          u.department AS holder_department,
@@ -144,6 +165,7 @@ export async function GET(request: Request) {
              AND (h.warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) <= 30
          )::int AS warranty_risk
        FROM hardware_assets h
+       JOIN categories c ON c.id = h.category_id
        WHERE ${summaryConditions.join(" AND ")}`,
       summaryParams
     ),
@@ -178,6 +200,24 @@ export async function POST(request: Request) {
     const d = parsed.data;
     const warrantyDate = d.warranty_expiry_date || null;
     const holderId = d.assigned_to_user_id || null;
+    const cleanSerial = d.serial_number?.trim() || null;
+
+    const catRes = await query<{ type: string }>(
+      `SELECT type FROM categories WHERE id = $1`,
+      [d.category_id]
+    );
+    if (catRes.rows.length === 0) {
+      return NextResponse.json(
+        { error: "ไม่พบหมวดหมู่ที่เลือก" },
+        { status: 404 }
+      );
+    }
+    if (catRes.rows[0].type === "HARDWARE" && (!cleanSerial || cleanSerial.length < 2)) {
+      return NextResponse.json(
+        { error: "กรุณาระบุ Serial Number สำหรับอุปกรณ์ฮาร์ดแวร์" },
+        { status: 400 }
+      );
+    }
 
     const created = await withTransaction(async (client) => {
       const ins = await client.query<HardwareAssetRecord>(
@@ -194,7 +234,7 @@ export async function POST(request: Request) {
           d.asset_tag,
           d.name,
           d.category_id,
-          d.serial_number,
+          cleanSerial,
           JSON.stringify(d.specifications),
           d.lifecycle_status,
           d.location,

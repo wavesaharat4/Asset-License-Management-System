@@ -71,20 +71,20 @@ export function CheckinModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="rounded-lg border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+          <div className="rounded-xl border border-rose-200/90 bg-rose-50/85 backdrop-blur-sm px-3 py-2 text-xs text-rose-700">
             {error}
           </div>
         )}
 
-        <div className="surface-subtle p-3.5 text-xs space-y-1 text-slate-100">
+        <div className="surface-subtle p-3.5 text-xs space-y-1 text-slate-700">
           <div>
-            <span className="text-slate-200">Holder:</span>{" "}
-            <strong className="text-white">{assignment.user_name || "-"}</strong>
+            <span className="text-slate-600">Holder:</span>{" "}
+            <strong className="text-slate-900">{assignment.user_name || "-"}</strong>
           </div>
           {assignment.hardware_asset_tag && (
             <div>
-              <span className="text-slate-200">Device:</span>{" "}
-              <span className="font-mono text-indigo-300">
+              <span className="text-slate-600">Device:</span>{" "}
+              <span className="font-mono text-sky-700">
                 {assignment.hardware_asset_tag} ({assignment.hardware_name})
               </span>
             </div>
@@ -92,7 +92,7 @@ export function CheckinModal({
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-100 mb-1">
+          <label className="block text-xs font-medium text-slate-700 mb-1">
             Reason / Notes
           </label>
           <input
@@ -104,7 +104,7 @@ export function CheckinModal({
           />
         </div>
 
-        <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+        <div className="flex justify-end gap-2 pt-3 border-t border-slate-200/60">
           <button type="button" onClick={onClose} className="btn-secondary">
             Cancel
           </button>

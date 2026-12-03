@@ -3,17 +3,23 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
-  --brand-primary: #6366f1;
-  --scrollbar-track: #090d16;
-  --scrollbar-thumb: #334155;
+  color-scheme: light;
+  --bg-canvas: #f7f8fc;
+  --bg-surface: rgba(255, 255, 255, 0.72);
+  --border-subtle: rgba(255, 255, 255, 0.8);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --brand-primary: #0f172a;
+  --brand-crimson: #b91c1c;
+  --scrollbar-track: #f1f5f9;
+  --scrollbar-thumb: #cbd5e1;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 html {
   accent-color: var(--brand-primary);
-  background-color: #090d16;
-  color: #f1f5f9;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
 }
 
 @supports not (scrollbar-color: auto) {
@@ -31,9 +37,17 @@ html {
 }
 
 body {
-  background-color: #090d16;
-  color: #f1f5f9;
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse 65% 50% at 8% 4%, rgba(219, 234, 254, 0.68) 0%, transparent 70%),
+    radial-gradient(ellipse 58% 48% at 92% 8%, rgba(209, 250, 229, 0.56) 0%, transparent 68%),
+    radial-gradient(ellipse 60% 52% at 86% 88%, rgba(252, 231, 243, 0.52) 0%, transparent 70%),
+    radial-gradient(ellipse 62% 52% at 14% 86%, rgba(224, 231, 255, 0.62) 0%, transparent 70%);
+  background-repeat: no-repeat;
+  min-height: 100vh;
+  color: var(--text-primary);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", "Noto Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Prevent underlying page scroll chaining inside native <dialog> modals */
@@ -49,40 +63,56 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background: rgba(3, 7, 18, 0.78);
-  backdrop-filter: blur(6px);
+  background: rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
-.swal-dark-popup {
-  border: 1px solid #334155 !important;
-  border-radius: 12px !important;
+.swal-dark-popup,
+.swal-clean-popup {
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  border-radius: 20px !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.14) !important;
 }
 
 @layer components {
   .surface-card {
-    @apply rounded-xl border border-slate-700/80 bg-[#141c2f] shadow-sm;
+    @apply rounded-2xl border border-white/80 bg-white/70 backdrop-blur-lg shadow-[0_8px_30px_rgba(15,23,42,0.05)];
   }
 
   .surface-subtle {
-    @apply rounded-lg border border-slate-700/70 bg-[#0f1628];
+    @apply rounded-xl border border-slate-200/75 bg-white/60;
   }
 
-  .input-dark {
-    @apply w-full rounded-lg border border-slate-600/80 bg-[#0a0f1c] px-3 py-2 text-sm text-white placeholder:text-slate-400 transition-colors duration-150 focus:border-indigo-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/35;
+  .input-dark,
+  .input-field {
+    @apply w-full rounded-xl border border-slate-300/85 bg-white/90 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 transition-colors duration-150 focus:border-sky-500 focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/25;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-indigo-950/50 transition-all duration-150 disabled:opacity-40 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900/95 hover:bg-slate-900 text-white shadow-[0_4px_14px_rgba(15,23,42,0.16)] px-4 py-2 text-sm font-semibold transition-colors duration-150 disabled:opacity-40 disabled:pointer-events-none;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-600/80 bg-slate-800/80 hover:bg-slate-700/90 px-3.5 py-2 text-sm font-medium text-slate-100 transition-colors duration-150 disabled:opacity-40 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300/90 bg-white/90 hover:border-slate-400 hover:bg-white text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.08)] px-3.5 py-2 text-sm font-medium transition-colors duration-150 disabled:opacity-40 disabled:pointer-events-none;
   }
 
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-rose-400/40 bg-rose-500/20 hover:bg-rose-500/30 px-3.5 py-2 text-sm font-semibold text-rose-200 transition-colors duration-150 disabled:opacity-40 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-rose-300/90 bg-rose-50/90 hover:border-rose-400 hover:bg-rose-100 text-rose-700 px-3.5 py-2 text-sm font-semibold transition-colors duration-150 disabled:opacity-40 disabled:pointer-events-none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.05s !important;
+    animation-duration: 0.05s !important;
   }
 }
 
@@ -104,6 +134,7 @@ dialog::backdrop {
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
+    background-image: none !important;
     color: #000000 !important;
     color-scheme: light !important;
     overflow: visible !important;
@@ -150,4 +181,38 @@ dialog::backdrop {
     grid-template-columns: repeat(var(--qr-print-cols, 3), 1fr) !important;
     gap: 8mm !important;
   }
+
+  body:has(> .a4-doc-print-root) > *:not(.a4-doc-print-root) {
+    display: none !important;
+  }
+
+  body:has(> .a4-doc-print-root) dialog,
+  body:has(> .a4-doc-print-root) dialog::backdrop {
+    display: none !important;
+  }
+
+  .a4-doc-print-root {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .a4-doc-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 4mm 6mm !important;
+    width: 100% !important;
+    max-width: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+.a4-doc-print-root {
+  display: none;
 }

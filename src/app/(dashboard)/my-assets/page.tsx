@@ -67,8 +67,8 @@ export default async function MyAssetsPage() {
     <div className="space-y-6">
       <div className="surface-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-white">My Assets</h1>
-          <p className="text-sm text-slate-200 mt-0.5">
+          <h1 className="text-xl font-semibold text-slate-900">My Assets</h1>
+          <p className="text-sm text-slate-600 mt-0.5">
             {session.full_name} · {session.employee_code} ·{" "}
             {session.department}
           </p>
@@ -78,13 +78,13 @@ export default async function MyAssetsPage() {
 
       {/* Hardware */}
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-          <HardDrive className="h-4 w-4 text-blue-300" />
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+          <HardDrive className="h-4 w-4 text-sky-600" />
           Assigned Hardware ({myHardware.length})
         </h2>
 
         {myHardware.length === 0 ? (
-          <div className="surface-card p-8 text-center text-sm text-slate-200">
+          <div className="surface-card p-8 text-center text-sm text-slate-600">
             No hardware assigned to you
           </div>
         ) : (
@@ -93,26 +93,26 @@ export default async function MyAssetsPage() {
               <Link
                 key={h.id}
                 href={`/hardware/${h.id}`}
-                className="group surface-card p-5 hover:border-indigo-400/50 transition-colors space-y-3"
+                className="group surface-card p-5 hover:bg-white/80 hover:border-white transition-all space-y-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="font-mono text-xs font-semibold text-indigo-300">
+                    <span className="font-mono text-xs font-semibold text-sky-700">
                       {h.asset_tag}
                     </span>
-                    <h3 className="text-base font-semibold text-white group-hover:text-indigo-200">
+                    <h3 className="text-base font-semibold text-slate-900 group-hover:underline transition-colors">
                       {h.name}
                     </h3>
-                    <div className="text-xs text-slate-200">
+                    <div className="text-xs text-slate-600">
                       {h.category_name} · {h.serial_number}
                     </div>
                   </div>
                   <StatusPill status={h.lifecycle_status} showThai={true} />
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-slate-200 pt-2 border-t border-slate-800">
+                <div className="flex items-center justify-between text-xs text-slate-600 pt-2 border-t border-white/75">
                   <span>Warranty: {formatThaiDate(h.warranty_expiry_date)}</span>
-                  <span className="inline-flex items-center gap-1 font-medium text-indigo-300">
+                  <span className="inline-flex items-center gap-1 font-medium text-slate-900">
                     Details <ExternalLink className="h-3.5 w-3.5" />
                   </span>
                 </div>
@@ -124,13 +124,13 @@ export default async function MyAssetsPage() {
 
       {/* Software */}
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
-          <KeyRound className="h-4 w-4 text-violet-300" />
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+          <KeyRound className="h-4 w-4 text-teal-600" />
           Assigned Software Licenses ({myLicenses.length})
         </h2>
 
         {myLicenses.length === 0 ? (
-          <div className="surface-card p-8 text-center text-sm text-slate-200">
+          <div className="surface-card p-8 text-center text-sm text-slate-600">
             No software licenses assigned to you
           </div>
         ) : (

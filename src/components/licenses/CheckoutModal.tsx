@@ -108,19 +108,19 @@ export function CheckoutModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="rounded-lg border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+          <div className="rounded-xl border border-rose-200/90 bg-rose-50/85 backdrop-blur-sm px-3 py-2 text-xs text-rose-700">
             {error}
           </div>
         )}
 
         {isOem && (
-          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+          <div className="rounded-xl border border-amber-200/80 bg-amber-50/80 backdrop-blur-sm px-3 py-2 text-xs text-amber-900">
             OEM Rule: Must be bound to a hardware asset (ผูกติดเครื่องถาวร ไม่สามารถย้ายข้ามเครื่องได้)
           </div>
         )}
 
         <div>
-          <label className="block text-xs font-medium text-slate-100 mb-1">
+          <label className="block text-xs font-medium text-slate-700 mb-1">
             Employee
           </label>
           <select
@@ -144,8 +144,8 @@ export function CheckoutModal({
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-100 mb-1">
-            Bind to Hardware {isOem && <span className="text-rose-400">*</span>}
+          <label className="block text-xs font-medium text-slate-700 mb-1">
+            Bind to Hardware {isOem && <span className="text-rose-500">*</span>}
           </label>
           <select
             required={isOem}
@@ -170,12 +170,12 @@ export function CheckoutModal({
 
         {license.key_mode !== "IDENTITY_BASED" && (
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
-              License Key {isIndividualKeys && <span className="text-rose-400">*</span>}
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              License Key {isIndividualKeys && <span className="text-rose-500">*</span>}
             </label>
             {isIndividualKeys && poolKeys.length > 0 ? (
               noKeysAvailable ? (
-                <div className="rounded-lg border border-amber-500/35 bg-amber-500/15 px-3 py-2 text-xs text-amber-200">
+                <div className="rounded-xl border border-amber-200/80 bg-amber-50/80 backdrop-blur-sm px-3 py-2 text-xs text-amber-900">
                   คีย์ในคลังถูกใช้งานครบแล้ว (0/{poolKeys.length} คีย์ว่าง)
                 </div>
               ) : (
@@ -209,7 +209,7 @@ export function CheckoutModal({
         )}
 
         <div>
-          <label className="block text-xs font-medium text-slate-100 mb-1">
+          <label className="block text-xs font-medium text-slate-700 mb-1">
             Notes
           </label>
           <input
@@ -220,7 +220,7 @@ export function CheckoutModal({
           />
         </div>
 
-        <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+        <div className="flex justify-end gap-2 pt-3 border-t border-slate-200/60">
           <button type="button" onClick={onClose} className="btn-secondary">
             Cancel
           </button>

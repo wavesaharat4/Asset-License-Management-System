@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   HardDrive,
+  Armchair,
   KeyRound,
   Users,
   Tags,
@@ -21,6 +22,7 @@ export interface NavItem {
   iconName:
     | "dashboard"
     | "hardware"
+    | "office-assets"
     | "licenses"
     | "users"
     | "categories"
@@ -41,6 +43,12 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/hardware",
     label: "Hardware & QR",
     iconName: "hardware",
+    roles: ["ADMIN"],
+  },
+  {
+    href: "/office-assets",
+    label: "Office Assets",
+    iconName: "office-assets",
     roles: ["ADMIN"],
   },
   {
@@ -87,6 +95,8 @@ export function renderNavIcon(iconName: NavItem["iconName"], className = "h-4 w-
       return <LayoutDashboard className={className} />;
     case "hardware":
       return <HardDrive className={className} />;
+    case "office-assets":
+      return <Armchair className={className} />;
     case "licenses":
       return <KeyRound className={className} />;
     case "users":
@@ -111,16 +121,16 @@ export function Sidebar({ role }: SidebarProps) {
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(role));
 
   return (
-    <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-[#0d1322] text-slate-100 border-r border-slate-800/80">
-      <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-800/80">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm shadow-indigo-950/60">
+    <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white/60 backdrop-blur-xl text-slate-700 border-r border-white/80">
+      <div className="flex items-center gap-3 px-5 py-4 border-b border-white/75">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#b91c1c] text-white shadow-sm">
           <ShieldCheck className="h-5 w-5" />
         </div>
         <div>
-          <div className="text-sm font-semibold tracking-tight text-white">
+          <div className="text-sm font-bold tracking-tight text-slate-900">
             BMSP ITAM
           </div>
-          <div className="text-xs text-slate-200">Bangkok MSP</div>
+          <div className="text-xs text-slate-600">Bangkok MSP</div>
         </div>
       </div>
 
@@ -132,13 +142,13 @@ export function Sidebar({ role }: SidebarProps) {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${
+              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-150 ${
                 isActive
-                  ? "bg-indigo-600/20 text-blue-200 border border-indigo-500/35"
-                  : "text-slate-200 hover:bg-slate-800/60 hover:text-white border border-transparent"
+                  ? "bg-white/85 text-slate-950 font-semibold border border-white shadow-sm"
+                  : "font-medium text-slate-600 border border-transparent hover:bg-white/55 hover:text-slate-900"
               }`}
             >
-              <span className={isActive ? "text-indigo-300" : "text-slate-300"}>
+              <span className={isActive ? "text-[#b91c1c]" : "text-slate-500"}>
                 {renderNavIcon(item.iconName, "h-4 w-4 shrink-0")}
               </span>
               <span className="truncate">{item.label}</span>

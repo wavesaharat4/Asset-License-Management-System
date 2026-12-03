@@ -26,7 +26,7 @@ export function JsonbSpecEditor({ specs, onChange }: JsonbSpecEditorProps) {
   return (
     <div className="surface-subtle p-3.5 space-y-2.5">
       <div className="flex items-center justify-between">
-        <div className="text-xs font-semibold text-slate-100">
+        <div className="text-xs font-semibold text-slate-800">
           Technical Specifications (สเปกทางเทคนิค)
         </div>
         <button
@@ -40,7 +40,7 @@ export function JsonbSpecEditor({ specs, onChange }: JsonbSpecEditorProps) {
       </div>
 
       {specs.length === 0 ? (
-        <div className="text-xs text-slate-200 py-2 text-center">
+        <div className="text-xs text-slate-500 py-2 text-center">
           No specifications added yet
         </div>
       ) : (
@@ -61,14 +61,17 @@ export function JsonbSpecEditor({ specs, onChange }: JsonbSpecEditorProps) {
                 placeholder="Value (e.g. Core i7)"
                 className="input-dark col-span-6 py-1.5 text-xs"
               />
-              <button
-                type="button"
-                onClick={() => removeRow(idx)}
-                className="col-span-1 flex justify-center rounded-lg p-1.5 text-slate-200 hover:bg-rose-500/15 hover:text-rose-300 transition-colors"
-                title="Remove"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
+              <div className="col-span-1 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => removeRow(idx)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300/90 bg-white/85 text-slate-600 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 transition-colors"
+                  title="Remove"
+                  aria-label={`Remove specification ${row.key || idx + 1}`}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           ))}
         </div>

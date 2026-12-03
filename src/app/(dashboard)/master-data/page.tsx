@@ -22,14 +22,19 @@ import type {
 } from "@/types/itam";
 import { Modal } from "@/components/ui/Modal";
 import { Badge } from "@/components/ui/Badge";
+import { getCached, setCached } from "@/lib/client-cache";
 import { confirmAction, showError, showSuccess } from "@/lib/swal";
 import { TablePagination, usePagination } from "@/components/ui/TablePagination";
 
 export default function MasterDataPage() {
+  const cachedUsers = getCached<UserRecord[]>("/api/users");
+  const cachedCats = getCached<CategoryRecord[]>("/api/categories");
   const [activeTab, setActiveTab] = useState<"users" | "categories">("users");
-  const [users, setUsers] = useState<UserRecord[]>([]);
-  const [categories, setCategories] = useState<CategoryRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [users, setUsers] = useState<UserRecord[]>(() => cachedUsers ?? []);
+  const [categories, setCategories] = useState<CategoryRecord[]>(
+    () => cachedCats ?? []
+  );
+  const [loading, setLoading] = useState(() => !(cachedUsers && cachedCats));
   const [error, setError] = useState<string | null>(null);
 
   const [userModalOpen, setUserModalOpen] = useState(false);
@@ -58,7 +63,9 @@ export default function MasterDataPage() {
   const [catSaving, setCatSaving] = useState(false);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
+    if (!getCached("/api/users") || !getCached("/api/categories")) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const [uRes, cRes] = await Promise.all([
@@ -69,8 +76,12 @@ export default function MasterDataPage() {
       const cData = await cRes.json();
       if (!uRes.ok) throw new Error(uData.error || "Failed to load users");
       if (!cRes.ok) throw new Error(cData.error || "Failed to load categories");
-      setUsers(uData.users || []);
-      setCategories(cData.categories || []);
+      const nextUsers = uData.users || [];
+      const nextCats = cData.categories || [];
+      setUsers(nextUsers);
+      setCategories(nextCats);
+      setCached("/api/users", nextUsers);
+      setCached("/api/categories", nextCats);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -264,7 +275,7 @@ export default function MasterDataPage() {
             type: catForm.type,
             description: catForm.description || null,
             spec_template:
-              catForm.type === "HARDWARE" ? catForm.spec_template : [],
+              catForm.type !== "SOFTWARE" ? catForm.spec_template : [],
           }),
         }
       );
@@ -311,10 +322,10 @@ export default function MasterDataPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-white">
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
             Master Data
           </h1>
-          <p className="text-sm text-slate-200 mt-0.5">
+          <p className="text-sm text-slate-600 mt-0.5">
             Employees, RBAC roles, and asset categories
           </p>
         </div>
@@ -329,19 +340,19 @@ export default function MasterDataPage() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/15 px-4 py-3 text-sm text-rose-200">
+        <div className="rounded-xl border border-rose-200/90 bg-rose-50/85 backdrop-blur-sm px-4 py-3 text-sm text-rose-700">
           {error}
         </div>
       )}
 
-      <div className="flex gap-2 border-b border-slate-800">
+      <div className="surface-subtle p-1 inline-flex gap-1">
         <button
           type="button"
           onClick={() => setActiveTab("users")}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm transition-all ${
             activeTab === "users"
-              ? "border-indigo-400 text-white"
-              : "border-transparent text-slate-200 hover:text-white"
+              ? "bg-white/90 text-slate-950 font-semibold border border-white shadow-sm"
+              : "text-slate-600 hover:text-slate-900 hover:bg-white/50 font-medium border border-transparent"
           }`}
         >
           <Users className="h-4 w-4" />
@@ -350,10 +361,10 @@ export default function MasterDataPage() {
         <button
           type="button"
           onClick={() => setActiveTab("categories")}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm transition-all ${
             activeTab === "categories"
-              ? "border-indigo-400 text-white"
-              : "border-transparent text-slate-200 hover:text-white"
+              ? "bg-white/90 text-slate-950 font-semibold border border-white shadow-sm"
+              : "text-slate-600 hover:text-slate-900 hover:bg-white/50 font-medium border border-transparent"
           }`}
         >
           <Tags className="h-4 w-4" />
@@ -362,14 +373,14 @@ export default function MasterDataPage() {
       </div>
 
       {loading ? (
-        <div className="surface-card p-8 text-center text-sm text-slate-200">
+        <div className="surface-card p-8 text-center text-sm text-slate-600">
           Loading...
         </div>
       ) : activeTab === "users" ? (
         <div className="surface-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#0d1322] border-b border-slate-800 text-xs font-medium text-slate-200">
+              <thead className="bg-white/50 border-b border-slate-200/60 text-xs font-semibold text-slate-700">
                 <tr>
                   <th className="px-4 py-3">Code</th>
                   <th className="px-4 py-3">Employee</th>
@@ -379,31 +390,31 @@ export default function MasterDataPage() {
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70">
+              <tbody className="divide-y divide-slate-200/50">
                 {usersPagination.paginatedItems.map((u) => (
                   <tr
                     key={u.id}
-                    className="hover:bg-slate-800/35 transition-colors"
+                    className="hover:bg-white/70 transition-colors"
                   >
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-indigo-300">
+                    <td className="px-4 py-3 font-mono text-xs font-semibold text-sky-700">
                       {u.employee_code}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="font-medium text-white">
+                      <div className="font-medium text-slate-900">
                         {u.full_name}
                       </div>
-                      <div className="text-xs text-slate-200">{u.email}</div>
+                      <div className="text-xs text-slate-600">{u.email}</div>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="text-slate-100 text-xs font-medium">
+                      <div className="text-slate-800 text-xs font-medium">
                         {u.department}
                       </div>
-                      <div className="text-[11px] text-slate-200">
+                      <div className="text-[11px] text-slate-600">
                         {u.position || "-"}
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <Badge variant={u.role === "ADMIN" ? "indigo" : "slate"}>
+                      <Badge variant={u.role === "ADMIN" ? "sky" : "slate"}>
                         {u.role}
                       </Badge>
                     </td>
@@ -416,7 +427,7 @@ export default function MasterDataPage() {
                       <div className="inline-flex items-center gap-1.5">
                         <Link
                           href={`/users/${u.id}`}
-                          className="btn-secondary px-2.5 py-1.5 text-xs text-indigo-200 border-indigo-400/35"
+                          className="btn-secondary px-2.5 py-1.5 text-xs text-sky-700 border-sky-200/80 bg-sky-50/75 hover:bg-sky-100/85"
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                           Assets
@@ -432,10 +443,10 @@ export default function MasterDataPage() {
                         <button
                           type="button"
                           onClick={() => toggleUserActive(u)}
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                          className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-medium backdrop-blur-sm transition-colors ${
                             u.is_active
-                              ? "border-rose-400/35 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25"
-                              : "border-emerald-400/35 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                              ? "border-rose-200/90 bg-rose-50/85 text-rose-700 hover:bg-rose-100/90"
+                              : "border-emerald-200/90 bg-emerald-50/85 text-emerald-700 hover:bg-emerald-100/90"
                           }`}
                         >
                           {u.is_active ? (
@@ -469,46 +480,54 @@ export default function MasterDataPage() {
           {categories.map((c) => (
             <div
               key={c.id}
-              className="surface-card p-5 flex flex-col justify-between gap-4"
+              className="surface-card p-5 flex flex-col justify-between gap-4 hover:border-white hover:bg-white/75 transition-all"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="font-semibold text-white">{c.name}</h3>
+                      <h3 className="font-semibold text-slate-900">{c.name}</h3>
                       <Badge
-                        variant={c.type === "HARDWARE" ? "indigo" : "purple"}
+                        variant={
+                          c.type === "HARDWARE"
+                            ? "sky"
+                            : c.type === "OFFICE_ASSET"
+                              ? "emerald"
+                              : "amber"
+                        }
                       >
                         {c.type}
                       </Badge>
                     </div>
-                    <p className="text-xs text-slate-200 mt-1">
+                    <p className="text-xs text-slate-600 mt-1">
                       {c.description || "-"}
                     </p>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => openEditCategory(c)}
-                      className="rounded-lg border border-slate-700/80 p-1.5 text-slate-200 hover:bg-slate-800 hover:text-white"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-300/90 bg-white/85 backdrop-blur-md text-slate-700 hover:border-slate-400 hover:bg-white hover:text-slate-900 shadow-sm transition-colors"
                       title="Edit"
+                      aria-label={`Edit ${c.name}`}
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDeleteCategory(c)}
-                      className="rounded-lg border border-rose-500/35 p-1.5 text-rose-300 hover:bg-rose-500/15"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-rose-200/90 bg-rose-50/85 backdrop-blur-sm text-rose-700 hover:bg-rose-100/90 transition-colors"
                       title="Delete"
+                      aria-label={`Delete ${c.name}`}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
 
-                {c.type === "HARDWARE" && (
-                  <div className="mt-4 pt-3 border-t border-slate-800">
-                    <div className="text-[11px] font-medium text-slate-200 mb-2">
+                {(c.type === "HARDWARE" || c.type === "OFFICE_ASSET") && (
+                  <div className="mt-4 pt-3 border-t border-slate-200/60">
+                    <div className="text-[11px] font-medium text-slate-600 mb-2">
                       Spec Template
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -517,13 +536,13 @@ export default function MasterDataPage() {
                         c.spec_template.map((k) => (
                           <span
                             key={k}
-                            className="rounded-md bg-slate-800 border border-slate-700 px-2 py-0.5 font-mono text-xs text-slate-100"
+                            className="rounded-lg bg-white/75 border border-slate-200/70 px-2 py-0.5 font-mono text-xs text-slate-700"
                           >
                             {k}
                           </span>
                         ))
                       ) : (
-                        <span className="text-xs text-slate-200">None</span>
+                        <span className="text-xs text-slate-500">None</span>
                       )}
                     </div>
                   </div>
@@ -543,8 +562,8 @@ export default function MasterDataPage() {
         <form onSubmit={handleSaveUser} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
-                Employee Code *
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Employee Code <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
@@ -558,8 +577,8 @@ export default function MasterDataPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
-                Role *
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Role <span className="text-rose-500">*</span>
               </label>
               <select
                 value={userForm.role}
@@ -576,8 +595,8 @@ export default function MasterDataPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
-                Full Name *
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Full Name <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
@@ -590,8 +609,8 @@ export default function MasterDataPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
-                Email *
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Email <span className="text-rose-500">*</span>
               </label>
               <input
                 type="email"
@@ -607,8 +626,8 @@ export default function MasterDataPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
-                Department *
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Department <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
@@ -621,7 +640,7 @@ export default function MasterDataPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
+              <label className="block text-xs font-medium text-slate-700 mb-1">
                 Position
               </label>
               <input
@@ -636,11 +655,15 @@ export default function MasterDataPage() {
           </div>
 
           <div>
-            <label className="flex items-center gap-1.5 text-xs font-medium text-slate-100 mb-1">
-              <KeyRound className="h-3.5 w-3.5 text-slate-200" />
-              {editingUser
-                ? "New Password (เว้นว่างหากไม่เปลี่ยน)"
-                : "Password *"}
+            <label className="flex items-center gap-1.5 text-xs font-medium text-slate-700 mb-1">
+              <KeyRound className="h-3.5 w-3.5 text-slate-500" />
+              {editingUser ? (
+                "New Password (เว้นว่างหากไม่เปลี่ยน)"
+              ) : (
+                <>
+                  Password <span className="text-rose-500">*</span>
+                </>
+              )}
             </label>
             <input
               type="password"
@@ -655,7 +678,7 @@ export default function MasterDataPage() {
             />
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-slate-100">
+          <label className="flex items-center gap-2 text-sm text-slate-700">
             <input
               type="checkbox"
               checked={userForm.is_active}
@@ -666,7 +689,7 @@ export default function MasterDataPage() {
             Active account
           </label>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-200/60">
             <button
               type="button"
               onClick={() => setUserModalOpen(false)}
@@ -690,8 +713,8 @@ export default function MasterDataPage() {
         <form onSubmit={handleSaveCategory} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
-                Name *
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Name <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
@@ -704,8 +727,8 @@ export default function MasterDataPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
-                Type *
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Type <span className="text-rose-500">*</span>
               </label>
               <select
                 value={catForm.type}
@@ -715,13 +738,14 @@ export default function MasterDataPage() {
                 className="input-dark"
               >
                 <option value="HARDWARE">HARDWARE</option>
+                <option value="OFFICE_ASSET">OFFICE_ASSET (โต๊ะ/ตู้/ครุภัณฑ์)</option>
                 <option value="SOFTWARE">SOFTWARE</option>
               </select>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
+            <label className="block text-xs font-medium text-slate-700 mb-1">
               Description
             </label>
             <input
@@ -734,9 +758,9 @@ export default function MasterDataPage() {
             />
           </div>
 
-          {catForm.type === "HARDWARE" && (
+          {(catForm.type === "HARDWARE" || catForm.type === "OFFICE_ASSET") && (
             <div className="surface-subtle p-3.5 space-y-3">
-              <label className="block text-xs font-medium text-slate-100">
+              <label className="block text-xs font-medium text-slate-700">
                 Default Spec Template (ฟิลด์สเปกที่จะเติมอัตโนมัติ)
               </label>
               <div className="flex gap-2">
@@ -765,13 +789,14 @@ export default function MasterDataPage() {
                 {catForm.spec_template.map((k) => (
                   <span
                     key={k}
-                    className="inline-flex items-center gap-1 rounded-md bg-slate-800 border border-slate-700 px-2.5 py-1 text-xs font-mono text-slate-100"
+                    className="inline-flex items-center gap-1 rounded-lg bg-white/80 border border-slate-200/75 px-2.5 py-1 text-xs font-mono text-slate-700"
                   >
                     {k}
                     <button
                       type="button"
                       onClick={() => removeSpecTemplateKey(k)}
-                      className="text-slate-200 hover:text-rose-300"
+                      className="text-slate-500 hover:text-rose-600 transition-colors"
+                      aria-label={`Remove ${k}`}
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -781,7 +806,7 @@ export default function MasterDataPage() {
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-200/60">
             <button
               type="button"
               onClick={() => setCatModalOpen(false)}

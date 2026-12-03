@@ -32,13 +32,13 @@ export function EmailPreviewModal({
           </Badge>
           {log.is_mock && <Badge variant="amber">Mock</Badge>}
           {log.error_message && (
-            <span className="text-rose-300 font-medium">
+            <span className="text-rose-700 font-medium">
               {log.error_message}
             </span>
           )}
         </div>
 
-        <div className="rounded-xl border border-slate-700 overflow-hidden bg-slate-950">
+        <div className="rounded-xl border border-slate-200/80 overflow-hidden bg-white shadow-sm">
           <iframe
             title="Email Preview"
             srcDoc={log.email_html || "<p>No HTML content</p>"}

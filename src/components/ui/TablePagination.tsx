@@ -96,21 +96,21 @@ export function TablePagination({
   const tokens = buildPageTokens(page, totalPages);
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-800 bg-[#0d1322] px-4 py-3 text-xs text-slate-200">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-white/75 bg-white/45 backdrop-blur-md px-4 py-3 text-xs text-slate-600">
       <div className="flex flex-wrap items-center gap-3">
         <span>
-          Showing <strong className="text-white">{start}</strong>–
-          <strong className="text-white">{end}</strong> of{" "}
-          <strong className="text-white">{totalItems}</strong>
+          Showing <strong className="text-slate-900 tabular-nums">{start}</strong>–
+          <strong className="text-slate-900 tabular-nums">{end}</strong> of{" "}
+          <strong className="text-slate-900 tabular-nums">{totalItems}</strong>
         </span>
 
         <label className="inline-flex items-center gap-2">
-          <span className="text-slate-300">Rows:</span>
+          <span className="text-slate-600">Rows:</span>
           <select
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
             aria-label="Rows per page"
-            className="rounded-lg border border-slate-600/80 bg-[#0a0f1c] px-2 py-1 text-xs text-white focus:border-indigo-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/35"
+            className="rounded-lg border border-slate-200/80 bg-white/75 backdrop-blur-sm px-2.5 py-1.5 text-xs text-slate-800 tabular-nums transition-colors focus:border-sky-500 focus:bg-white/95 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/25"
           >
             {pageSizeOptions.map((opt) => (
               <option key={opt} value={opt}>
@@ -127,7 +127,7 @@ export function TablePagination({
           onClick={() => onPageChange(1)}
           disabled={page <= 1}
           aria-label="First page"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-800/70 text-slate-200 hover:bg-slate-700/90 hover:text-white disabled:opacity-40 disabled:pointer-events-none transition-colors"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300/90 bg-white/85 backdrop-blur-sm text-slate-700 shadow-sm hover:border-slate-400 hover:bg-white hover:text-slate-900 disabled:opacity-40 disabled:pointer-events-none transition-colors"
         >
           <ChevronsLeft className="h-3.5 w-3.5" />
         </button>
@@ -136,7 +136,7 @@ export function TablePagination({
           onClick={() => onPageChange(Math.max(1, page - 1))}
           disabled={page <= 1}
           aria-label="Previous page"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-800/70 text-slate-200 hover:bg-slate-700/90 hover:text-white disabled:opacity-40 disabled:pointer-events-none transition-colors"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300/90 bg-white/85 backdrop-blur-sm text-slate-700 shadow-sm hover:border-slate-400 hover:bg-white hover:text-slate-900 disabled:opacity-40 disabled:pointer-events-none transition-colors"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
         </button>
@@ -148,10 +148,10 @@ export function TablePagination({
               type="button"
               onClick={() => onPageChange(token)}
               aria-current={token === page ? "page" : undefined}
-              className={`inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg px-2 text-xs font-medium transition-colors ${
+              className={`inline-flex h-8 min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-medium tabular-nums transition-colors ${
                 token === page
-                  ? "bg-indigo-600 text-white border border-indigo-400/50"
-                  : "border border-slate-700/80 bg-slate-800/70 text-slate-200 hover:bg-slate-700/90 hover:text-white"
+                  ? "bg-slate-900/90 text-white border border-slate-900/90 shadow-sm"
+                  : "border border-slate-300/90 bg-white/85 backdrop-blur-sm text-slate-700 hover:border-slate-400 hover:bg-white hover:text-slate-900"
               }`}
             >
               {token}
@@ -159,7 +159,7 @@ export function TablePagination({
           ) : (
             <span
               key={token}
-              className="inline-flex h-7 min-w-[24px] items-center justify-center text-slate-400"
+              className="inline-flex h-8 min-w-[24px] items-center justify-center text-slate-600"
             >
               …
             </span>
@@ -171,7 +171,7 @@ export function TablePagination({
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
           disabled={page >= totalPages}
           aria-label="Next page"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-800/70 text-slate-200 hover:bg-slate-700/90 hover:text-white disabled:opacity-40 disabled:pointer-events-none transition-colors"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300/90 bg-white/85 backdrop-blur-sm text-slate-700 shadow-sm hover:border-slate-400 hover:bg-white hover:text-slate-900 disabled:opacity-40 disabled:pointer-events-none transition-colors"
         >
           <ChevronRight className="h-3.5 w-3.5" />
         </button>
@@ -180,7 +180,7 @@ export function TablePagination({
           onClick={() => onPageChange(totalPages)}
           disabled={page >= totalPages}
           aria-label="Last page"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-800/70 text-slate-200 hover:bg-slate-700/90 hover:text-white disabled:opacity-40 disabled:pointer-events-none transition-colors"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300/90 bg-white/85 backdrop-blur-sm text-slate-700 shadow-sm hover:border-slate-400 hover:bg-white hover:text-slate-900 disabled:opacity-40 disabled:pointer-events-none transition-colors"
         >
           <ChevronsRight className="h-3.5 w-3.5" />
         </button>

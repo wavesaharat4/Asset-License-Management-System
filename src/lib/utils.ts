@@ -79,22 +79,22 @@ export const HARDWARE_STATUS_LABELS: Record<
   IN_STOCK: {
     th: "พร้อมใช้",
     en: "In Stock",
-    color: "bg-blue-500/20 text-blue-200 border-blue-400/35",
+    color: "bg-emerald-100/80 text-emerald-800 border-emerald-200/80",
   },
   IN_USE: {
     th: "ใช้งานอยู่",
     en: "In Use",
-    color: "bg-emerald-500/20 text-emerald-200 border-emerald-400/35",
+    color: "bg-sky-100/80 text-sky-800 border-sky-200/80",
   },
   MAINTENANCE: {
     th: "ส่งซ่อม",
     en: "Maintenance",
-    color: "bg-amber-500/20 text-amber-200 border-amber-400/35",
+    color: "bg-amber-100/80 text-amber-800 border-amber-200/80",
   },
   RETIRED: {
     th: "ปลดระวาง",
     en: "Retired",
-    color: "bg-rose-500/20 text-rose-200 border-rose-400/35",
+    color: "bg-slate-100/80 text-slate-700 border-slate-200/80",
   },
 };
 

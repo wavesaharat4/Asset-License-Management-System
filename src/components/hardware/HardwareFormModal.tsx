@@ -19,6 +19,7 @@ interface HardwareFormModalProps {
   asset: HardwareAssetRecord | null;
   categories: CategoryRecord[];
   users: UserRecord[];
+  assetType?: "HARDWARE" | "OFFICE_ASSET";
 }
 
 export function HardwareFormModal({
@@ -28,8 +29,13 @@ export function HardwareFormModal({
   asset,
   categories,
   users,
+  assetType,
 }: HardwareFormModalProps) {
-  const hwCategories = categories.filter((c) => c.type === "HARDWARE");
+  const effectiveType: "HARDWARE" | "OFFICE_ASSET" =
+    assetType ??
+    (asset?.category_type === "OFFICE_ASSET" ? "OFFICE_ASSET" : "HARDWARE");
+  const isOfficeAsset = effectiveType === "OFFICE_ASSET";
+  const hwCategories = categories.filter((c) => c.type === effectiveType);
 
   const [assetTag, setAssetTag] = useState("");
   const [name, setName] = useState("");
@@ -54,7 +60,7 @@ export function HardwareFormModal({
       setAssetTag(asset.asset_tag);
       setName(asset.name);
       setCategoryId(asset.category_id);
-      setSerialNumber(asset.serial_number);
+      setSerialNumber(asset.serial_number || "");
       setLifecycleStatus(asset.lifecycle_status);
       setLocation(asset.location);
       setAssignedToUserId(asset.assigned_to_user_id || "");
@@ -73,7 +79,11 @@ export function HardwareFormModal({
       setCategoryId(firstCat?.id || "");
       setSerialNumber("");
       setLifecycleStatus("IN_STOCK");
-      setLocation("Bangkok HQ - IT Asset Vault");
+      setLocation(
+        isOfficeAsset
+          ? "Bangkok HQ - Office Floor"
+          : "Bangkok HQ - IT Asset Vault"
+      );
       setAssignedToUserId("");
       setPurchaseDate(new Date().toISOString().slice(0, 10));
       setPurchaseCost("0");
@@ -110,8 +120,12 @@ export function HardwareFormModal({
     e.preventDefault();
     const confirmed = await confirmAction({
       title: asset
-        ? "ยืนยันการแก้ไขข้อมูลฮาร์ดแวร์?"
-        : "ยืนยันการเพิ่มฮาร์ดแวร์ใหม่?",
+        ? isOfficeAsset
+          ? "ยืนยันการแก้ไขข้อมูลครุภัณฑ์สำนักงาน?"
+          : "ยืนยันการแก้ไขข้อมูลฮาร์ดแวร์?"
+        : isOfficeAsset
+          ? "ยืนยันการเพิ่มครุภัณฑ์สำนักงานใหม่?"
+          : "ยืนยันการเพิ่มฮาร์ดแวร์ใหม่?",
       text: `${assetTag.trim()} · ${name.trim()}`,
       confirmText: asset ? "บันทึกการแก้ไข" : "บันทึกข้อมูล",
       variant: "primary",
@@ -132,7 +146,7 @@ export function HardwareFormModal({
         asset_tag: assetTag,
         name,
         category_id: categoryId,
-        serial_number: serialNumber,
+        serial_number: serialNumber.trim() || null,
         specifications: specRecord,
         lifecycle_status: lifecycleStatus,
         location,
@@ -152,11 +166,17 @@ export function HardwareFormModal({
         }
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to save hardware");
+      if (!res.ok) throw new Error(data.error || "Failed to save asset");
       onSaved();
       onClose();
       await showSuccess(
-        asset ? "อัปเดตข้อมูลฮาร์ดแวร์สำเร็จ" : "เพิ่มฮาร์ดแวร์สำเร็จ"
+        asset
+          ? isOfficeAsset
+            ? "อัปเดตข้อมูลครุภัณฑ์สำเร็จ"
+            : "อัปเดตข้อมูลฮาร์ดแวร์สำเร็จ"
+          : isOfficeAsset
+            ? "เพิ่มครุภัณฑ์สำนักงานสำเร็จ"
+            : "เพิ่มฮาร์ดแวร์สำเร็จ"
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
@@ -171,51 +191,65 @@ export function HardwareFormModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={asset ? `Edit Hardware: ${asset.asset_tag}` : "Add Hardware"}
+      title={
+        asset
+          ? `${isOfficeAsset ? "Edit Office Asset" : "Edit Hardware"}: ${asset.asset_tag}`
+          : isOfficeAsset
+            ? "Add Office Asset"
+            : "Add Hardware"
+      }
       subtitle={
         asset
-          ? "อัปเดตข้อมูลฮาร์ดแวร์ สเปก และการรับประกัน"
-          : "ลงทะเบียนอุปกรณ์ฮาร์ดแวร์ใหม่เข้าสู่ระบบ"
+          ? isOfficeAsset
+            ? "อัปเดตข้อมูลครุภัณฑ์สำนักงาน ขนาด/วัสดุ และสถานที่ตั้ง"
+            : "อัปเดตข้อมูลฮาร์ดแวร์ สเปก และการรับประกัน"
+          : isOfficeAsset
+            ? "ลงทะเบียนโต๊ะ ตู้ เก้าอี้ หรือครุภัณฑ์สำนักงานใหม่เข้าสู่ระบบ"
+            : "ลงทะเบียนอุปกรณ์ฮาร์ดแวร์ใหม่เข้าสู่ระบบ"
       }
       maxWidthClass="max-w-3xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="rounded-lg border border-rose-500/35 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+          <div className="rounded-xl border border-rose-200/90 bg-rose-50/85 backdrop-blur-sm px-3 py-2 text-xs text-rose-700">
             {error}
           </div>
         )}
 
         {/* Section 1: Basic Info */}
-        <div className="rounded-lg border border-[#1E293B] bg-[#0D1322]/60 p-4 space-y-3">
-          <div className="text-xs font-semibold text-indigo-300">
+        <div className="surface-subtle p-4 space-y-3">
+          <div className="text-xs font-semibold text-slate-800">
             ข้อมูลพื้นฐาน (Basic Information)
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
-                Asset Tag <span className="text-rose-400">*</span>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Asset Tag <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={assetTag}
                 onChange={(e) => setAssetTag(e.target.value)}
-                placeholder="BMSP-NB-010"
+                placeholder={isOfficeAsset ? "BMSP-OFF-001" : "BMSP-NB-010"}
                 className="input-dark font-mono"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-slate-100 mb-1">
-                Asset Name <span className="text-rose-400">*</span>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Asset Name <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Lenovo ThinkPad T14 Gen 5"
+                placeholder={
+                  isOfficeAsset
+                    ? "Standing Desk 140cm / 4-Drawer Steel Cabinet"
+                    : "Lenovo ThinkPad T14 Gen 5"
+                }
                 className="input-dark"
               />
             </div>
@@ -223,8 +257,8 @@ export function HardwareFormModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
-                Category <span className="text-rose-400">*</span>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Category <span className="text-rose-500">*</span>
               </label>
               <select
                 required
@@ -240,20 +274,24 @@ export function HardwareFormModal({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
-                Serial Number <span className="text-rose-400">*</span>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Serial Number{" "}
+                {!isOfficeAsset && <span className="text-rose-500">*</span>}
               </label>
               <input
                 type="text"
-                required
+                required={!isOfficeAsset}
                 value={serialNumber}
                 onChange={(e) => setSerialNumber(e.target.value)}
+                placeholder={
+                  isOfficeAsset ? "Optional (ไม่บังคับสำหรับโต๊ะ/ตู้)" : ""
+                }
                 className="input-dark font-mono"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
-                Status <span className="text-rose-400">*</span>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Status <span className="text-rose-500">*</span>
               </label>
               <select
                 value={lifecycleStatus}
@@ -272,15 +310,15 @@ export function HardwareFormModal({
         </div>
 
         {/* Section 2: Location & Assignment */}
-        <div className="rounded-lg border border-[#1E293B] bg-[#0D1322]/60 p-4 space-y-3">
-          <div className="text-xs font-semibold text-indigo-300">
+        <div className="surface-subtle p-4 space-y-3">
+          <div className="text-xs font-semibold text-slate-800">
             สถานที่และผู้ถือครอง (Location &amp; Assignment)
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
-                Location <span className="text-rose-400">*</span>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Location <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
@@ -291,7 +329,7 @@ export function HardwareFormModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
+              <label className="block text-xs font-medium text-slate-700 mb-1">
                 Assigned Holder (ผู้ถือครอง)
               </label>
               <select
@@ -313,15 +351,15 @@ export function HardwareFormModal({
         </div>
 
         {/* Section 3: Purchase & Warranty */}
-        <div className="rounded-lg border border-[#1E293B] bg-[#0D1322]/60 p-4 space-y-3">
-          <div className="text-xs font-semibold text-indigo-300">
+        <div className="surface-subtle p-4 space-y-3">
+          <div className="text-xs font-semibold text-slate-800">
             การจัดซื้อและการรับประกัน (Purchase &amp; Warranty)
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
-                Purchase Date <span className="text-rose-400">*</span>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Purchase Date <span className="text-rose-500">*</span>
               </label>
               <input
                 type="date"
@@ -332,7 +370,7 @@ export function HardwareFormModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
+              <label className="block text-xs font-medium text-slate-700 mb-1">
                 Cost (THB)
               </label>
               <input
@@ -345,7 +383,7 @@ export function HardwareFormModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-100 mb-1">
+              <label className="block text-xs font-medium text-slate-700 mb-1">
                 Warranty Expiry
               </label>
               <input
@@ -359,15 +397,15 @@ export function HardwareFormModal({
         </div>
 
         {/* Section 4: Specifications & Notes */}
-        <div className="rounded-lg border border-[#1E293B] bg-[#0D1322]/60 p-4 space-y-3">
-          <div className="text-xs font-semibold text-indigo-300">
+        <div className="surface-subtle p-4 space-y-3">
+          <div className="text-xs font-semibold text-slate-800">
             สเปกและหมายเหตุ (Specifications &amp; Notes)
           </div>
 
           <JsonbSpecEditor specs={specs} onChange={setSpecs} />
 
           <div>
-            <label className="block text-xs font-medium text-slate-100 mb-1">
+            <label className="block text-xs font-medium text-slate-700 mb-1">
               Notes
             </label>
             <textarea
@@ -379,9 +417,9 @@ export function HardwareFormModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#1E293B]">
-          <span className="text-xs text-slate-400">
-            <span className="text-rose-400">*</span> จำเป็นต้องกรอก
+        <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-200/60">
+          <span className="text-xs text-slate-600">
+            <span className="text-rose-500">*</span> จำเป็นต้องกรอก
           </span>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onClose} className="btn-secondary">

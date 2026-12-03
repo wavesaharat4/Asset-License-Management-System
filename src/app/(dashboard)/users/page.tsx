@@ -10,25 +10,31 @@ import {
   Users as UsersIcon,
 } from "lucide-react";
 import type { UserRecord } from "@/types/itam";
+import { getCached, setCached } from "@/lib/client-cache";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { TablePagination, usePagination } from "@/components/ui/TablePagination";
 
 export default function UsersDirectoryPage() {
-  const [users, setUsers] = useState<UserRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedUsers = getCached<UserRecord[]>("/api/users");
+  const [users, setUsers] = useState<UserRecord[]>(() => cachedUsers ?? []);
+  const [loading, setLoading] = useState(() => !cachedUsers);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [department, setDepartment] = useState("");
 
   const loadUsers = useCallback(async () => {
-    setLoading(true);
+    if (!getCached<UserRecord[]>("/api/users")) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const res = await fetch("/api/users");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load users");
-      setUsers(data.users || []);
+      const list = data.users || [];
+      setUsers(list);
+      setCached("/api/users", list);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -62,10 +68,10 @@ export default function UsersDirectoryPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-white">
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
             Users &amp; Holdings
           </h1>
-          <p className="text-sm text-slate-200 mt-0.5">
+          <p className="text-sm text-slate-600 mt-0.5">
             Assigned hardware &amp; software per user (เบิก-คืนแบบกลุ่มได้)
           </p>
         </div>
@@ -80,12 +86,12 @@ export default function UsersDirectoryPage() {
         <div className="md:col-span-8">
           <label
             htmlFor="userSearchInput"
-            className="mb-1.5 block text-xs font-medium text-slate-200"
+            className="mb-1.5 block text-xs font-medium text-slate-600"
           >
             Search
           </label>
           <div className="relative">
-            <Search className="h-4 w-4 text-slate-300 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="h-4 w-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               id="userSearchInput"
               type="text"
@@ -99,7 +105,7 @@ export default function UsersDirectoryPage() {
         <div className="md:col-span-4">
           <label
             htmlFor="userFilterDept"
-            className="mb-1.5 block text-xs font-medium text-slate-200"
+            className="mb-1.5 block text-xs font-medium text-slate-600"
           >
             Department
           </label>
@@ -120,13 +126,13 @@ export default function UsersDirectoryPage() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/15 px-4 py-3 text-sm text-rose-200">
+        <div className="rounded-xl border border-rose-200/90 bg-rose-50/85 backdrop-blur-sm px-4 py-3 text-sm text-rose-700">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="surface-card p-10 text-center text-sm text-slate-200">
+        <div className="surface-card p-10 text-center text-sm text-slate-600">
           Loading...
         </div>
       ) : filtered.length === 0 ? (
@@ -138,7 +144,7 @@ export default function UsersDirectoryPage() {
         <div className="surface-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#0d1322] border-b border-slate-800 text-xs font-medium text-slate-200">
+              <thead className="bg-white/50 border-b border-white/80 text-xs font-medium text-slate-700">
                 <tr>
                   <th className="px-4 py-3">Code</th>
                   <th className="px-4 py-3">Employee</th>
@@ -149,37 +155,37 @@ export default function UsersDirectoryPage() {
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70">
+              <tbody className="divide-y divide-slate-200/55">
                 {usersPagination.paginatedItems.map((u) => (
                   <tr
                     key={u.id}
-                    className="hover:bg-slate-800/35 transition-colors"
+                    className="hover:bg-white/70 transition-colors"
                   >
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-indigo-300">
+                    <td className="px-4 py-3 font-mono text-xs font-semibold text-sky-700">
                       {u.employee_code}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="font-medium text-white">
+                      <div className="font-medium text-slate-900">
                         {u.full_name}
                       </div>
-                      <div className="text-xs text-slate-200">{u.email}</div>
+                      <div className="text-xs text-slate-600">{u.email}</div>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="text-slate-100 text-xs font-medium">
+                      <div className="text-slate-800 text-xs font-medium">
                         {u.department}
                       </div>
-                      <div className="text-[11px] text-slate-200">
+                      <div className="text-[11px] text-slate-600">
                         {u.position || "-"}
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-blue-500/15 border border-blue-400/35 px-2.5 py-1 text-xs font-medium text-blue-200">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-100/80 border border-sky-200/80 backdrop-blur-sm px-2.5 py-0.5 text-xs font-medium text-sky-800">
                         <HardDrive className="h-3.5 w-3.5" />
                         {u.hardware_count ?? 0}
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-violet-500/15 border border-violet-400/35 px-2.5 py-1 text-xs font-medium text-violet-200">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-100/80 border border-teal-200/80 backdrop-blur-sm px-2.5 py-0.5 text-xs font-medium text-teal-800">
                         <KeyRound className="h-3.5 w-3.5" />
                         {u.license_count ?? 0}
                       </span>

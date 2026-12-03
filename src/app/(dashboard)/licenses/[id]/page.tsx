@@ -64,7 +64,7 @@ export default function LicenseDetailPage() {
 
   if (loading) {
     return (
-      <div className="p-8 text-center text-sm text-slate-200">
+      <div className="surface-card p-8 text-center text-sm text-slate-600">
         Loading...
       </div>
     );
@@ -72,7 +72,7 @@ export default function LicenseDetailPage() {
 
   if (error || !license) {
     return (
-      <div className="surface-card p-6 text-center text-sm text-rose-200 border-rose-500/30">
+      <div className="surface-card p-6 text-center text-sm text-rose-700 border-rose-200/90 bg-rose-50/85">
         {error || "License not found"}
       </div>
     );
@@ -85,7 +85,7 @@ export default function LicenseDetailPage() {
     <div className="space-y-5">
       <Link
         href="/licenses"
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-200 hover:text-white"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to Licenses
@@ -100,10 +100,10 @@ export default function LicenseDetailPage() {
                 {license.status}
               </Badge>
             </div>
-            <h1 className="text-xl font-semibold text-white mt-2">
+            <h1 className="text-xl font-semibold text-slate-900 mt-2">
               {license.license_name}
             </h1>
-            <p className="text-xs text-slate-200">
+            <p className="text-xs text-slate-600">
               {license.vendor} · {license.category_name}
             </p>
           </div>
@@ -119,53 +119,61 @@ export default function LicenseDetailPage() {
           </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-800">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-200/60">
           <div className="surface-subtle p-3">
-            <div className="text-[11px] text-slate-200">Total Seats</div>
-            <div className="text-lg font-semibold text-white">
+            <div className="text-[11px] font-medium text-slate-600">
+              Total Seats
+            </div>
+            <div className="text-lg font-semibold text-slate-900 tabular-nums">
               {license.total_seats}
             </div>
           </div>
           <div className="surface-subtle p-3">
-            <div className="text-[11px] text-slate-200">Assigned</div>
-            <div className="text-lg font-semibold text-indigo-300">
+            <div className="text-[11px] font-medium text-slate-600">
+              Assigned
+            </div>
+            <div className="text-lg font-semibold text-sky-700 tabular-nums">
               {license.assigned_seats}
             </div>
           </div>
           <div className="surface-subtle p-3">
-            <div className="text-[11px] text-slate-200">Available</div>
-            <div className="text-lg font-semibold text-emerald-300">
+            <div className="text-[11px] font-medium text-slate-600">
+              Available
+            </div>
+            <div className="text-lg font-semibold text-emerald-700 tabular-nums">
               {available}
             </div>
           </div>
           <div className="surface-subtle p-3">
-            <div className="text-[11px] text-slate-200">Expiry / Cost</div>
-            <div className="text-xs font-semibold text-slate-100 mt-1">
+            <div className="text-[11px] font-medium text-slate-600">
+              Expiry / Cost
+            </div>
+            <div className="text-xs font-semibold text-slate-900 mt-1 tabular-nums">
               {formatThaiDate(license.expiry_date)}
             </div>
-            <div className="text-[11px] text-slate-200">
+            <div className="text-[11px] text-slate-600 tabular-nums">
               {formatTHB(license.purchase_cost)}
             </div>
           </div>
         </div>
 
         {isOem && (
-          <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
-            <Lock className="h-4 w-4 shrink-0 text-amber-300" />
+          <div className="flex items-center gap-2 rounded-xl border border-amber-200/80 bg-amber-50/80 backdrop-blur-sm px-3.5 py-2.5 text-xs text-amber-900">
+            <Lock className="h-4 w-4 shrink-0 text-amber-600" />
             OEM Lock: ผูกติดกับฮาร์ดแวร์ถาวร ไม่สามารถ Check-in เพื่อย้ายสิทธิ์ข้ามเครื่องได้
           </div>
         )}
       </div>
 
       <div className="surface-card overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-800">
-          <h2 className="text-sm font-semibold text-white">
+        <div className="px-5 py-4 border-b border-slate-200/60 bg-white/40">
+          <h2 className="text-sm font-semibold text-slate-900">
             Assignments &amp; History ({assignments.length})
           </h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-[#0d1322] border-b border-slate-800 text-xs font-medium text-slate-200">
+            <thead className="bg-white/50 border-b border-slate-200/60 text-xs font-semibold text-slate-700">
               <tr>
                 <th className="px-4 py-3">User</th>
                 <th className="px-4 py-3">Hardware</th>
@@ -175,12 +183,12 @@ export default function LicenseDetailPage() {
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70">
+            <tbody className="divide-y divide-slate-200/50">
               {assignments.length === 0 ? (
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-4 py-8 text-center text-xs text-slate-200"
+                    className="px-4 py-8 text-center text-xs text-slate-600"
                   >
                     No assignments yet
                   </td>
@@ -189,13 +197,13 @@ export default function LicenseDetailPage() {
                 assignmentsPagination.paginatedItems.map((a) => (
                   <tr
                     key={a.id}
-                    className="hover:bg-slate-800/35 transition-colors"
+                    className="hover:bg-white/70 transition-colors"
                   >
                     <td className="px-4 py-3">
-                      <div className="font-medium text-slate-100">
+                      <div className="font-medium text-slate-900">
                         {a.user_name || "-"}
                       </div>
-                      <div className="text-xs text-slate-200">
+                      <div className="text-xs text-slate-600">
                         {a.user_department || ""}
                       </div>
                     </td>
@@ -203,26 +211,26 @@ export default function LicenseDetailPage() {
                       {a.hardware_id ? (
                         <Link
                           href={`/hardware/${a.hardware_id}`}
-                          className="font-mono text-xs text-indigo-300 hover:underline"
+                          className="font-mono text-xs text-sky-700 hover:text-sky-900 hover:underline"
                         >
                           {a.hardware_asset_tag} · {a.hardware_name}
                         </Link>
                       ) : (
-                        <span className="text-xs text-slate-200">-</span>
+                        <span className="text-xs text-slate-500">-</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-100">
+                    <td className="px-4 py-3 font-mono text-xs text-slate-700">
                       {a.assigned_seat_key || "-"}
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-200">
+                    <td className="px-4 py-3 text-xs text-slate-600 tabular-nums">
                       <div>Out: {formatThaiDateTime(a.assigned_at)}</div>
                       {a.returned_at && (
-                        <div className="text-rose-300">
+                        <div className="text-rose-700">
                           In: {formatThaiDateTime(a.returned_at)}
                         </div>
                       )}
                       {a.seat_expiry_date && (
-                        <div className="text-amber-300">
+                        <div className="text-amber-700">
                           Exp: {formatThaiDate(a.seat_expiry_date)}
                         </div>
                       )}

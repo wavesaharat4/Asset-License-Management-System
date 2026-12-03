@@ -21,30 +21,30 @@ const STATUS_META: Record<
   IN_USE: {
     label: "In Use (กำลังใช้งาน)",
     shortLabel: "In Use",
-    color: "#6366f1",
-    cardClass: "border-indigo-500/30 bg-indigo-500/10",
-    textClass: "text-indigo-200",
+    color: "#0ea5e9",
+    cardClass: "border-sky-200/80 bg-sky-50/70 backdrop-blur-sm",
+    textClass: "text-sky-800",
   },
   IN_STOCK: {
     label: "In Stock (พร้อมจ่าย)",
     shortLabel: "In Stock",
-    color: "#10b981",
-    cardClass: "border-emerald-500/30 bg-emerald-500/10",
-    textClass: "text-emerald-200",
+    color: "#14b8a6",
+    cardClass: "border-teal-200/80 bg-teal-50/70 backdrop-blur-sm",
+    textClass: "text-teal-800",
   },
   MAINTENANCE: {
     label: "Maintenance (ส่งซ่อม)",
     shortLabel: "Maintenance",
     color: "#f59e0b",
-    cardClass: "border-amber-500/30 bg-amber-500/10",
-    textClass: "text-amber-200",
+    cardClass: "border-amber-200/80 bg-amber-50/70 backdrop-blur-sm",
+    textClass: "text-amber-800",
   },
   RETIRED: {
     label: "Retired (ปลดระวาง)",
     shortLabel: "Retired",
     color: "#64748b",
-    cardClass: "border-slate-600/40 bg-slate-700/20",
-    textClass: "text-slate-200",
+    cardClass: "border-white/85 bg-white/60 backdrop-blur-sm",
+    textClass: "text-slate-700",
   },
 };
 
@@ -59,19 +59,17 @@ export function HardwareStatusChart({ data }: HardwareStatusChartProps) {
     }));
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-cyan-500/25 bg-[#121a2e] p-5 shadow-sm flex flex-col justify-between h-full">
-      <div className="absolute inset-x-0 top-0 h-1 bg-cyan-500" />
-
+    <div className="surface-card p-5 flex flex-col justify-between h-full">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="rounded-xl border border-cyan-400/30 bg-cyan-500/15 p-2 text-cyan-300">
+          <div className="rounded-xl border border-sky-200/80 bg-sky-100/80 p-2 text-sky-700">
             <HardDrive className="h-4 w-4" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white">
+            <h3 className="text-sm font-semibold text-slate-900">
               Hardware Status Breakdown
-            </h2>
-            <p className="text-xs text-slate-300">
+            </h3>
+            <p className="text-xs text-slate-600">
               สัดส่วนสถานะอุปกรณ์ฮาร์ดแวร์ทั้งหมด
             </p>
           </div>
@@ -79,7 +77,7 @@ export function HardwareStatusChart({ data }: HardwareStatusChartProps) {
       </div>
 
       {total === 0 ? (
-        <div className="flex-1 flex items-center justify-center py-12 text-xs text-slate-300">
+        <div className="flex-1 flex items-center justify-center py-12 text-xs text-slate-600">
           No hardware assets found
         </div>
       ) : (
@@ -103,18 +101,22 @@ export function HardwareStatusChart({ data }: HardwareStatusChartProps) {
               </Pie>
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "#0f172a",
-                  borderColor: "#475569",
-                  borderRadius: "10px",
+                  backgroundColor: "rgba(255, 255, 255, 0.9)",
+                  backdropFilter: "blur(12px)",
+                  borderColor: "rgba(255, 255, 255, 0.9)",
+                  borderRadius: "12px",
                   fontSize: "12px",
-                  color: "#f8fafc",
+                  color: "#0f172a",
+                  boxShadow: "0 10px 25px rgba(15, 23, 42, 0.08)",
                 }}
               />
             </PieChart>
           </ResponsiveContainer>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-3xl font-bold text-white">{total}</span>
-            <span className="text-[11px] font-medium uppercase tracking-wider text-cyan-200/80">
+            <span className="text-3xl font-bold text-slate-900 tabular-nums">
+              {total}
+            </span>
+            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-600">
               Total Units
             </span>
           </div>
@@ -142,16 +144,16 @@ export function HardwareStatusChart({ data }: HardwareStatusChartProps) {
                     {meta.shortLabel}
                   </span>
                 </div>
-                <div className="text-right shrink-0">
-                  <span className="text-xs font-bold text-white">
+                <div className="text-right shrink-0 tabular-nums">
+                  <span className="text-xs font-bold text-slate-900">
                     {item.count}
                   </span>
-                  <span className="ml-1 text-[11px] text-slate-300">
+                  <span className="ml-1 text-[11px] text-slate-600">
                     ({pct}%)
                   </span>
                 </div>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-900/70">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/80">
                 <div
                   className="h-full rounded-full transition-all duration-300"
                   style={{ width: `${pct}%`, backgroundColor: meta.color }}
