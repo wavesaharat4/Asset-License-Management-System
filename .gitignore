@@ -15,3 +15,7 @@ next-env.d.ts
 
 # uploaded documents and attachments
 storage/uploads/
+
+# playwright test artifacts
+playwright-report/
+test-results/

@@ -9,8 +9,8 @@ import {
   Loader2,
   Lock,
   Mail,
-  ShieldCheck,
 } from "lucide-react";
+import { BrandLogo } from "@/components/layout/BrandLogo";
 
 function LoginFormContent() {
   const router = useRouter();
@@ -60,21 +60,15 @@ function LoginFormContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f6f9] flex flex-col items-center justify-center px-4 py-10">
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10">
       <div className="w-full max-w-[400px] space-y-6">
-        {/* Minimal Brand Header */}
-        <div className="text-center space-y-2.5">
-          <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#b91c1c] text-white shadow-sm">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
-          <div className="space-y-0.5">
-            <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-              BMSP ITAM
-            </h1>
-            <p className="text-xs text-slate-500">
-              IT Asset &amp; Software License Management
-            </p>
-          </div>
+        {/* Minimal Typographic Brand Header */}
+        <div className="text-center">
+          <BrandLogo
+            size="lg"
+            align="center"
+            subtitle="IT Asset & Software License Management"
+          />
         </div>
 
         {/* Floating Minimal Card */}

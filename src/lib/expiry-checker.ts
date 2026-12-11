@@ -49,6 +49,7 @@ export async function runExpiryCheck(): Promise<ExpiryCheckSummary> {
       asset_tag: string;
       name: string;
       location: string;
+      category_type: string;
       expiry_date: string;
       days_left: 30 | 15 | 7;
       holder_email: string | null;
@@ -59,11 +60,13 @@ export async function runExpiryCheck(): Promise<ExpiryCheckSummary> {
         h.asset_tag,
         h.name,
         h.location,
+        c.type AS category_type,
         h.warranty_expiry_date::text AS expiry_date,
         (h.warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date)::int AS days_left,
         u.email AS holder_email,
         u.full_name AS holder_name
       FROM hardware_assets h
+      JOIN categories c ON c.id = h.category_id
       LEFT JOIN users u
         ON u.id = h.assigned_to_user_id AND u.is_active = TRUE
       WHERE h.is_deleted = FALSE
@@ -105,12 +108,14 @@ export async function runExpiryCheck(): Promise<ExpiryCheckSummary> {
 
   const candidates: CandidateRow[] = [
     ...hwRes.rows.map((h) => ({
-      target_type: "HARDWARE_WARRANTY" as const,
+      target_type: (h.category_type === "OFFICE_ASSET"
+        ? "OFFICE_ASSET_WARRANTY"
+        : "HARDWARE_WARRANTY") as AlertTargetType,
       target_id: h.id,
       target_name: `${h.asset_tag} - ${h.name}`,
       threshold_days: h.days_left,
       expiry_date: h.expiry_date,
-      details: `Location: ${h.location}${h.holder_name ? ` | ผู้ถือครอง: ${h.holder_name}` : ""}`,
+      details: `Location: ${h.location}${h.holder_name ? ` | Holder: ${h.holder_name}` : ""}`,
       app_path: `/hardware/${h.id}`,
       holder_emails: h.holder_email ? [h.holder_email] : [],
     })),
@@ -122,7 +127,7 @@ export async function runExpiryCheck(): Promise<ExpiryCheckSummary> {
       expiry_date: l.expiry_date,
       details: `Vendor: ${l.vendor} | Seats: ${l.assigned_seats}/${l.total_seats}${
         l.holder_names.length > 0
-          ? ` | ผู้ถือสิทธิ์: ${l.holder_names.join(", ")}`
+          ? ` | Assigned Users: ${l.holder_names.join(", ")}`
           : ""
       }`,
       app_path: `/licenses/${l.id}`,

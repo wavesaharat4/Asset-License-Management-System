@@ -65,14 +65,12 @@ export default function UsersDirectoryPage() {
   const usersPagination = usePagination(filtered, 10);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="page-shell">
+      <div className="page-header">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-            Users &amp; Holdings
-          </h1>
-          <p className="text-sm text-slate-600 mt-0.5">
-            Assigned hardware &amp; software per user (เบิก-คืนแบบกลุ่มได้)
+          <h1 className="page-title">Users &amp; Holdings</h1>
+          <p className="page-subtitle">
+            Assigned hardware &amp; software per user with batch check-out and check-in
           </p>
         </div>
         <Link href="/master-data" className="btn-secondary text-xs">

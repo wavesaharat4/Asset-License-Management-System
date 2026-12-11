@@ -20,7 +20,7 @@ const logActionSchema = z.object({
   holder_user_id: z.string().uuid().optional().nullable(),
   repair_vendor: z.string().trim().max(150).optional().nullable(),
   repair_cost: z.coerce.number().min(0).optional().nullable(),
-  notes: z.string().trim().min(1, "กรุณาระบุหมายเหตุการดำเนินการ").max(2000),
+  notes: z.string().trim().min(1, "Notes are required").max(2000),
 });
 
 export async function POST(
@@ -32,7 +32,7 @@ export async function POST(
 
   const { id } = await context.params;
   if (!isValidUuid(id)) {
-    return NextResponse.json({ error: "รหัสทรัพย์สินไม่ถูกต้อง" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid asset ID" }, { status: 400 });
   }
 
   try {
@@ -40,7 +40,7 @@ export async function POST(
     const parsed = logActionSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "ข้อมูลไม่ถูกต้อง" },
+        { error: parsed.error.issues[0]?.message ?? "Invalid request payload" },
         { status: 400 }
       );
     }
@@ -105,13 +105,13 @@ export async function POST(
     });
 
     if (!result) {
-      return NextResponse.json({ error: "ไม่พบข้อมูลฮาร์ดแวร์" }, { status: 404 });
+      return NextResponse.json({ error: "Hardware asset not found" }, { status: 404 });
     }
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
     console.error("Hardware log action error:", err);
     return NextResponse.json(
-      { error: "ไม่สามารถบันทึกประวัติฮาร์ดแวร์ได้" },
+      { error: "Failed to log hardware activity" },
       { status: 500 }
     );
   }

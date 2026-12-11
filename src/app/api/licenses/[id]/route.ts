@@ -80,7 +80,7 @@ export async function GET(
   );
 
   if (licRes.rows.length === 0) {
-    return NextResponse.json({ error: "ไม่พบข้อมูลไลเซนส์" }, { status: 404 });
+    return NextResponse.json({ error: "License not found" }, { status: 404 });
   }
 
   const assignRes = await query<LicenseAssignmentRecord>(
@@ -122,7 +122,7 @@ export async function PATCH(
     const parsed = updateLicenseSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "ข้อมูลไม่ถูกต้อง" },
+        { error: parsed.error.issues[0]?.message ?? "Invalid request payload" },
         { status: 400 }
       );
     }
@@ -135,7 +135,7 @@ export async function PATCH(
       id,
     ]);
     if (current.rows.length === 0) {
-      return NextResponse.json({ error: "ไม่พบข้อมูลไลเซนส์" }, { status: 404 });
+      return NextResponse.json({ error: "License not found" }, { status: 404 });
     }
 
     if (
@@ -144,7 +144,7 @@ export async function PATCH(
     ) {
       return NextResponse.json(
         {
-          error: `ไม่สามารถลดจำนวนสิทธิ์รวมให้ต่ำกว่าสิทธิ์ที่กำลังถูกเบิกใช้งานอยู่ (${current.rows[0].assigned_seats} seats) ได้`,
+          error: `Cannot reduce total seats below currently assigned seats (${current.rows[0].assigned_seats} seats)`,
         },
         { status: 400 }
       );
@@ -202,13 +202,13 @@ export async function PATCH(
     );
 
     if (res.rows.length === 0) {
-      return NextResponse.json({ error: "ไม่พบข้อมูลไลเซนส์" }, { status: 404 });
+      return NextResponse.json({ error: "License not found" }, { status: 404 });
     }
     return NextResponse.json({ license: enrichLicenseWithKeys(res.rows[0]) });
   } catch (err) {
     console.error("Update license error:", err);
     return NextResponse.json(
-      { error: "ไม่สามารถอัปเดตไลเซนส์ได้" },
+      { error: "Failed to update license" },
       { status: 500 }
     );
   }
@@ -231,7 +231,7 @@ export async function DELETE(
     [id]
   );
   if (res.rows.length === 0) {
-    return NextResponse.json({ error: "ไม่พบข้อมูลไลเซนส์" }, { status: 404 });
+    return NextResponse.json({ error: "License not found" }, { status: 404 });
   }
   return NextResponse.json({ license: res.rows[0] });
 }

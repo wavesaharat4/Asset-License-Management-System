@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
-import { Download, Lock, Printer, Unlock } from "lucide-react";
+import { Download, Printer } from "lucide-react";
 import type { HardwareAssetRecord } from "@/types/itam";
 import { Modal } from "@/components/ui/Modal";
 import { downloadQrStickerPng } from "@/lib/qr-export";
@@ -14,19 +14,24 @@ interface QrStickerModalProps {
   asset: HardwareAssetRecord | null;
 }
 
-const SIZE_PRESETS = [
-  { label: "S", size: 120 },
-  { label: "M", size: 180 },
-  { label: "L", size: 240 },
-  { label: "XL", size: 320 },
+const SIZE_PRESETS_CM = [
+  { label: "S", cm: 3 },
+  { label: "M", cm: 4.5 },
+  { label: "L", cm: 6 },
+  { label: "XL", cm: 8 },
 ];
 
-const MIN_QR_DIM = 80;
-const MAX_QR_DIM = 400;
+const MIN_QR_CM = 2;
+const MAX_QR_CM = 10;
 
-function clampDim(val: number): number {
-  if (Number.isNaN(val)) return MIN_QR_DIM;
-  return Math.max(MIN_QR_DIM, Math.min(MAX_QR_DIM, val));
+function clampCm(val: number): number {
+  if (Number.isNaN(val)) return MIN_QR_CM;
+  const rounded = Math.round(val * 10) / 10;
+  return Math.max(MIN_QR_CM, Math.min(MAX_QR_CM, rounded));
+}
+
+function cmToPx(cm: number): number {
+  return Math.round((cm / 2.54) * 96);
 }
 
 export function getHardwareQrUrl(id: string): string {
@@ -39,32 +44,14 @@ export function getHardwareQrUrl(id: string): string {
 }
 
 export function QrStickerModal({ open, onClose, asset }: QrStickerModalProps) {
-  const [qrWidth, setQrWidth] = useState(180);
-  const [qrHeight, setQrHeight] = useState(180);
-  const [lockAspect, setLockAspect] = useState(true);
+  const [sizeCm, setSizeCm] = useState(4.5);
   const [downloading, setDownloading] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
 
   if (!asset) return null;
   const currentAsset = asset;
   const qrUrl = getHardwareQrUrl(currentAsset.id);
-
-  function handleWidthChange(next: number) {
-    const clamped = clampDim(next);
-    setQrWidth(clamped);
-    if (lockAspect) setQrHeight(clamped);
-  }
-
-  function handleHeightChange(next: number) {
-    const clamped = clampDim(next);
-    setQrHeight(clamped);
-    if (lockAspect) setQrWidth(clamped);
-  }
-
-  function handlePreset(size: number) {
-    setQrWidth(size);
-    setQrHeight(size);
-  }
+  const sizePx = cmToPx(sizeCm);
 
   async function handleDownloadPng() {
     const svgEl = previewRef.current?.querySelector<SVGSVGElement>(
@@ -84,8 +71,8 @@ export function QrStickerModal({ open, onClose, asset }: QrStickerModalProps) {
               ? "BANGKOK MSP · OFFICE ASSET"
               : "BANGKOK MSP · IT ASSET",
         },
-        qrWidth,
-        qrHeight
+        sizePx,
+        sizePx
       );
     } finally {
       setDownloading(false);
@@ -94,8 +81,8 @@ export function QrStickerModal({ open, onClose, asset }: QrStickerModalProps) {
 
   const stickerCard = (
     <div
-      className="qr-sticker-card mx-auto w-full rounded-xl border-2 border-slate-300 bg-white p-4 text-center shadow-sm"
-      style={{ maxWidth: Math.max(qrWidth + 64, 280) }}
+      className="qr-sticker-card mx-auto w-full rounded-xl border border-slate-200 bg-white p-4 text-center shadow-sm"
+      style={{ maxWidth: `max(calc(${sizeCm}cm + 2.2cm), 260px)` }}
     >
       <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
         {currentAsset.category_type === "OFFICE_ASSET"
@@ -105,13 +92,12 @@ export function QrStickerModal({ open, onClose, asset }: QrStickerModalProps) {
       <div data-qr-container="true" className="my-3 flex justify-center">
         <QRCodeSVG
           value={qrUrl}
-          size={Math.max(qrWidth, qrHeight)}
+          size={sizePx}
           level="H"
           includeMargin={true}
-          preserveAspectRatio="none"
           style={{
-            width: `${qrWidth}px`,
-            height: `${qrHeight}px`,
+            width: `${sizeCm}cm`,
+            height: `${sizeCm}cm`,
             maxWidth: "100%",
           }}
         />
@@ -139,118 +125,69 @@ export function QrStickerModal({ open, onClose, asset }: QrStickerModalProps) {
         <div className="space-y-4">
           <div className="no-print surface-subtle p-3.5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-slate-700">
-                  QR Size
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = !lockAspect;
-                    setLockAspect(next);
-                    if (next) setQrHeight(qrWidth);
-                  }}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium border backdrop-blur-sm transition-colors ${
-                    lockAspect
-                      ? "border-sky-300/80 bg-sky-100/80 text-sky-800 shadow-sm"
-                      : "border-slate-300/90 bg-white/85 text-slate-700 hover:border-slate-400 hover:bg-white hover:text-slate-900"
-                  }`}
-                  title={lockAspect ? "1:1 Locked" : "Free Width × Height"}
-                >
-                  {lockAspect ? (
-                    <Lock className="h-3 w-3" />
-                  ) : (
-                    <Unlock className="h-3 w-3" />
-                  )}
-                  {lockAspect ? "1:1 Locked" : "Free W×H"}
-                </button>
-              </div>
+              <span className="text-xs font-medium text-slate-700">
+                QR Size (cm)
+              </span>
               <div className="flex flex-wrap items-center gap-1.5">
-                {SIZE_PRESETS.map((preset) => (
+                {SIZE_PRESETS_CM.map((preset) => (
                   <button
                     key={preset.label}
                     type="button"
-                    onClick={() => handlePreset(preset.size)}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-medium border backdrop-blur-sm transition-colors ${
-                      qrWidth === preset.size && qrHeight === preset.size
-                        ? "border-sky-300/90 bg-sky-100/85 text-sky-900 font-semibold shadow-sm"
-                        : "border-slate-300/90 bg-white/85 text-slate-700 hover:border-sky-400 hover:bg-sky-50 hover:text-sky-800"
+                    onClick={() => setSizeCm(preset.cm)}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-medium border transition-colors ${
+                      sizeCm === preset.cm
+                        ? "border-blue-300 bg-blue-50 text-blue-700 font-semibold"
+                        : "border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50/50 hover:text-blue-700"
                     }`}
                   >
-                    {preset.label} ({preset.size})
+                    {preset.label} ({preset.cm} cm)
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] text-slate-600">
-                  <span>กว้าง (Width)</span>
-                  <span className="font-mono text-sky-700 font-semibold tabular-nums">{qrWidth}px</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="range"
-                    min={MIN_QR_DIM}
-                    max={MAX_QR_DIM}
-                    step={10}
-                    value={qrWidth}
-                    onChange={(e) => handleWidthChange(Number(e.target.value))}
-                    aria-label="QR code width"
-                    className="w-full accent-sky-600 cursor-pointer"
-                  />
-                  <input
-                    type="number"
-                    min={MIN_QR_DIM}
-                    max={MAX_QR_DIM}
-                    step={10}
-                    value={qrWidth}
-                    onChange={(e) => handleWidthChange(Number(e.target.value))}
-                    aria-label="QR code width px"
-                    className="w-16 rounded-lg border border-slate-200/80 bg-white/80 backdrop-blur-sm px-2 py-1 text-xs font-mono text-slate-900 text-right tabular-nums focus:border-sky-500 focus:bg-white focus:outline-none"
-                  />
-                </div>
-              </label>
-
-              <label className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] text-slate-600">
-                  <span>สูง (Height)</span>
-                  <span className="font-mono text-sky-700 font-semibold tabular-nums">{qrHeight}px</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="range"
-                    min={MIN_QR_DIM}
-                    max={MAX_QR_DIM}
-                    step={10}
-                    value={qrHeight}
-                    onChange={(e) => handleHeightChange(Number(e.target.value))}
-                    aria-label="QR code height"
-                    className="w-full accent-sky-600 cursor-pointer"
-                  />
+            <label className="block space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] text-slate-500">
+                <span>Square Size ({sizeCm} × {sizeCm} cm)</span>
+                <span className="font-mono text-blue-600 font-semibold tabular-nums">
+                  {sizeCm} cm
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                <input
+                  type="range"
+                  min={MIN_QR_CM}
+                  max={MAX_QR_CM}
+                  step={0.5}
+                  value={sizeCm}
+                  onChange={(e) => setSizeCm(clampCm(Number(e.target.value)))}
+                  aria-label="QR code size in centimeters"
+                  className="w-full accent-blue-600 cursor-pointer"
+                />
+                <div className="flex items-center gap-1 shrink-0">
                   <input
                     type="number"
-                    min={MIN_QR_DIM}
-                    max={MAX_QR_DIM}
-                    step={10}
-                    value={qrHeight}
-                    onChange={(e) => handleHeightChange(Number(e.target.value))}
-                    aria-label="QR code height px"
-                    className="w-16 rounded-lg border border-slate-200/80 bg-white/80 backdrop-blur-sm px-2 py-1 text-xs font-mono text-slate-900 text-right tabular-nums focus:border-sky-500 focus:bg-white focus:outline-none"
+                    min={MIN_QR_CM}
+                    max={MAX_QR_CM}
+                    step={0.5}
+                    value={sizeCm}
+                    onChange={(e) => setSizeCm(clampCm(Number(e.target.value)))}
+                    aria-label="QR code size cm"
+                    className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-mono text-slate-900 text-right tabular-nums focus:border-blue-500 focus:outline-none"
                   />
+                  <span className="text-xs text-slate-500">cm</span>
                 </div>
-              </label>
-            </div>
+              </div>
+            </label>
           </div>
 
           <div ref={previewRef}>{stickerCard}</div>
 
-          <div className="no-print surface-subtle p-2.5 text-[11px] font-mono text-slate-600 break-all">
+          <div className="no-print surface-subtle p-2.5 text-[11px] font-mono text-slate-500 break-all">
             {qrUrl}
           </div>
 
-          <div className="no-print flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-200/60">
+          <div className="no-print flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100">
             <button type="button" onClick={onClose} className="btn-secondary">
               Close
             </button>
@@ -277,7 +214,9 @@ export function QrStickerModal({ open, onClose, asset }: QrStickerModalProps) {
       {open &&
         typeof document !== "undefined" &&
         createPortal(
-          <div className="qr-print-root">{stickerCard}</div>,
+          <div className="qr-print-root">
+            <div className="qr-print-page">{stickerCard}</div>
+          </div>,
           document.body
         )}
     </>

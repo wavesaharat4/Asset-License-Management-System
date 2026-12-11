@@ -19,31 +19,31 @@ const STATUS_META: Record<
   }
 > = {
   IN_USE: {
-    label: "In Use (กำลังใช้งาน)",
+    label: "In Use",
     shortLabel: "In Use",
     color: "#0ea5e9",
-    cardClass: "border-sky-200/80 bg-sky-50/70 backdrop-blur-sm",
+    cardClass: "border-sky-200/80 bg-sky-50/70",
     textClass: "text-sky-800",
   },
   IN_STOCK: {
-    label: "In Stock (พร้อมจ่าย)",
+    label: "In Stock",
     shortLabel: "In Stock",
     color: "#14b8a6",
-    cardClass: "border-teal-200/80 bg-teal-50/70 backdrop-blur-sm",
+    cardClass: "border-teal-200/80 bg-teal-50/70",
     textClass: "text-teal-800",
   },
   MAINTENANCE: {
-    label: "Maintenance (ส่งซ่อม)",
+    label: "Maintenance",
     shortLabel: "Maintenance",
     color: "#f59e0b",
-    cardClass: "border-amber-200/80 bg-amber-50/70 backdrop-blur-sm",
+    cardClass: "border-amber-200/80 bg-amber-50/70",
     textClass: "text-amber-800",
   },
   RETIRED: {
-    label: "Retired (ปลดระวาง)",
+    label: "Retired",
     shortLabel: "Retired",
     color: "#64748b",
-    cardClass: "border-white/85 bg-white/60 backdrop-blur-sm",
+    cardClass: "border-slate-200/80 bg-slate-50/70",
     textClass: "text-slate-700",
   },
 };
@@ -69,8 +69,8 @@ export function HardwareStatusChart({ data }: HardwareStatusChartProps) {
             <h3 className="text-sm font-semibold text-slate-900">
               Hardware Status Breakdown
             </h3>
-            <p className="text-xs text-slate-600">
-              สัดส่วนสถานะอุปกรณ์ฮาร์ดแวร์ทั้งหมด
+            <p className="text-xs text-slate-500">
+              Distribution of all hardware assets by lifecycle status
             </p>
           </div>
         </div>

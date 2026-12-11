@@ -32,7 +32,7 @@ export async function requireAuth(): Promise<
     return {
       user: null,
       error: NextResponse.json(
-        { error: "Unauthorized: กรุณาเข้าสู่ระบบก่อนดำเนินการ" },
+        { error: "Unauthorized: Please sign in before continuing" },
         { status: 401 }
       ),
     };
@@ -51,7 +51,7 @@ export async function requireAdmin(): Promise<
     return {
       user: null,
       error: NextResponse.json(
-        { error: "Forbidden: เฉพาะผู้ดูแลระบบ IT (ADMIN) เท่านั้นที่ดำเนินการได้" },
+        { error: "Forbidden: IT Admin role is required for this action" },
         { status: 403 }
       ),
     };

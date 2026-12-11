@@ -64,16 +64,16 @@ export default async function MyAssetsPage() {
   }));
 
   return (
-    <div className="space-y-6">
+    <div className="page-shell">
       <div className="surface-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">My Assets</h1>
-          <p className="text-sm text-slate-600 mt-0.5">
+          <h1 className="page-title">My Assets</h1>
+          <p className="page-subtitle">
             {session.full_name} · {session.employee_code} ·{" "}
             {session.department}
           </p>
         </div>
-        <Badge variant="emerald">Read-Only (อ่านอย่างเดียว)</Badge>
+        <Badge variant="emerald">Read-Only</Badge>
       </div>
 
       {/* Hardware */}

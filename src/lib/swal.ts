@@ -42,8 +42,8 @@ const BASE_SWAL_OPTIONS = {
 export async function confirmAction({
   title,
   text,
-  confirmText = "ยืนยัน",
-  cancelText = "ยกเลิก",
+  confirmText = "Confirm",
+  cancelText = "Cancel",
   variant = "primary",
 }: ConfirmActionOptions): Promise<boolean> {
   const iconMap: Record<ConfirmVariant, "question" | "warning"> = {
@@ -52,7 +52,7 @@ export async function confirmAction({
     danger: "warning",
   };
   const colorMap: Record<ConfirmVariant, string> = {
-    primary: "#0f172a",
+    primary: "#2563eb",
     warning: "#d97706",
     danger: "#e11d48",
   };
@@ -86,8 +86,8 @@ export async function showSuccess(
     icon: "success",
     title,
     text,
-    confirmButtonColor: "#0f172a",
-    confirmButtonText: "ตกลง",
+    confirmButtonColor: "#2563eb",
+    confirmButtonText: "OK",
     timer: 2200,
     timerProgressBar: true,
   });
@@ -102,6 +102,6 @@ export async function showError(title: string, text?: string): Promise<void> {
     title,
     text,
     confirmButtonColor: "#e11d48",
-    confirmButtonText: "ตกลง",
+    confirmButtonText: "OK",
   });
 }

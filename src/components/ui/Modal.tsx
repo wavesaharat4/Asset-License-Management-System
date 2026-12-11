@@ -50,17 +50,8 @@ export function Modal({
     ) {
       return false;
     }
-    // Native <dialog> backdrop clicks always have e.target === dialog
-    if (e.target !== dialog) {
-      return false;
-    }
-    const rect = dialog.getBoundingClientRect();
-    return (
-      e.clientX < rect.left ||
-      e.clientX > rect.right ||
-      e.clientY < rect.top ||
-      e.clientY > rect.bottom
-    );
+    // Native <dialog> fills the viewport as the flex centering wrapper, so clicking outside the inner card hits dialog directly
+    return e.target === dialog;
   }
 
   return (
@@ -81,22 +72,23 @@ export function Modal({
         }
         pointerDownOutsideRef.current = false;
       }}
-      className={`w-full ${maxWidthClass}`}
     >
-      <div className="w-full rounded-2xl bg-white/85 backdrop-blur-2xl text-slate-800 shadow-[0_24px_60px_rgba(15,23,42,0.14)] border border-white/90 overflow-hidden max-h-[90vh] flex flex-col">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200/70 px-6 py-4 bg-white/50">
+      <div
+        className={`w-full ${maxWidthClass} rounded-2xl bg-white text-slate-800 shadow-[0_24px_60px_rgba(15,23,42,0.16)] border border-slate-200/90 overflow-hidden max-h-[90dvh] flex flex-col`}
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4 bg-white">
           <div>
             <h2 id={titleId} className="text-base font-semibold text-slate-900">
               {title}
             </h2>
             {subtitle && (
-              <p className="text-xs text-slate-600 mt-0.5">{subtitle}</p>
+              <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-300/90 bg-white/85 text-slate-700 hover:border-slate-400 hover:bg-white hover:text-slate-900 shadow-sm transition-colors shrink-0"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 transition-colors shrink-0"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />

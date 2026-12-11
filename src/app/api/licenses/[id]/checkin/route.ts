@@ -6,7 +6,7 @@ import { isValidUuid } from "@/lib/utils";
 import type { LicenseAssignmentRecord, SoftwareLicenseRecord } from "@/types/itam";
 
 const checkinSchema = z.object({
-  assignment_id: z.string().uuid("รหัส Assignment ไม่ถูกต้อง"),
+  assignment_id: z.string().uuid("Invalid assignment ID"),
   notes: z.string().trim().max(1000).optional().nullable(),
 });
 
@@ -33,7 +33,7 @@ export async function POST(
     const parsed = checkinSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "ข้อมูลการคืนสิทธิ์ไม่ถูกต้อง" },
+        { error: parsed.error.issues[0]?.message ?? "Invalid check-in data" },
         { status: 400 }
       );
     }
@@ -46,13 +46,13 @@ export async function POST(
         [id]
       );
       if (licRes.rows.length === 0) {
-        throw new CheckinRuleError("ไม่พบข้อมูลซอฟต์แวร์ไลเซนส์", 404);
+        throw new CheckinRuleError("Software license not found", 404);
       }
       const license = licRes.rows[0];
 
       if (license.license_type === "OEM") {
         throw new CheckinRuleError(
-          "ไลเซนส์ประเภท OEM ผูกติดกับฮาร์ดแวร์ถาวร ไม่สามารถดึงสิทธิ์ไปหมุนเวียนเครื่องอื่นได้",
+          "OEM licenses are permanently bound to hardware and cannot be checked in or reassigned",
           400
         );
       }
@@ -63,7 +63,7 @@ export async function POST(
              returned_at = NOW(),
              notes = CASE
                WHEN $3::text IS NOT NULL AND $3::text <> ''
-               THEN COALESCE(notes || ' | คืนสิทธิ์: ', 'คืนสิทธิ์: ') || $3::text
+               THEN COALESCE(notes || ' | Checked in: ', 'Checked in: ') || $3::text
                ELSE notes
              END
          WHERE id = $1 AND license_id = $2 AND is_active = TRUE
@@ -73,7 +73,7 @@ export async function POST(
 
       if (updAssign.rows.length === 0) {
         throw new CheckinRuleError(
-          "ไม่พบรายการเบิกสิทธิ์ที่กำลังใช้งานอยู่ (อาจถูกคืนสิทธิ์ไปแล้ว)",
+          "Active license assignment not found (may have already been checked in)",
           404
         );
       }
@@ -100,7 +100,7 @@ export async function POST(
     }
     console.error("License checkin error:", err);
     return NextResponse.json(
-      { error: "ไม่สามารถคืนสิทธิ์ซอฟต์แวร์ได้" },
+      { error: "Failed to check in software license" },
       { status: 500 }
     );
   }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
+import { calculateDepreciation } from "@/lib/depreciation";
 import type {
   CategoryType,
   DashboardSummary,
@@ -23,11 +24,23 @@ export async function GET() {
     hwByDeptRes,
     licByDeptRes,
     assetsByCatRes,
+    depAssetsRes,
+    officeStatsRes,
   ] = await Promise.all([
-    query<{ total_active: number; in_maintain: number; expiring_hw: number }>(`
+    query<{
+      total_active: number;
+      in_use: number;
+      in_stock: number;
+      in_maintain: number;
+      in_retired: number;
+      expiring_hw: number;
+    }>(`
       SELECT
         COUNT(*) FILTER (WHERE h.is_deleted = FALSE)::int AS total_active,
+        COUNT(*) FILTER (WHERE h.is_deleted = FALSE AND h.lifecycle_status = 'IN_USE')::int AS in_use,
+        COUNT(*) FILTER (WHERE h.is_deleted = FALSE AND h.lifecycle_status = 'IN_STOCK')::int AS in_stock,
         COUNT(*) FILTER (WHERE h.is_deleted = FALSE AND h.lifecycle_status = 'MAINTENANCE')::int AS in_maintain,
+        COUNT(*) FILTER (WHERE h.is_deleted = FALSE AND h.lifecycle_status = 'RETIRED')::int AS in_retired,
         COUNT(*) FILTER (
           WHERE h.is_deleted = FALSE
             AND h.warranty_expiry_date IS NOT NULL
@@ -41,6 +54,8 @@ export async function GET() {
       total_seats: number;
       assigned_seats: number;
       expiring_lic: number;
+      active_contracts: number;
+      total_license_cost: string;
     }>(`
       SELECT
         COALESCE(SUM(total_seats), 0)::int AS total_seats,
@@ -49,7 +64,9 @@ export async function GET() {
           WHERE status = 'ACTIVE'
             AND expiry_date IS NOT NULL
             AND (expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) BETWEEN 0 AND 30
-        )::int AS expiring_lic
+        )::int AS expiring_lic,
+        COUNT(*)::int AS active_contracts,
+        COALESCE(SUM(purchase_cost), 0)::text AS total_license_cost
       FROM software_licenses
       WHERE status = 'ACTIVE'
     `),
@@ -100,6 +117,7 @@ export async function GET() {
       asset_tag: string;
       name: string;
       category_name: string;
+      category_type: CategoryType;
       warranty_expiry_date: string;
       days_remaining: number;
     }>(`
@@ -108,6 +126,7 @@ export async function GET() {
         h.asset_tag,
         h.name,
         c.name AS category_name,
+        c.type AS category_type,
         h.warranty_expiry_date::text,
         (h.warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date)::int AS days_remaining
       FROM hardware_assets h
@@ -140,7 +159,7 @@ export async function GET() {
       SELECT h.lifecycle_status AS status, COUNT(*)::int AS count
       FROM hardware_assets h
       JOIN categories c ON c.id = h.category_id
-      WHERE c.type = 'HARDWARE'
+      WHERE c.type = 'HARDWARE' AND h.is_deleted = FALSE
       GROUP BY h.lifecycle_status
     `),
     query<{ department: string; count: number }>(`
@@ -183,17 +202,76 @@ export async function GET() {
       FROM categories c
       ORDER BY count DESC, c.name ASC
     `),
+    query<{
+      category_type: CategoryType;
+      purchase_cost: string;
+      purchase_date: string;
+      useful_life_years: number | null;
+      salvage_value: string | null;
+    }>(`
+      SELECT c.type AS category_type, h.purchase_cost, h.purchase_date::text, h.useful_life_years, h.salvage_value
+      FROM hardware_assets h
+      JOIN categories c ON c.id = h.category_id
+      WHERE h.is_deleted = FALSE
+    `),
+    query<{
+      total_office: number;
+      office_in_use: number;
+      office_in_stock: number;
+      office_maintain: number;
+    }>(`
+      SELECT
+        COUNT(*) FILTER (WHERE h.is_deleted = FALSE)::int AS total_office,
+        COUNT(*) FILTER (WHERE h.is_deleted = FALSE AND h.lifecycle_status = 'IN_USE')::int AS office_in_use,
+        COUNT(*) FILTER (WHERE h.is_deleted = FALSE AND h.lifecycle_status = 'IN_STOCK')::int AS office_in_stock,
+        COUNT(*) FILTER (WHERE h.is_deleted = FALSE AND h.lifecycle_status = 'MAINTENANCE')::int AS office_maintain
+      FROM hardware_assets h
+      JOIN categories c ON c.id = h.category_id
+      WHERE c.type = 'OFFICE_ASSET'
+    `),
   ]);
+
+  let totalPurchaseCost = 0;
+  let totalNetBookValue = 0;
+  let totalAccumulatedDepreciation = 0;
+  let hardwareNetBookValue = 0;
+  let officeNetBookValue = 0;
+  for (const row of depAssetsRes.rows) {
+    const dep = calculateDepreciation({
+      purchaseCost: row.purchase_cost,
+      purchaseDate: row.purchase_date,
+      usefulLifeYears: row.useful_life_years ?? (row.category_type === "OFFICE_ASSET" ? 5 : 3),
+      salvageValue: row.salvage_value ?? 1,
+    });
+    totalPurchaseCost += dep.purchaseCost;
+    totalNetBookValue += dep.netBookValue;
+    totalAccumulatedDepreciation += dep.accumulatedDepreciation;
+    if (row.category_type === "OFFICE_ASSET") {
+      officeNetBookValue += dep.netBookValue;
+    } else {
+      hardwareNetBookValue += dep.netBookValue;
+    }
+  }
+  totalPurchaseCost = Math.round(totalPurchaseCost);
+  totalNetBookValue = Math.round(totalNetBookValue);
+  totalAccumulatedDepreciation = Math.round(totalAccumulatedDepreciation);
+  hardwareNetBookValue = Math.round(hardwareNetBookValue);
+  officeNetBookValue = Math.round(officeNetBookValue);
 
   const hwStats = hwStatsRes.rows[0] ?? {
     total_active: 0,
+    in_use: 0,
+    in_stock: 0,
     in_maintain: 0,
+    in_retired: 0,
     expiring_hw: 0,
   };
   const licSum = licSummaryRes.rows[0] ?? {
     total_seats: 0,
     assigned_seats: 0,
     expiring_lic: 0,
+    active_contracts: 0,
+    total_license_cost: "0",
   };
 
   const utilizationPct =
@@ -243,19 +321,26 @@ export async function GET() {
   );
 
   const upcomingExpirations = [
-    ...expiringHwRes.rows.map((h) => ({
-      id: h.id,
-      target_type: "HARDWARE_WARRANTY" as const,
-      name: `${h.asset_tag} - ${h.name}`,
-      subtitle: `Hardware Warranty · ${h.category_name}`,
-      expiry_date: h.warranty_expiry_date,
-      days_remaining: h.days_remaining,
-      threshold_bucket: (h.days_remaining <= 7
-        ? "7d"
-        : h.days_remaining <= 15
-          ? "15d"
-          : "30d") as "7d" | "15d" | "30d",
-    })),
+    ...expiringHwRes.rows.map((h) => {
+      const isOffice = h.category_type === "OFFICE_ASSET";
+      return {
+        id: h.id,
+        target_type: (isOffice
+          ? "OFFICE_ASSET_WARRANTY"
+          : "HARDWARE_WARRANTY") as
+          | "HARDWARE_WARRANTY"
+          | "OFFICE_ASSET_WARRANTY",
+        name: `${h.asset_tag} - ${h.name}`,
+        subtitle: `${isOffice ? "Office Asset Warranty" : "Hardware Warranty"} · ${h.category_name}`,
+        expiry_date: h.warranty_expiry_date,
+        days_remaining: h.days_remaining,
+        threshold_bucket: (h.days_remaining <= 7
+          ? "7d"
+          : h.days_remaining <= 15
+            ? "15d"
+            : "30d") as "7d" | "15d" | "30d",
+      };
+    }),
     ...expiringLicRes.rows.map((l) => ({
       id: l.id,
       target_type: "SOFTWARE_LICENSE" as const,
@@ -318,17 +403,51 @@ export async function GET() {
         (a.hardware_count + a.license_count)
     );
 
+  const officeStats = officeStatsRes.rows[0] ?? {
+    total_office: 0,
+    office_in_use: 0,
+    office_in_stock: 0,
+    office_maintain: 0,
+  };
+
+  const criticalExpiringCount = upcomingExpirations.filter(
+    (item) => item.days_remaining <= 7
+  ).length;
+  const nearestExpiryDays =
+    upcomingExpirations.length > 0
+      ? upcomingExpirations[0].days_remaining
+      : null;
+
   const summary: DashboardSummary = {
     kpis: {
       totalActiveHardware: hwStats.total_active,
+      hardwareInUse: hwStats.in_use,
+      hardwareInStock: hwStats.in_stock,
       hardwareInMaintain: hwStats.in_maintain,
+      hardwareRetired: hwStats.in_retired,
       totalLicenseSeats: licSum.total_seats,
       assignedLicenseSeats: licSum.assigned_seats,
+      availableLicenseSeats: Math.max(licSum.total_seats - licSum.assigned_seats, 0),
       licenseUtilizationPct: utilizationPct,
-      expiringWithin30Days: hwStats.expiring_hw + licSum.expiring_lic,
+      expiringWithin30Days: upcomingExpirations.length,
+      expiringHardwareCount: hwStats.expiring_hw,
+      expiringLicenseCount: licSum.expiring_lic,
+      criticalExpiringCount,
+      nearestExpiryDays,
       unusedSeatsExpiringSoon,
       sunkCostLicenseCount: sunkCostAlerts.length,
       estimatedUnusedValue,
+      totalPurchaseCost,
+      totalNetBookValue,
+      totalAccumulatedDepreciation,
+      hardwareNetBookValue,
+      officeNetBookValue,
+      activeLicenseContracts: licSum.active_contracts,
+      totalLicenseCost: Math.round(Number(licSum.total_license_cost) || 0),
+      totalOfficeAssets: officeStats.total_office,
+      officeAssetsInUse: officeStats.office_in_use,
+      officeAssetsInStock: officeStats.office_in_stock,
+      officeAssetsMaintenance: officeStats.office_maintain,
     },
     licenseQuotaBreakdown,
     sunkCostAlerts,

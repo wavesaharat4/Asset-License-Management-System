@@ -112,34 +112,32 @@ export default function LicensesPage() {
 
   async function handleRevoke(lic: SoftwareLicenseRecord) {
     const confirmed = await confirmAction({
-      title: "ยืนยันการเพิกถอนไลเซนส์?",
-      text: `ต้องการเพิกถอน "${lic.license_name}" ใช่หรือไม่`,
-      confirmText: "เพิกถอนสิทธิ์",
+      title: "Revoke this license?",
+      text: `Are you sure you want to revoke "${lic.license_name}"?`,
+      confirmText: "Revoke License",
       variant: "danger",
     });
     if (!confirmed) return;
     try {
       const res = await fetch(`/api/licenses/${lic.id}`, { method: "DELETE" });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "ไม่สามารถเพิกถอนไลเซนส์ได้");
+      if (!res.ok) throw new Error(data.error || "Failed to revoke license");
       await loadLicenses();
-      await showSuccess("เพิกถอนไลเซนส์สำเร็จ");
+      await showSuccess("License revoked successfully");
     } catch (err) {
       await showError(
-        "เพิกถอนไลเซนส์ไม่สำเร็จ",
-        err instanceof Error ? err.message : "เกิดข้อผิดพลาด"
+        "Failed to revoke license",
+        err instanceof Error ? err.message : "Something went wrong"
       );
     }
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="page-shell">
+      <div className="page-header">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-            Software Licenses
-          </h1>
-          <p className="text-sm text-slate-600 mt-0.5">
+          <h1 className="page-title">Software Licenses</h1>
+          <p className="page-subtitle">
             Seat quotas, check-out / check-in, and renewals
           </p>
         </div>

@@ -36,7 +36,7 @@ export async function POST(
     const parsed = checkoutSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "ข้อมูลการเบิกสิทธิ์ไม่ถูกต้อง" },
+        { error: parsed.error.issues[0]?.message ?? "Invalid check-out data" },
         { status: 400 }
       );
     }
@@ -44,7 +44,7 @@ export async function POST(
     const d = parsed.data;
     if (!d.user_id && !d.hardware_id) {
       return NextResponse.json(
-        { error: "กรุณาระบุผู้ใช้งานหรืออุปกรณ์ฮาร์ดแวร์อย่างน้อย 1 รายการ" },
+        { error: "Please specify at least one user or hardware asset" },
         { status: 400 }
       );
     }
@@ -55,27 +55,27 @@ export async function POST(
         [id]
       );
       if (licRes.rows.length === 0) {
-        throw new CheckoutRuleError("ไม่พบข้อมูลซอฟต์แวร์ไลเซนส์", 404);
+        throw new CheckoutRuleError("Software license not found", 404);
       }
       const license = licRes.rows[0];
 
       if (license.status !== "ACTIVE") {
         throw new CheckoutRuleError(
-          `ไม่สามารถเบิกสิทธิ์ได้ เนื่องจากสถานะไลเซนส์คือ ${license.status}`,
+          `Cannot check out license because its status is ${license.status}`,
           400
         );
       }
 
       if (license.assigned_seats >= license.total_seats) {
         throw new CheckoutRuleError(
-          "โควตาสิทธิ์เต็มแล้ว ไม่สามารถเบิกเกินสิทธิ์ได้ (Under-licensing Prevention)",
+          "Seat quota is full — cannot exceed available seats (Under-licensing Prevention)",
           400
         );
       }
 
       if (license.license_type === "OEM" && !d.hardware_id) {
         throw new CheckoutRuleError(
-          "ไลเซนส์ประเภท OEM จำเป็นต้องระบุอุปกรณ์ฮาร์ดแวร์ (hardware_id) เพื่อผูกติดเครื่อง",
+          "OEM licenses require a hardware asset (hardware_id) for permanent binding",
           400
         );
       }
@@ -93,7 +93,7 @@ export async function POST(
         );
         if (dupHw.rows.length > 0) {
           throw new CheckoutRuleError(
-            `อุปกรณ์นี้ผูกกับไลเซนส์ "${license.license_name}" อยู่แล้ว ไม่สามารถผูกซ้ำได้`,
+            `This hardware asset is already bound to "${license.license_name}"`,
             400
           );
         }
@@ -108,7 +108,7 @@ export async function POST(
         );
         if (dupUser.rows.length > 0) {
           throw new CheckoutRuleError(
-            `ผู้ใช้งานนี้ถือครองไลเซนส์ "${license.license_name}" อยู่แล้ว ไม่สามารถเบิกซ้ำได้`,
+            `This user already holds "${license.license_name}"`,
             400
           );
         }
@@ -117,14 +117,14 @@ export async function POST(
       if (license.key_mode === "INDIVIDUAL_KEYS") {
         if (!seatKey) {
           throw new CheckoutRuleError(
-            `กรุณาเลือกหรือระบุ License Key สำหรับ "${license.license_name}"`,
+            `Please select or enter a License Key for "${license.license_name}"`,
             400
           );
         }
         const pool = parseLicenseKeys(license.license_key);
         if (pool.length > 0 && !pool.includes(seatKey)) {
           throw new CheckoutRuleError(
-            `คีย์ที่เลือกไม่อยู่ในรายการคีย์ของ "${license.license_name}"`,
+            `Selected key is not in the key pool for "${license.license_name}"`,
             400
           );
         }
@@ -136,7 +136,7 @@ export async function POST(
         );
         if (dupKey.rows.length > 0) {
           throw new CheckoutRuleError(
-            `คีย์ "${seatKey}" ถูกใช้งานอยู่แล้ว กรุณาเลือกคีย์อื่น`,
+            `Key "${seatKey}" is already in use. Please choose another key.`,
             400
           );
         }
@@ -191,7 +191,7 @@ export async function POST(
     }
     console.error("License checkout error:", err);
     return NextResponse.json(
-      { error: "ไม่สามารถเบิกสิทธิ์ซอฟต์แวร์ได้" },
+      { error: "Failed to check out software license" },
       { status: 500 }
     );
   }

@@ -77,30 +77,30 @@ export const HARDWARE_STATUS_LABELS: Record<
   { th: string; en: string; color: string }
 > = {
   IN_STOCK: {
-    th: "พร้อมใช้",
+    th: "In Stock",
     en: "In Stock",
-    color: "bg-emerald-100/80 text-emerald-800 border-emerald-200/80",
+    color: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
   },
   IN_USE: {
-    th: "ใช้งานอยู่",
+    th: "In Use",
     en: "In Use",
-    color: "bg-sky-100/80 text-sky-800 border-sky-200/80",
+    color: "bg-sky-50 text-sky-700 border-sky-200/80",
   },
   MAINTENANCE: {
-    th: "ส่งซ่อม",
+    th: "Maintenance",
     en: "Maintenance",
-    color: "bg-amber-100/80 text-amber-800 border-amber-200/80",
+    color: "bg-amber-50 text-amber-700 border-amber-200/80",
   },
   RETIRED: {
-    th: "ปลดระวาง",
+    th: "Retired",
     en: "Retired",
-    color: "bg-slate-100/80 text-slate-700 border-slate-200/80",
+    color: "bg-slate-100 text-slate-700 border-slate-200/80",
   },
 };
 
 export const LICENSE_TYPE_LABELS: Record<string, string> = {
   SUBSCRIPTION: "Subscription",
   PERPETUAL: "Perpetual",
-  OEM: "OEM (ผูกติดเครื่อง)",
+  OEM: "OEM (Hardware-Bound)",
   OPEN_SOURCE: "Open Source",
 };

@@ -22,13 +22,13 @@ export async function GET(
     [docId]
   );
   if (res.rows.length === 0) {
-    return NextResponse.json({ error: "ไม่พบเอกสาร" }, { status: 404 });
+    return NextResponse.json({ error: "Document not found" }, { status: 404 });
   }
 
   const doc = res.rows[0];
   if (auth.user.role !== "ADMIN" && auth.user.id !== doc.user_id) {
     return NextResponse.json(
-      { error: "Forbidden: คุณไม่มีสิทธิ์เปิดดูเอกสารนี้" },
+      { error: "Forbidden: You do not have permission to view this document" },
       { status: 403 }
     );
   }
@@ -38,7 +38,7 @@ export async function GET(
     buffer = await readStoredDocument(doc.storage_key);
   } catch {
     return NextResponse.json(
-      { error: "ไม่พบไฟล์เอกสารบนเซิร์ฟเวอร์" },
+      { error: "Document file not found on server" },
       { status: 404 }
     );
   }
@@ -77,7 +77,7 @@ export async function DELETE(
   );
 
   if (deleted.rows.length === 0) {
-    return NextResponse.json({ error: "ไม่พบเอกสาร" }, { status: 404 });
+    return NextResponse.json({ error: "Document not found" }, { status: 404 });
   }
 
   await deleteStoredDocument(deleted.rows[0].storage_key);

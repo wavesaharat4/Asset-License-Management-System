@@ -156,6 +156,24 @@ async function seed() {
         description: "Desktop & Server OS Licenses (OEM / Volume / Hypervisor)",
         spec_template: [],
       },
+      {
+        name: "Office Desk",
+        type: "OFFICE_ASSET",
+        description: "โต๊ะทำงานและโต๊ะประชุม",
+        spec_template: ["Dimensions", "Material", "Color", "Brand"],
+      },
+      {
+        name: "Storage Cabinet",
+        type: "OFFICE_ASSET",
+        description: "ตู้เก็บเอกสาร ตู้เหล็ก และล็อกเกอร์",
+        spec_template: ["Dimensions", "Compartments", "Material", "Color"],
+      },
+      {
+        name: "Office Chair",
+        type: "OFFICE_ASSET",
+        description: "เก้าอี้สำนักงานและเก้าอี้ประชุม",
+        spec_template: ["Material", "Color", "Brand", "Ergonomic"],
+      },
     ];
 
     const categoryMap = new Map<string, string>();
@@ -187,6 +205,7 @@ async function seed() {
         purchase_date: bangkokDateOffset(-358),
         purchase_cost: 52900,
         warranty_expiry_date: bangkokDateOffset(7),
+        image_url: "/images/assets/laptop-thinkpad.jpg",
         notes: "เครื่องหลักสำหรับทีม SOC Monitoring — ประกันใกล้หมดใน 7 วัน",
         is_deleted: false,
       },
@@ -202,6 +221,7 @@ async function seed() {
         purchase_date: bangkokDateOffset(-350),
         purchase_cost: 48500,
         warranty_expiry_date: bangkokDateOffset(15),
+        image_url: "/images/assets/laptop-thinkpad.jpg",
         notes: "ใช้ปฏิบัติงานวิศวกรเครือข่าย — ประกันเหลือ 15 วัน",
         is_deleted: false,
       },
@@ -217,6 +237,7 @@ async function seed() {
         purchase_date: bangkokDateOffset(-700),
         purchase_cost: 420000,
         warranty_expiry_date: bangkokDateOffset(30),
+        image_url: "/images/assets/server-rack.jpg",
         notes: "Production VMware ESXi Host — ประกัน ProSupport Plus ครบกำหนดใน 30 วัน",
         is_deleted: false,
       },
@@ -232,6 +253,7 @@ async function seed() {
         purchase_date: bangkokDateOffset(-340),
         purchase_cost: 165000,
         warranty_expiry_date: bangkokDateOffset(180),
+        image_url: "/images/assets/firewall-appliance.jpg",
         notes: "Gateway Firewall หลักของบริษัท",
         is_deleted: false,
       },
@@ -247,6 +269,7 @@ async function seed() {
         purchase_date: bangkokDateOffset(-200),
         purchase_cost: 79900,
         warranty_expiry_date: bangkokDateOffset(165),
+        image_url: "/images/assets/laptop-macbook.jpg",
         notes: "เครื่องผู้บริหารฝ่ายปฏิบัติการ",
         is_deleted: false,
       },
@@ -262,6 +285,7 @@ async function seed() {
         purchase_date: bangkokDateOffset(-14),
         purchase_cost: 64500,
         warranty_expiry_date: bangkokDateOffset(1080),
+        image_url: "/images/assets/laptop-thinkpad.jpg",
         notes: "รับเข้าคลังพร้อมเบิกจ่ายให้พนักงานใหม่",
         is_deleted: false,
       },
@@ -277,6 +301,7 @@ async function seed() {
         purchase_date: bangkokDateOffset(-600),
         purchase_cost: 198000,
         warranty_expiry_date: bangkokDateOffset(495),
+        image_url: "/images/assets/network-switch.jpg",
         notes: "ส่งซ่อมโมดูล Power Supply PoE กับศูนย์บริการ",
         is_deleted: false,
       },
@@ -292,6 +317,7 @@ async function seed() {
         purchase_date: bangkokDateOffset(0),
         purchase_cost: 510000,
         warranty_expiry_date: bangkokDateOffset(1095),
+        image_url: "/images/assets/server-rack.jpg",
         notes: "เตรียมติดตั้งขยายคลัสเตอร์ SIEM",
         is_deleted: false,
       },
@@ -307,6 +333,7 @@ async function seed() {
         purchase_date: bangkokDateOffset(-1825),
         purchase_cost: 36000,
         warranty_expiry_date: bangkokDateOffset(-730),
+        image_url: "/images/assets/laptop-thinkpad.jpg",
         notes: "ปลดระวางตามรอบอายุการใช้งาน 5 ปี",
         is_deleted: false,
       },
@@ -322,8 +349,106 @@ async function seed() {
         purchase_date: bangkokDateOffset(-2100),
         purchase_cost: 29000,
         warranty_expiry_date: bangkokDateOffset(-1000),
+        image_url: "/images/assets/firewall-appliance.jpg",
         notes: "จำหน่ายซากแล้ว (Soft Deleted record)",
         is_deleted: true,
+      },
+      // Office Assets & Furniture
+      {
+        asset_tag: "BMSP-DSK-001",
+        name: "Nordic Oak Work Desk 140cm",
+        category: "Office Desk",
+        serial_number: null as string | null,
+        specifications: { Dimensions: "140 × 70 × 75 cm", Material: "Oak Veneer / Steel", Color: "Natural Oak / White", Brand: "Modernform" },
+        lifecycle_status: "IN_USE",
+        location: "Bangkok HQ - Floor 12 (SOC Room)",
+        assigned_to_user_id: somchaiId,
+        purchase_date: bangkokDateOffset(-240),
+        purchase_cost: 12900,
+        warranty_expiry_date: bangkokDateOffset(490),
+        image_url: "/images/assets/office-desk.jpg",
+        notes: "โต๊ะทำงานประจำตำแหน่ง SOC",
+        is_deleted: false,
+      },
+      {
+        asset_tag: "BMSP-DSK-002",
+        name: "Electric Standing Desk 160cm",
+        category: "Office Desk",
+        serial_number: "SN-DSK-ELC-2025-02",
+        specifications: { Dimensions: "160 × 80 × 72-120 cm", Material: "Oak / Powder-Coated Steel", Color: "Light Oak / White", Brand: "ErgoTrend" },
+        lifecycle_status: "IN_USE",
+        location: "Bangkok HQ - Floor 14 (Executive)",
+        assigned_to_user_id: aruneeId,
+        purchase_date: bangkokDateOffset(-120),
+        purchase_cost: 21500,
+        warranty_expiry_date: bangkokDateOffset(610),
+        image_url: "/images/assets/office-desk.jpg",
+        notes: "โต๊ะปรับระดับไฟฟ้าพร้อมรางเก็บสาย",
+        is_deleted: false,
+      },
+      {
+        asset_tag: "BMSP-CHR-001",
+        name: "Ergonomic Mesh Office Chair Pro",
+        category: "Office Chair",
+        serial_number: null as string | null,
+        specifications: { Material: "Breathable Mesh / Aluminum", Color: "Light Gray / Charcoal", Brand: "Steelcase", Ergonomic: "Lumbar + 4D Armrest" },
+        lifecycle_status: "IN_USE",
+        location: "Bangkok HQ - Floor 10 (Network Zone)",
+        assigned_to_user_id: wipadaId,
+        purchase_date: bangkokDateOffset(-180),
+        purchase_cost: 18500,
+        warranty_expiry_date: bangkokDateOffset(915),
+        image_url: "/images/assets/office-chair.jpg",
+        notes: "เก้าอี้เพื่อสุขภาพสำหรับวิศวกรเครือข่าย",
+        is_deleted: false,
+      },
+      {
+        asset_tag: "BMSP-CHR-002",
+        name: "Ergonomic Mesh Office Chair (Spare)",
+        category: "Office Chair",
+        serial_number: null as string | null,
+        specifications: { Material: "Breathable Mesh / Aluminum", Color: "Light Gray / Charcoal", Brand: "Steelcase", Ergonomic: "Lumbar Support" },
+        lifecycle_status: "IN_STOCK",
+        location: "Bangkok HQ - Floor 10 Storage",
+        assigned_to_user_id: null,
+        purchase_date: bangkokDateOffset(-30),
+        purchase_cost: 16900,
+        warranty_expiry_date: bangkokDateOffset(1065),
+        image_url: "/images/assets/office-chair.jpg",
+        notes: "เก้าอี้สำรองพร้อมจัดสรรให้พนักงานใหม่",
+        is_deleted: false,
+      },
+      {
+        asset_tag: "BMSP-CAB-001",
+        name: "2-Door Steel Storage Cabinet",
+        category: "Storage Cabinet",
+        serial_number: null as string | null,
+        specifications: { Dimensions: "90 × 45 × 180 cm", Compartments: "4 Adjustable Shelves", Material: "Powder-Coated Steel", Color: "Matte White" },
+        lifecycle_status: "IN_USE",
+        location: "Bangkok HQ - Floor 12 (Server & Docs)",
+        assigned_to_user_id: thanakornId,
+        purchase_date: bangkokDateOffset(-300),
+        purchase_cost: 9800,
+        warranty_expiry_date: bangkokDateOffset(430),
+        image_url: "/images/assets/storage-cabinet.jpg",
+        notes: "ตู้เก็บเอกสารสัญญาและอุปกรณ์ต่อพ่วง",
+        is_deleted: false,
+      },
+      {
+        asset_tag: "BMSP-CAB-002",
+        name: "Lockable File Cabinet (3-Tier)",
+        category: "Storage Cabinet",
+        serial_number: null as string | null,
+        specifications: { Dimensions: "90 × 45 × 120 cm", Compartments: "3 Lockable Drawers", Material: "Cold-Rolled Steel", Color: "Warm Gray" },
+        lifecycle_status: "MAINTENANCE",
+        location: "Bangkok HQ - Facility Workshop",
+        assigned_to_user_id: null,
+        purchase_date: bangkokDateOffset(-500),
+        purchase_cost: 7500,
+        warranty_expiry_date: bangkokDateOffset(20),
+        image_url: "/images/assets/storage-cabinet.jpg",
+        notes: "รอเปลี่ยนชุดกุญแจล็อกลิ้นชักชั้นบน",
+        is_deleted: false,
       },
     ];
 
@@ -335,6 +460,13 @@ async function seed() {
         [h.asset_tag]
       );
       let hwId: string;
+      const defaultLife =
+        h.category === "Server" ||
+        h.category === "Office Desk" ||
+        h.category === "Storage Cabinet" ||
+        h.category === "Office Chair"
+          ? 5
+          : 3;
       if (existing.rows.length > 0) {
         hwId = existing.rows[0].id;
         await client.query(
@@ -348,10 +480,13 @@ async function seed() {
              assigned_to_user_id = $8,
              purchase_date = $9,
              purchase_cost = $10,
-             warranty_expiry_date = $11,
-             notes = $12,
-             is_deleted = $13,
-             deleted_at = CASE WHEN $13 THEN COALESCE(deleted_at, NOW()) ELSE NULL END,
+             useful_life_years = $11,
+             salvage_value = $12,
+             warranty_expiry_date = $13,
+             image_url = $14,
+             notes = $15,
+             is_deleted = $16,
+             deleted_at = CASE WHEN $16 THEN COALESCE(deleted_at, NOW()) ELSE NULL END,
              updated_at = NOW()
            WHERE id = $1`,
           [
@@ -365,7 +500,10 @@ async function seed() {
             h.assigned_to_user_id,
             h.purchase_date,
             h.purchase_cost,
+            defaultLife,
+            1,
             h.warranty_expiry_date,
+            h.image_url,
             h.notes,
             h.is_deleted,
           ]
@@ -375,11 +513,11 @@ async function seed() {
           `INSERT INTO hardware_assets (
              asset_tag, name, category_id, serial_number, specifications,
              lifecycle_status, location, assigned_to_user_id, purchase_date,
-             purchase_cost, warranty_expiry_date, notes, is_deleted, deleted_at
+             purchase_cost, useful_life_years, salvage_value, warranty_expiry_date, image_url, notes, is_deleted, deleted_at
            ) VALUES (
              $1, $2, $3, $4, $5::jsonb,
              $6, $7, $8, $9,
-             $10, $11, $12, $13, $14
+             $10, $11, $12, $13, $14, $15, $16, $17
            ) RETURNING id`,
           [
             h.asset_tag,
@@ -392,7 +530,10 @@ async function seed() {
             h.assigned_to_user_id,
             h.purchase_date,
             h.purchase_cost,
+            defaultLife,
+            1,
             h.warranty_expiry_date,
+            h.image_url,
             h.notes,
             h.is_deleted,
             h.is_deleted ? new Date() : null,

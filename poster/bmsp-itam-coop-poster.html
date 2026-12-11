@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>โปสเตอร์สหกิจศึกษา — ระบบบริหารจัดการทรัพย์สินและสิทธิ์การใช้งานซอฟต์แวร์ด้านไอที (BMSP ITAM)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --navy-950: #071933;
+      --navy-900: #0b2545;
+      --navy-800: #133866;
+      --navy-700: #1c4e8a;
+      --navy-100: #e7eff8;
+      --navy-50: #f3f7fc;
+
+      --crimson-700: #a61420;
+      --crimson-600: #c81e2b;
+      --crimson-100: #fdebec;
+
+      --teal-700: #0f766e;
+      --teal-600: #0d9488;
+      --teal-50: #eefbf9;
+
+      --amber-700: #b45309;
+      --amber-50: #fffbeb;
+
+      --ink-900: #0f172a;
+      --ink-700: #334155;
+      --ink-500: #64748b;
+      --border-soft: #cfdbe9;
+      --border-strong: #b4c6dc;
+      --surface-page: #edf2f8;
+      --surface-card: #ffffff;
+
+      --font-display: "Prompt", "IBM Plex Sans Thai", sans-serif;
+      --font-body: "IBM Plex Sans Thai", "Leelawadee UI", sans-serif;
+    }
+
+    @page {
+      size: 841mm 1189mm;
+      margin: 0;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 1589px;
+      height: 2247px;
+      overflow: clip;
+      background: var(--surface-page);
+      color: var(--ink-900);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Main A0 Poster Canvas (1589 x 2247 px -> scale: 2 = exact 841 x 1189 mm A0) */
+    .poster {
+      width: 1589px;
+      height: 2247px;
+      display: grid;
+      grid-template-rows: 88px 186px 1973px;
+      background:
+        radial-gradient(circle at 96% 10%, rgba(200, 30, 43, 0.05) 0%, transparent 28%),
+        radial-gradient(circle at 4% 92%, rgba(11, 37, 69, 0.06) 0%, transparent 32%),
+        var(--surface-page);
+      position: relative;
+      overflow: clip;
+    }
+
+    /* ── BAND 1: Official KMUTNB Science's CoOp DAY Top Banner ── */
+    .coop-banner {
+      position: relative;
+      width: 1589px;
+      height: 88px;
+      background: #ffffff;
+      border-bottom: 2px solid var(--navy-900);
+    }
+
+    .coop-banner img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .poster-code {
+      position: absolute;
+      right: 36px;
+      top: 50%;
+      transform: translateY(-45%);
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: #111827;
+      font-variant-numeric: tabular-nums;
+      min-width: 240px;
+      text-align: center;
+    }
+
+    /* ── BAND 2: Hero Title & Project Metadata Header ── */
+    .hero-header {
+      background: linear-gradient(135deg, #ffffff 0%, #f7faff 68%, #eff4fb 100%);
+      border-bottom: 3px solid var(--navy-900);
+      padding: 13px 28px 12px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .hero-header::after {
+      content: "";
+      position: absolute;
+      inset-inline-start: 0;
+      bottom: -3px;
+      width: 390px;
+      height: 3px;
+      background: var(--crimson-600);
+    }
+
+    .hero-top {
+      display: grid;
+      grid-template-columns: 316px minmax(0, 1fr);
+      gap: 24px;
+      align-items: center;
+    }
+
+    .logo-lockup {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: #ffffff;
+      border: 1.5px solid var(--border-soft);
+      border-radius: 13px;
+      padding: 7px 15px;
+    }
+
+    .logo-math {
+      display: block;
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .logo-divider {
+      width: 1.5px;
+      height: 52px;
+      background: var(--border-soft);
+      flex-shrink: 0;
+    }
+
+    .logo-bmsp {
+      display: block;
+      height: 48px;
+      width: auto;
+      max-width: 170px;
+      object-fit: contain;
+    }
+
+    .title-block {
+      min-inline-size: 0;
+    }
+
+    .title-block h1 {
+      font-family: var(--font-display);
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      color: var(--navy-950);
+      text-wrap: balance;
+      margin-bottom: 4px;
+    }
+
+    .title-block .subtitle-en {
+      font-family: var(--font-display);
+      font-size: 20.5px;
+      font-weight: 600;
+      color: var(--crimson-600);
+      letter-spacing: 0.005em;
+      line-height: 1.2;
+    }
+
+    .meta-strip {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.92fr) minmax(0, 1.05fr);
+      gap: 4px 18px;
+      background: var(--navy-900);
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 9px 18px;
+      font-size: 14.5px;
+      line-height: 1.4;
+    }
+
+    .meta-item {
+      display: flex;
+      gap: 6px;
+      align-items: baseline;
+      min-inline-size: 0;
+      white-space: nowrap;
+      overflow: clip;
+      text-overflow: ellipsis;
+    }
+
+    .meta-label {
+      font-family: var(--font-display);
+      font-weight: 600;
+      color: #93c5fd;
+      flex-shrink: 0;
+      font-size: 13.8px;
+    }
+
+    .meta-val {
+      font-weight: 500;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      overflow: clip;
+      text-overflow: ellipsis;
+    }
+
+    /* ── Main Poster Body Grid (exact 1973px height) ── */
+    .poster-body {
+      width: 1589px;
+      height: 1973px;
+      padding: 14px 24px 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 468px 688px 402px 341px;
+      gap: 14px;
+    }
+
+    /* ── Shared Section Panel ── */
+    .panel {
+      background: var(--surface-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 13px;
+      padding: 13px 17px 12px;
+      display: flex;
+      flex-direction: column;
+      min-inline-size: 0;
+      min-block-size: 0;
+      overflow: clip;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 9px;
+      padding-bottom: 7px;
+      border-bottom: 2px solid var(--navy-100);
+      flex-shrink: 0;
+    }
+
+    .panel-title-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-inline-size: 0;
+    }
+
+    .panel-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--navy-900);
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .panel-badge.crimson {
+      background: var(--crimson-600);
+    }
+
+    .panel-head h2 {
+      font-family: var(--font-display);
+      font-size: 19.5px;
+      font-weight: 700;
+      color: var(--navy-950);
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      text-wrap: balance;
+    }
+
+    .panel-tag {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--navy-700);
+      background: var(--navy-50);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 2.5px 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .panel-tag.crimson {
+      color: var(--crimson-700);
+      background: var(--crimson-100);
+      border-color: #f6c4c8;
+    }
+
+    p {
+      font-size: 14.3px;
+      line-height: 1.48;
+      color: var(--ink-700);
+      text-wrap: pretty;
+    }
+
+    /* ── ROW 1: Background & Objectives | Benefits & Methodology (468px) ── */
+    .row-1 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 14px;
+      min-inline-size: 0;
+      min-block-size: 0;
+    }
+
+    .col-stack {
+      display: grid;
+      gap: 12px;
+      min-inline-size: 0;
+      min-block-size: 0;
+    }
+
+    .col-stack.left-r1 {
+      grid-template-rows: 248px 208px;
+    }
+
+    .col-stack.right-r1 {
+      grid-template-rows: 224px 232px;
+    }
+
+    .pain-pills {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    .pain-pill {
+      background: var(--crimson-100);
+      border: 1px solid #f4c6ca;
+      border-radius: 8px;
+      padding: 5.5px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--crimson-700);
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bullet-list li {
+      display: grid;
+      grid-template-columns: 20px minmax(0, 1fr);
+      gap: 8px;
+      align-items: start;
+      font-size: 13.9px;
+      line-height: 1.4;
+      color: var(--ink-700);
+      text-wrap: pretty;
+    }
+
+    .bullet-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: var(--navy-900);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-top: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .benefits-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 8px 10px;
+      flex: 1;
+      min-block-size: 0;
+    }
+
+    .benefit-item {
+      background: var(--navy-50);
+      border: 1px solid var(--border-soft);
+      border-radius: 9px;
+      padding: 7px 10px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      min-inline-size: 0;
+    }
+
+    .benefit-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--navy-900);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .benefit-icon.crimson { background: var(--crimson-600); }
+    .benefit-icon.teal { background: var(--teal-700); }
+
+    .benefit-item h3 {
+      font-family: var(--font-display);
+      font-size: 13.8px;
+      font-weight: 700;
+      color: var(--navy-950);
+      line-height: 1.22;
+      margin-bottom: 2px;
+    }
+
+    .benefit-item span {
+      display: block;
+      font-size: 12.6px;
+      line-height: 1.32;
+      color: var(--ink-700);
+    }
+
+    /* Methodology 6-Step Flow */
+    .method-flow {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 7px;
+      margin-top: 1px;
+    }
+
+    .method-step {
+      position: relative;
+      background: #f8fafd;
+      border: 1.2px solid var(--border-soft);
+      border-radius: 9px;
+      padding: 7px 5px 6px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-inline-size: 0;
+    }
+
+    .method-step:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      right: -7px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 7px;
+      height: 2px;
+      background: var(--navy-700);
+      z-index: 2;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--crimson-600);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 11.2px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .step-icon-box {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--navy-100);
+      color: var(--navy-900);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .method-step strong {
+      font-family: var(--font-display);
+      font-size: 12.2px;
+      font-weight: 700;
+      color: var(--navy-950);
+      line-height: 1.22;
+      text-wrap: balance;
+    }
+
+    .method-step small {
+      font-size: 11px;
+      line-height: 1.2;
+      color: var(--ink-500);
+    }
+
+    .lifecycle-bar {
+      margin-top: auto;
+      padding-top: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      border-top: 1px dashed var(--border-strong);
+    }
+
+    .lifecycle-label {
+      font-family: var(--font-display);
+      font-size: 12.2px;
+      font-weight: 700;
+      color: var(--navy-900);
+      white-space: nowrap;
+      padding-right: 2px;
+    }
+
+    .lc-stage {
+      flex: 1;
+      background: var(--navy-900);
+      color: #ffffff;
+      border-radius: 6px;
+      padding: 4px 5px;
+      font-size: 11.3px;
+      font-weight: 600;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .lc-stage.accent { background: var(--crimson-600); }
+    .lc-arrow { color: var(--navy-700); font-weight: 700; font-size: 12px; }
+
+    /* ── ROW 2: CENTERPIECE SYSTEM UI SHOWCASE (688px) ── */
+    .showcase-panel {
+      background: linear-gradient(180deg, #ffffff 0%, #f6f9fd 100%);
+      border: 2px solid var(--navy-900);
+    }
+
+    .showcase-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 212px;
+      gap: 13px;
+      flex: 1;
+      min-inline-size: 0;
+      min-block-size: 0;
+    }
+
+    .desktop-screens {
+      display: grid;
+      grid-template-rows: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      gap: 11px;
+      min-inline-size: 0;
+      min-block-size: 0;
+    }
+
+    .screens-top {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      min-inline-size: 0;
+      min-block-size: 0;
+    }
+
+    .screens-bottom {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 11px;
+      min-inline-size: 0;
+      min-block-size: 0;
+    }
+
+    .screen-card {
+      background: #ffffff;
+      border: 1.4px solid var(--border-strong);
+      border-radius: 10px;
+      overflow: clip;
+      display: flex;
+      flex-direction: column;
+      min-inline-size: 0;
+      min-block-size: 0;
+      box-shadow: 0 3px 10px rgba(11, 37, 69, 0.06);
+    }
+
+    .chrome-bar {
+      height: 22px;
+      background: var(--navy-900);
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 9px;
+      flex-shrink: 0;
+    }
+
+    .chrome-dots { display: flex; gap: 4.5px; }
+    .chrome-dots i { width: 6.5px; height: 6.5px; border-radius: 999px; display: block; }
+    .chrome-dots i:nth-child(1) { background: #ef4444; }
+    .chrome-dots i:nth-child(2) { background: #f59e0b; }
+    .chrome-dots i:nth-child(3) { background: #22c55e; }
+
+    .chrome-route {
+      font-size: 11px;
+      font-weight: 600;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: clip;
+      text-overflow: ellipsis;
+    }
+
+    .screen-img-wrap {
+      flex: 1;
+      min-block-size: 0;
+      background: #f4f6f9;
+      overflow: clip;
+      position: relative;
+    }
+
+    .screen-img-wrap img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: left top;
+    }
+
+    .screen-img-wrap.qr-focus img {
+      object-position: center 46%;
+      transform: scale(1.16);
+      transform-origin: center 46%;
+    }
+
+    .screen-caption {
+      padding: 6px 9px;
+      background: #ffffff;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      min-inline-size: 0;
+    }
+
+    .cap-num {
+      font-family: var(--font-display);
+      font-size: 11.2px;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--crimson-600);
+      border-radius: 5px;
+      padding: 1px 6px;
+      flex-shrink: 0;
+    }
+
+    .cap-title {
+      font-family: var(--font-display);
+      font-size: 12.8px;
+      font-weight: 700;
+      color: var(--navy-950);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cap-desc {
+      font-size: 11.6px;
+      color: var(--ink-500);
+      white-space: nowrap;
+      overflow: clip;
+      text-overflow: ellipsis;
+      min-inline-size: 0;
+    }
+
+    /* Mobile QR Scan Column */
+    .mobile-showcase {
+      background: linear-gradient(180deg, var(--navy-900) 0%, var(--navy-950) 100%);
+      border-radius: 12px;
+      padding: 12px 10px 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      color: #ffffff;
+      gap: 8px;
+      min-inline-size: 0;
+      min-block-size: 0;
+    }
+
+    .mobile-head { text-align: center; }
+
+    .mobile-head h3 {
+      font-family: var(--font-display);
+      font-size: 14.2px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+
+    .mobile-head p {
+      font-size: 11.4px;
+      color: #93c5fd;
+      line-height: 1.25;
+      margin-top: 2px;
+    }
+
+    .phone-frame {
+      width: 192px;
+      height: 394px;
+      flex-shrink: 0;
+      background: #0f172a;
+      border: 3.5px solid #334155;
+      border-radius: 20px;
+      padding: 5px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.32);
+    }
+
+    .phone-notch {
+      width: 50px;
+      height: 4.5px;
+      border-radius: 999px;
+      background: #475569;
+      margin: 1px auto 5px;
+      flex-shrink: 0;
+    }
+
+    .phone-screen {
+      flex: 1;
+      min-block-size: 0;
+      border-radius: 13px;
+      overflow: clip;
+      background: #f4f6f9;
+    }
+
+    .phone-screen img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: top center;
+    }
+
+    .mobile-foot {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11.6px;
+      line-height: 1.35;
+      color: #e2e8f0;
+      text-align: center;
+    }
+
+    .mobile-foot strong {
+      color: #fca5a5;
+      font-weight: 700;
+    }
+
+    /* ── ROW 3: Related Theories | System Architecture Vector Diagram (402px) ── */
+    .row-3 {
+      display: grid;
+      grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+      gap: 14px;
+      min-inline-size: 0;
+      min-block-size: 0;
+    }
+
+    .theory-list {
+      display: grid;
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+      flex: 1;
+      min-block-size: 0;
+    }
+
+    .theory-item {
+      background: var(--navy-50);
+      border: 1px solid var(--border-soft);
+      border-radius: 9px;
+      padding: 6.5px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-block-size: 0;
+    }
+
+    .theory-item h3 {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy-900);
+      line-height: 1.22;
+      margin-bottom: 1.5px;
+    }
+
+    .theory-item p {
+      font-size: 12.8px;
+      line-height: 1.34;
+      color: var(--ink-700);
+    }
+
+    .arch-wrap {
+      flex: 1;
+      min-inline-size: 0;
+      min-block-size: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f9fbfe;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 6px 8px;
+    }
+
+    .arch-wrap svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ── ROW 4: Technology Stack | Performance Metrics & Conclusion (341px) ── */
+    .row-4 {
+      display: grid;
+      grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+      gap: 14px;
+      min-inline-size: 0;
+      min-block-size: 0;
+    }
+
+    .tech-groups {
+      display: grid;
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+      flex: 1;
+      min-block-size: 0;
+    }
+
+    .tech-row {
+      display: grid;
+      grid-template-columns: 102px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      background: #f8fafd;
+      border: 1px solid var(--border-soft);
+      border-radius: 9px;
+      padding: 7px 10px;
+      min-inline-size: 0;
+    }
+
+    .tech-cat {
+      font-family: var(--font-display);
+      font-size: 12.8px;
+      font-weight: 700;
+      color: var(--navy-900);
+      line-height: 1.25;
+      border-right: 2px solid var(--border-soft);
+      padding-right: 8px;
+    }
+
+    .tech-cat small {
+      display: block;
+      font-weight: 500;
+      color: var(--ink-500);
+      font-size: 11px;
+    }
+
+    .tech-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .tech-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5.5px;
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 4px 8.5px;
+      font-size: 12.8px;
+      font-weight: 600;
+      color: var(--ink-900);
+      white-space: nowrap;
+    }
+
+    .tech-chip svg {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    /* Performance Table + Conclusion */
+    .perf-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border: 1.2px solid var(--border-strong);
+      border-radius: 9px;
+      overflow: clip;
+      margin-bottom: 9px;
+      font-size: 13.2px;
+      table-layout: fixed;
+    }
+
+    .perf-table th {
+      background: var(--navy-900);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-weight: 600;
+      text-align: left;
+      padding: 6px 10px;
+      font-size: 12.8px;
+    }
+
+    .perf-table td {
+      padding: 5.5px 10px;
+      border-top: 1px solid var(--border-soft);
+      vertical-align: middle;
+      color: var(--ink-700);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .perf-table tbody tr:nth-child(even) {
+      background: #f8fafd;
+    }
+
+    .perf-table td.metric-name {
+      font-weight: 600;
+      color: var(--navy-950);
+    }
+
+    .perf-table td.before-val {
+      color: #991b1b;
+    }
+
+    .perf-table td.after-val {
+      font-weight: 700;
+      color: var(--teal-700);
+    }
+
+    .gain-badge {
+      display: inline-block;
+      background: var(--teal-50);
+      border: 1px solid #99f6e4;
+      color: var(--teal-700);
+      border-radius: 5px;
+      padding: 0.5px 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-left: 4px;
+      white-space: nowrap;
+    }
+
+    .conclusion-box {
+      margin-top: auto;
+      background: var(--navy-900);
+      color: #f1f5f9;
+      border-radius: 9px;
+      padding: 9px 13px;
+      display: flex;
+      gap: 11px;
+      align-items: center;
+      min-inline-size: 0;
+    }
+
+    .conclusion-pill {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--crimson-600);
+      color: #ffffff;
+      border-radius: 7px;
+      padding: 5.5px 11px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .conclusion-box p {
+      font-size: 13.1px;
+      line-height: 1.42;
+      color: #e2e8f0;
+      min-inline-size: 0;
+    }
+
+    .conclusion-box strong {
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <main class="poster">
+    <!-- ══ BAND 1: OFFICIAL KMUTNB SCIENCE'S COOP DAY BANNER ══ -->
+    <header class="coop-banner">
+      <img src="assets/coop-banner.jpg" alt="วันสหกิจศึกษา คณะวิทยาศาสตร์ประยุกต์ มจพ." />
+      <!-- แก้รหัสโปสเตอร์ตรงนี้เมื่อภาควิชาประกาศรหัสจริง -->
+      <div class="poster-code">MC_S_XX</div>
+    </header>
+
+    <!-- ══ BAND 2: HERO TITLE & METADATA HEADER ══ -->
+    <section class="hero-header">
+      <div class="hero-top">
+        <div class="logo-lockup">
+          <img class="logo-math" src="assets/logo-math-kmutnb.png" alt="ภาควิชาคณิตศาสตร์ มจพ." />
+          <div class="logo-divider" aria-hidden="true"></div>
+          <img class="logo-bmsp" src="assets/logo-bmsp.png" alt="บริษัท แบงคอค เอ็มเอสพี จำกัด" />
+        </div>
+        <div class="title-block">
+          <h1>ระบบบริหารจัดการทรัพย์สินและสิทธิ์การใช้งานซอฟต์แวร์ด้านไอที</h1>
+          <div class="subtitle-en">IT Asset and Software License Management System (BMSP ITAM)</div>
+        </div>
+      </div>
+
+      <div class="meta-strip">
+        <div class="meta-item">
+          <span class="meta-label">ผู้จัดทำ:</span>
+          <span class="meta-val">นายสหรัฐ เครือโสม (66-040226-3042-0)</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">อาจารย์ที่ปรึกษา:</span>
+          <span class="meta-val">ดร.วัชรศักดิ์ ศิริเสรีวรรณ</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">สถานประกอบการ:</span>
+          <span class="meta-val">บริษัท แบงคอค เอ็มเอสพี จำกัด</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">สาขาวิชา:</span>
+          <span class="meta-val">คณิตศาสตร์เชิงวิทยาการคอมพิวเตอร์ ภาควิชาคณิตศาสตร์</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">พนักงานที่ปรึกษา:</span>
+          <span class="meta-val">นายธีรธัช เศรษฐโอฬารกิจ</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">คณะ / ปีการศึกษา:</span>
+          <span class="meta-val">คณะวิทยาศาสตร์ประยุกต์ มจพ. · ปีการศึกษา 2569</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ MAIN POSTER BODY ══ -->
+    <div class="poster-body">
+      <!-- ── ROW 1: Background & Objectives | Benefits & Methodology ── -->
+      <div class="row-1">
+        <div class="col-stack left-r1">
+          <!-- 1. ที่มาและความสำคัญ -->
+          <article class="panel">
+            <div class="panel-head">
+              <div class="panel-title-wrap">
+                <span class="panel-badge crimson">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </span>
+                <h2>ที่มาและความสำคัญ</h2>
+              </div>
+              <span class="panel-tag crimson">Problem Statement</span>
+            </div>
+            <p>
+              บริษัท แบงคอค เอ็มเอสพี จำกัด ผู้ให้บริการด้านเทคโนโลยีสารสนเทศและความมั่นคงปลอดภัยทางไซเบอร์ (Cybersecurity) มีการใช้งานอุปกรณ์ฮาร์ดแวร์และซอฟต์แวร์ไลเซนส์จำนวนมาก แต่กระบวนการเดิมยังอาศัยการบันทึกในตารางคำนวณแบบแยกส่วน (Manual Excel) ทำให้สืบค้นประวัติล่าช้า เสี่ยงต่อข้อผิดพลาดจากมนุษย์ (Human Error) ขาดการควบคุมโควตาสิทธิ์คงเหลือเพื่อหมุนเวียนใช้ซ้ำ และไม่มีระบบแจ้งเตือนวันหมดอายุล่วงหน้า จึงพัฒนาเว็บแอปพลิเคชันฐานข้อมูลรวมศูนย์แบบครบวงจรเพื่อยกระดับการกำกับดูแลทรัพย์สินไอทีขององค์กร
+            </p>
+            <div class="pain-pills">
+              <div class="pain-pill">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                ข้อมูลกระจัดกระจาย
+              </div>
+              <div class="pain-pill">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
+                ซื้อไลเซนส์ซ้ำซ้อน
+              </div>
+              <div class="pain-pill">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                ขาดแจ้งเตือนหมดอายุ
+              </div>
+            </div>
+          </article>
+
+          <!-- 2. วัตถุประสงค์ของโครงงาน -->
+          <article class="panel">
+            <div class="panel-head">
+              <div class="panel-title-wrap">
+                <span class="panel-badge">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                </span>
+                <h2>วัตถุประสงค์ของโครงงาน</h2>
+              </div>
+              <span class="panel-tag">Objectives</span>
+            </div>
+            <ul class="bullet-list">
+              <li>
+                <span class="bullet-dot">1</span>
+                <span>พัฒนาเว็บแอปพลิเคชันบริหารทรัพย์สินฮาร์ดแวร์ผ่าน QR Code ควบคุมการเบิก-คืนสิทธิ์ซอฟต์แวร์ (Check-in / Check-out) และแจ้งเตือนวันหมดอายุอัตโนมัติ</span>
+              </li>
+              <li>
+                <span class="bullet-dot">2</span>
+                <span>เปลี่ยนการจัดเก็บสู่ฐานข้อมูลรวมศูนย์พร้อมแดชบอร์ดสถิติแบบเรียลไทม์ เพื่อเพิ่มประสิทธิภาพการตรวจสอบย้อนกลับ (Traceability) และวางแผนงบประมาณ</span>
+              </li>
+              <li>
+                <span class="bullet-dot">3</span>
+                <span>ประยุกต์ใช้ความรู้ด้านวิทยาการคอมพิวเตอร์และการพัฒนา Full-Stack Web Application ในการแก้ปัญหาจริงของสถานประกอบการ</span>
+              </li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="col-stack right-r1">
+          <!-- 3. ประโยชน์ที่คาดว่าจะได้รับ -->
+          <article class="panel">
+            <div class="panel-head">
+              <div class="panel-title-wrap">
+                <span class="panel-badge">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </span>
+                <h2>ประโยชน์ที่คาดว่าจะได้รับ</h2>
+              </div>
+              <span class="panel-tag">Expected Benefits</span>
+            </div>
+            <div class="benefits-grid">
+              <div class="benefit-item">
+                <span class="benefit-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6"/></svg>
+                </span>
+                <div>
+                  <h3>สืบค้นรวดเร็ว ลด Human Error</h3>
+                  <span>ฐานข้อมูลรวมศูนย์และสแกน QR Code ลดเวลาตรวจสอบประวัติอุปกรณ์ทันที</span>
+                </div>
+              </div>
+              <div class="benefit-item">
+                <span class="benefit-icon teal">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                </span>
+                <div>
+                  <h3>ประหยัดงบประมาณซอฟต์แวร์</h3>
+                  <span>ดึงสิทธิ์ที่ไม่ได้ใช้คืนสู่กองกลาง (License Pool) หมุนเวียนลดการซื้อซ้ำซ้อน</span>
+                </div>
+              </div>
+              <div class="benefit-item">
+                <span class="benefit-icon crimson">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                </span>
+                <div>
+                  <h3>ป้องกันความเสี่ยงระบบหยุดชะงัก</h3>
+                  <span>แจ้งเตือนล่วงหน้า 30 / 15 / 7 วัน ต่อสัญญาซอฟต์แวร์และเคลมประกันทันเวลา</span>
+                </div>
+              </div>
+              <div class="benefit-item">
+                <span class="benefit-icon">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                </span>
+                <div>
+                  <h3>สนับสนุนการวางแผนงบประมาณ</h3>
+                  <span>ผู้บริหารเห็นภาพรวมทรัพยากรและสัดส่วนการใช้งานแบบเรียลไทม์ผ่าน Dashboard</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 4. วิธีการดำเนินงาน -->
+          <article class="panel">
+            <div class="panel-head">
+              <div class="panel-title-wrap">
+                <span class="panel-badge">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                </span>
+                <h2>วิธีการดำเนินงานและวงจรชีวิตทรัพย์สิน</h2>
+              </div>
+              <span class="panel-tag">พ.ค. 2569 – มี.ค. 2570</span>
+            </div>
+
+            <div class="method-flow">
+              <div class="method-step">
+                <span class="step-num">1</span>
+                <span class="step-icon-box">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+                </span>
+                <strong>ศึกษาความต้องการ</strong>
+                <small>เก็บ Requirement</small>
+              </div>
+              <div class="method-step">
+                <span class="step-num">2</span>
+                <span class="step-icon-box">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </span>
+                <strong>วิเคราะห์ระบบ</strong>
+                <small>AS-IS สู่ TO-BE</small>
+              </div>
+              <div class="method-step">
+                <span class="step-num">3</span>
+                <span class="step-icon-box">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+                </span>
+                <strong>ออกแบบระบบ</strong>
+                <small>DB Schema &amp; UI</small>
+              </div>
+              <div class="method-step">
+                <span class="step-num">4</span>
+                <span class="step-icon-box">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                </span>
+                <strong>พัฒนาระบบ</strong>
+                <small>Full-Stack &amp; Cron</small>
+              </div>
+              <div class="method-step">
+                <span class="step-num">5</span>
+                <span class="step-icon-box">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                </span>
+                <strong>ทดสอบระบบ</strong>
+                <small>Quota / QR / Mail</small>
+              </div>
+              <div class="method-step">
+                <span class="step-num">6</span>
+                <span class="step-icon-box">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                </span>
+                <strong>ติดตั้งและสรุปผล</strong>
+                <small>ใช้งานจริง &amp; รายงาน</small>
+              </div>
+            </div>
+
+            <div class="lifecycle-bar">
+              <span class="lifecycle-label">IT Asset Lifecycle:</span>
+              <span class="lc-stage">1. Plan</span>
+              <span class="lc-arrow">→</span>
+              <span class="lc-stage">2. Acquire &amp; QR</span>
+              <span class="lc-arrow">→</span>
+              <span class="lc-stage accent">3. Commission</span>
+              <span class="lc-arrow">→</span>
+              <span class="lc-stage">4. Maintain &amp; Alert</span>
+              <span class="lc-arrow">→</span>
+              <span class="lc-stage">5. Retire (Soft Delete)</span>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- ── ROW 2: CENTERPIECE REAL SYSTEM UI SHOWCASE ── -->
+      <section class="panel showcase-panel">
+        <div class="panel-head">
+          <div class="panel-title-wrap">
+            <span class="panel-badge crimson">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            </span>
+            <h2>ผลการพัฒนาระบบและตัวอย่างหน้าจอการทำงาน (BMSP ITAM Web Application)</h2>
+          </div>
+          <span class="panel-tag crimson">RBAC: IT Admin &amp; General User · Responsive UI</span>
+        </div>
+
+        <div class="showcase-layout">
+          <div class="desktop-screens">
+            <!-- Top Row: 2 Primary Featured Screens -->
+            <div class="screens-top">
+              <figure class="screen-card">
+                <div class="chrome-bar">
+                  <div class="chrome-dots"><i></i><i></i><i></i></div>
+                  <span class="chrome-route">/dashboard · Real-Time Analytics</span>
+                </div>
+                <div class="screen-img-wrap">
+                  <img src="assets/ui-dashboard.png" alt="หน้าแดชบอร์ดสรุปภาพรวมแบบเรียลไทม์" />
+                </div>
+                <figcaption class="screen-caption">
+                  <span class="cap-num">1</span>
+                  <span class="cap-title">หน้า Dashboard ภาพรวม</span>
+                  <span class="cap-desc">สรุปจำนวนอุปกรณ์ อัตราใช้ไลเซนส์ รายการใกล้หมดอายุ 30 วัน และกราฟแยกตามแผนก</span>
+                </figcaption>
+              </figure>
+
+              <figure class="screen-card">
+                <div class="chrome-bar">
+                  <div class="chrome-dots"><i></i><i></i><i></i></div>
+                  <span class="chrome-route">/hardware · Hardware Inventory &amp; Filter</span>
+                </div>
+                <div class="screen-img-wrap">
+                  <img src="assets/ui-hardware.png" alt="หน้าจัดการอุปกรณ์ฮาร์ดแวร์" />
+                </div>
+                <figcaption class="screen-caption">
+                  <span class="cap-num">2</span>
+                  <span class="cap-title">หน้าจัดการฮาร์ดแวร์</span>
+                  <span class="cap-desc">ติดตาม Serial Number ผู้ถือครอง สถานะตลอดวงจรชีวิต และนับถอยหลังวันหมดประกัน</span>
+                </figcaption>
+              </figure>
+            </div>
+
+            <!-- Bottom Row: 3 Key Feature Screens -->
+            <div class="screens-bottom">
+              <figure class="screen-card">
+                <div class="chrome-bar">
+                  <div class="chrome-dots"><i></i><i></i><i></i></div>
+                  <span class="chrome-route">/licenses · Seat Optimization</span>
+                </div>
+                <div class="screen-img-wrap">
+                  <img src="assets/ui-licenses.png" alt="หน้าจัดการสิทธิ์ซอฟต์แวร์ Check-in/Check-out" />
+                </div>
+                <figcaption class="screen-caption">
+                  <span class="cap-num">3</span>
+                  <span class="cap-title">จัดการสิทธิ์ซอฟต์แวร์</span>
+                  <span class="cap-desc">Check-out / Check-in คำนวณโควตาอัตโนมัติ</span>
+                </figcaption>
+              </figure>
+
+              <figure class="screen-card">
+                <div class="chrome-bar">
+                  <div class="chrome-dots"><i></i><i></i><i></i></div>
+                  <span class="chrome-route">QR Sticker Generator (SVG)</span>
+                </div>
+                <div class="screen-img-wrap qr-focus">
+                  <img src="assets/ui-qr-modal.png" alt="หน้าต่างสร้างและพิมพ์ป้าย QR Code" />
+                </div>
+                <figcaption class="screen-caption">
+                  <span class="cap-num">4</span>
+                  <span class="cap-title">สร้างและพิมพ์ป้าย QR</span>
+                  <span class="cap-desc">ฝัง UUID URL คมชัดสูงด้วย qrcode.react</span>
+                </figcaption>
+              </figure>
+
+              <figure class="screen-card">
+                <div class="chrome-bar">
+                  <div class="chrome-dots"><i></i><i></i><i></i></div>
+                  <span class="chrome-route">/alerts · Graph API Email Logs</span>
+                </div>
+                <div class="screen-img-wrap">
+                  <img src="assets/ui-alerts.png" alt="หน้าระบบแจ้งเตือนวันหมดอายุอัตโนมัติ" />
+                </div>
+                <figcaption class="screen-caption">
+                  <span class="cap-num">5</span>
+                  <span class="cap-title">แจ้งเตือนหมดอายุอัตโนมัติ</span>
+                  <span class="cap-desc">ล่วงหน้า 30 / 15 / 7 วัน พร้อมประวัติอีเมล</span>
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+
+          <!-- Right Column: Mobile QR Scan View -->
+          <aside class="mobile-showcase">
+            <div class="mobile-head">
+              <h3>สแกน QR ผ่านสมาร์ทโฟน</h3>
+              <p>Mobile Responsive View</p>
+            </div>
+            <div class="phone-frame">
+              <div class="phone-notch"></div>
+              <div class="phone-screen">
+                <img src="assets/ui-mobile-qr.png" alt="หน้าแสดงข้อมูลอุปกรณ์เมื่อสแกน QR Code บนสมาร์ทโฟน" />
+              </div>
+            </div>
+            <div class="mobile-foot">
+              สแกนป้ายบนเครื่องเปิดหน้าข้อมูลทันทีใน <strong>&lt; 20 วินาที</strong> โดยไม่ต้องติดตั้งแอปเสริม
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ── ROW 3: Related Theories | System Architecture Vector Diagram ── -->
+      <div class="row-3">
+        <!-- 6. ทฤษฎีที่เกี่ยวข้อง -->
+        <article class="panel">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <span class="panel-badge">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </span>
+              <h2>ทฤษฎีและแนวคิดที่เกี่ยวข้อง</h2>
+            </div>
+            <span class="panel-tag">Core Concepts</span>
+          </div>
+          <div class="theory-list">
+            <div class="theory-item">
+              <h3>1. IT Asset Management (ISO/IEC 19770-1)</h3>
+              <p>บริหารทรัพยากรไอทีครบ 5 ขั้นตอน (Plan → Acquire → Commission → Maintain → Retire) ควบคุมต้นทุน TCO และคงประวัติย้อนหลังด้วย Soft Delete</p>
+            </div>
+            <div class="theory-item">
+              <h3>2. Software License Optimization</h3>
+              <p>ควบคุมสมดุลโควตา Total / Assigned / Available Seats ด้วย Check-out &amp; Check-in ป้องกันทั้งการซื้อเกินจำเป็น (Over-licensing) และใช้งานเกินสิทธิ์ (Under-licensing)</p>
+            </div>
+            <div class="theory-item">
+              <h3>3. 3-Tier Web Architecture &amp; RBAC</h3>
+              <p>แยกส่วน Presentation / Application / Data Tier ชัดเจน ควบคู่การยืนยันตัวตน JWT + Password Hashing และแยกสิทธิ์ IT Admin กับ General User</p>
+            </div>
+            <div class="theory-item">
+              <h3>4. QR Code (ISO/IEC 18004) &amp; OAuth 2.0 Alerts</h3>
+              <p>ฝังรหัส UUID 128-bit ในภาพ QR แบบเวกเตอร์ (SVG) ป้องกันการคาดเดาเลขลำดับ พร้อม Cron Job ส่งอีเมลแจ้งเตือนผ่าน Microsoft Graph API (HTTPS 443)</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- 7. โครงสร้างสถาปัตยกรรมระบบ -->
+        <article class="panel">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <span class="panel-badge">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+              </span>
+              <h2>โครงสร้างสถาปัตยกรรมระบบและกระบวนการแจ้งเตือนอัตโนมัติ</h2>
+            </div>
+            <span class="panel-tag">3-Tier Architecture + Graph API</span>
+          </div>
+
+          <div class="arch-wrap">
+            <svg viewBox="0 0 900 326" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="แผนผังโครงสร้างสถาปัตยกรรมระบบ 3 ระดับชั้นและระบบแจ้งเตือนอัตโนมัติ">
+              <defs>
+                <marker id="arrowNavy" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#1c4e8a" />
+                </marker>
+                <marker id="arrowCrimson" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#c81e2b" />
+                </marker>
+                <marker id="arrowTeal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#0f766e" />
+                </marker>
+              </defs>
+
+              <!-- TOP BAND: 3-TIER APPLICATION FLOW -->
+              <rect x="6" y="6" width="888" height="176" rx="12" fill="#f3f7fc" stroke="#cfdbe9" stroke-width="1.4" />
+              <text x="20" y="25" font-family="Prompt, sans-serif" font-size="11.5" font-weight="700" fill="#1c4e8a">3-TIER FULL-STACK WEB APPLICATION</text>
+
+              <!-- Node 1: Users -->
+              <rect x="20" y="38" width="166" height="128" rx="10" fill="#ffffff" stroke="#0b2545" stroke-width="1.6" />
+              <rect x="20" y="38" width="166" height="28" rx="9" fill="#0b2545" />
+              <rect x="20" y="56" width="166" height="10" fill="#0b2545" />
+              <text x="103" y="57" text-anchor="middle" font-family="Prompt, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">Users (RBAC)</text>
+              <g transform="translate(83, 74)" stroke="#0b2545" stroke-width="1.8" fill="none">
+                <circle cx="14" cy="9" r="6" />
+                <path d="M3 27c0-6 5-10 11-10s11 4 11 10" />
+                <circle cx="30" cy="11" r="4.5" stroke="#c81e2b" />
+                <path d="M25 27c1-4 4-7 8-7 3 0 6 2 7 7" stroke="#c81e2b" />
+              </g>
+              <text x="103" y="121" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="11.5" font-weight="700" fill="#0f172a">IT Admin (Desktop)</text>
+              <text x="103" y="137" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="11" fill="#475569">General User (Mobile QR)</text>
+              <text x="103" y="153" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="10.5" fill="#0f766e" font-weight="600">เข้าใช้งานผ่าน URL / สแกน QR</text>
+
+              <!-- Arrows 1 <-> 2 -->
+              <line x1="190" y1="90" x2="246" y2="90" stroke="#1c4e8a" stroke-width="2" marker-end="url(#arrowNavy)" />
+              <text x="218" y="83" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="10.5" font-weight="600" fill="#1c4e8a">HTTPS</text>
+              <line x1="246" y1="115" x2="190" y2="115" stroke="#1c4e8a" stroke-width="2" marker-end="url(#arrowNavy)" />
+              <text x="218" y="130" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="10.5" font-weight="600" fill="#475569">UI Update</text>
+
+              <!-- Node 2: Presentation Tier (Frontend) -->
+              <rect x="252" y="38" width="176" height="128" rx="10" fill="#ffffff" stroke="#1c4e8a" stroke-width="1.6" />
+              <rect x="252" y="38" width="176" height="28" rx="9" fill="#1c4e8a" />
+              <rect x="252" y="56" width="176" height="10" fill="#1c4e8a" />
+              <text x="340" y="57" text-anchor="middle" font-family="Prompt, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">Presentation Tier</text>
+              <text x="340" y="86" text-anchor="middle" font-family="Prompt, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">Next.js App Router</text>
+              <text x="340" y="104" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="11.5" fill="#334155">React 19 · TypeScript</text>
+              <text x="340" y="121" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="11.5" fill="#334155">Tailwind CSS · Recharts</text>
+              <rect x="274" y="132" width="132" height="22" rx="5" fill="#e7eff8" />
+              <text x="340" y="147" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="10.8" font-weight="700" fill="#0b2545">qrcode.react (SVG)</text>
+
+              <!-- Arrows 2 <-> 3 -->
+              <line x1="432" y1="90" x2="488" y2="90" stroke="#1c4e8a" stroke-width="2" marker-end="url(#arrowNavy)" />
+              <text x="460" y="83" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="10.2" font-weight="600" fill="#1c4e8a">API Request</text>
+              <line x1="488" y1="115" x2="432" y2="115" stroke="#1c4e8a" stroke-width="2" marker-end="url(#arrowNavy)" />
+              <text x="460" y="130" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="10.2" font-weight="600" fill="#475569">JSON Resp.</text>
+
+              <!-- Node 3: Application Tier (Backend) -->
+              <rect x="494" y="38" width="176" height="128" rx="10" fill="#ffffff" stroke="#0b2545" stroke-width="1.6" />
+              <rect x="494" y="38" width="176" height="28" rx="9" fill="#0b2545" />
+              <rect x="494" y="56" width="176" height="10" fill="#0b2545" />
+              <text x="582" y="57" text-anchor="middle" font-family="Prompt, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">Application Tier</text>
+              <text x="582" y="86" text-anchor="middle" font-family="Prompt, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">Next.js API Routes</text>
+              <text x="582" y="104" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="11.5" fill="#334155">Node.js · TypeScript · Zod</text>
+              <text x="582" y="121" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="11.5" fill="#334155">JWT Auth · RBAC Guard</text>
+              <rect x="512" y="132" width="140" height="22" rx="5" fill="#fdebec" />
+              <text x="582" y="147" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="10.8" font-weight="700" fill="#a61420">License Quota Engine</text>
+
+              <!-- Arrows 3 <-> 4 -->
+              <line x1="674" y1="90" x2="722" y2="90" stroke="#1c4e8a" stroke-width="2" marker-end="url(#arrowNavy)" />
+              <text x="698" y="83" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="10.2" font-weight="600" fill="#1c4e8a">SQL</text>
+              <line x1="722" y1="115" x2="674" y2="115" stroke="#1c4e8a" stroke-width="2" marker-end="url(#arrowNavy)" />
+              <text x="698" y="130" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="10.2" font-weight="600" fill="#475569">Rows</text>
+
+              <!-- Node 4: Data Tier (PostgreSQL) -->
+              <rect x="728" y="38" width="152" height="128" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.6" />
+              <rect x="728" y="38" width="152" height="28" rx="9" fill="#0f766e" />
+              <rect x="728" y="56" width="152" height="10" fill="#0f766e" />
+              <text x="804" y="57" text-anchor="middle" font-family="Prompt, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">Data Tier</text>
+              <text x="804" y="86" text-anchor="middle" font-family="Prompt, sans-serif" font-size="13" font-weight="700" fill="#0f172a">PostgreSQL</text>
+              <text x="804" y="104" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="11.2" fill="#334155">UUID (128-bit Keys)</text>
+              <text x="804" y="121" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="11.2" fill="#334155">JSONB Asset Specs</text>
+              <rect x="744" y="132" width="120" height="22" rx="5" fill="#eefbf9" />
+              <text x="804" y="147" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="10.6" font-weight="700" fill="#0f766e">ACID &amp; Soft Delete</text>
+
+              <!-- BOTTOM BAND: AUTOMATED EXPIRY ALERT PIPELINE -->
+              <rect x="6" y="196" width="888" height="124" rx="12" fill="#fff7f7" stroke="#f3c5c9" stroke-width="1.4" />
+              <text x="20" y="215" font-family="Prompt, sans-serif" font-size="11.5" font-weight="700" fill="#a61420">AUTOMATED EXPIRY ALERT PIPELINE (CRON JOB + MICROSOFT GRAPH API)</text>
+
+              <!-- Vertical connectors from Backend & DB down into Cron Job -->
+              <line x1="582" y1="166" x2="582" y2="225" stroke="#c81e2b" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrowCrimson)" />
+              <line x1="804" y1="166" x2="804" y2="225" stroke="#0f766e" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrowTeal)" />
+
+              <!-- Alert Step 1: Cron Scheduler -->
+              <rect x="650" y="228" width="228" height="78" rx="9" fill="#ffffff" stroke="#0f766e" stroke-width="1.5" />
+              <text x="764" y="248" text-anchor="middle" font-family="Prompt, sans-serif" font-size="12.2" font-weight="700" fill="#0f766e">1. Cron Job (Daily 08:00 น.)</text>
+              <text x="764" y="266" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="11.2" fill="#334155">ตรวจสอบวันหมดอายุใน PostgreSQL</text>
+              <text x="764" y="284" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="11.2" font-weight="700" fill="#b45309">เกณฑ์ล่วงหน้า: 30 / 15 / 7 วัน</text>
+
+              <!-- Arrow Right to Left: Cron -> Entra/OAuth -->
+              <line x1="646" y1="267" x2="604" y2="267" stroke="#c81e2b" stroke-width="2" marker-end="url(#arrowCrimson)" />
+
+              <!-- Alert Step 2: Microsoft Entra ID -->
+              <rect x="406" y="228" width="192" height="78" rx="9" fill="#ffffff" stroke="#1c4e8a" stroke-width="1.5" />
+              <text x="502" y="248" text-anchor="middle" font-family="Prompt, sans-serif" font-size="12.2" font-weight="700" fill="#1c4e8a">2. Microsoft Entra ID</text>
+              <text x="502" y="266" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="11.2" fill="#334155">ยืนยันตัวตน OAuth 2.0</text>
+              <text x="502" y="284" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="11" fill="#475569">(Client Credentials Token)</text>
+
+              <!-- Arrow Entra -> Graph API -->
+              <line x1="402" y1="267" x2="360" y2="267" stroke="#c81e2b" stroke-width="2" marker-end="url(#arrowCrimson)" />
+
+              <!-- Alert Step 3: Graph API -->
+              <rect x="196" y="228" width="158" height="78" rx="9" fill="#ffffff" stroke="#c81e2b" stroke-width="1.5" />
+              <text x="275" y="248" text-anchor="middle" font-family="Prompt, sans-serif" font-size="12.2" font-weight="700" fill="#a61420">3. Graph API</text>
+              <text x="275" y="266" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="11.2" fill="#334155">Exchange Online</text>
+              <text x="275" y="284" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="11" fill="#475569">HTTPS Port 443 + Log</text>
+
+              <!-- Arrow Graph API -> Recipient -->
+              <line x1="192" y1="267" x2="152" y2="267" stroke="#c81e2b" stroke-width="2" marker-end="url(#arrowCrimson)" />
+
+              <!-- Alert Step 4: Recipient -->
+              <rect x="20" y="228" width="126" height="78" rx="9" fill="#0b2545" stroke="#0b2545" stroke-width="1.5" />
+              <text x="83" y="250" text-anchor="middle" font-family="Prompt, sans-serif" font-size="12.2" font-weight="700" fill="#ffffff">4. Email Inbox</text>
+              <text x="83" y="268" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="11" fill="#bfdbfe">แจ้งเตือน IT Admin</text>
+              <text x="83" y="285" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="11" fill="#fca5a5">และผู้ถือครองอัตโนมัติ</text>
+
+              <!-- Return arrow up to Users -->
+              <line x1="83" y1="226" x2="83" y2="172" stroke="#c81e2b" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrowCrimson)" />
+            </svg>
+          </div>
+        </article>
+      </div>
+
+      <!-- ── ROW 4: Technology Stack | Performance Metrics & Conclusion ── -->
+      <div class="row-4">
+        <!-- 8. เทคโนโลยีและเครื่องมือที่ใช้ -->
+        <article class="panel">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <span class="panel-badge">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+              </span>
+              <h2>เทคโนโลยีและเครื่องมือที่ใช้</h2>
+            </div>
+            <span class="panel-tag">Tech Stack</span>
+          </div>
+
+          <div class="tech-groups">
+            <div class="tech-row">
+              <div class="tech-cat">Front-End<small>ส่วนติดต่อผู้ใช้</small></div>
+              <div class="tech-chips">
+                <span class="tech-chip">
+                  <svg width="17" height="17" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#0f172a"/><path d="M8.5 16V8l8.8 11" stroke="#fff" stroke-width="1.8" fill="none"/><line x1="15.5" y1="8" x2="15.5" y2="13.5" stroke="#fff" stroke-width="1.8"/></svg>
+                  Next.js 15
+                </span>
+                <span class="tech-chip">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="1.6"><circle cx="12" cy="12" r="2.2" fill="#0284c7"/><ellipse cx="12" cy="12" rx="9" ry="3.8"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(120 12 12)"/></svg>
+                  React 19
+                </span>
+                <span class="tech-chip">
+                  <svg width="17" height="17" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="4" fill="#2563eb"/><text x="12" y="16.5" text-anchor="middle" font-family="Prompt, sans-serif" font-size="11" font-weight="800" fill="#fff">TS</text></svg>
+                  TypeScript
+                </span>
+                <span class="tech-chip">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="#0ea5e9"><path d="M12 6c-2.67 0-4.33 1.33-5 4 1-1.33 2.17-1.83 3.5-1.5.76.19 1.31.74 1.91 1.35.98 1 2.12 2.15 4.59 2.15 2.67 0 4.33-1.33 5-4-1 1.33-2.17 1.83-3.5 1.5-.76-.19-1.3-.74-1.91-1.35C15.61 7.15 14.47 6 12 6zM7 12c-2.67 0-4.33 1.33-5 4 1-1.33 2.17-1.83 3.5-1.5.76.19 1.3.74 1.91 1.35C8.39 16.85 9.53 18 12 18c2.67 0 4.33-1.33 5-4-1 1.33-2.17 1.83-3.5 1.5-.76-.19-1.3-.74-1.91-1.35C10.61 13.15 9.47 12 7 12z"/></svg>
+                  Tailwind CSS
+                </span>
+                <span class="tech-chip">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6"/></svg>
+                  qrcode.react
+                </span>
+              </div>
+            </div>
+
+            <div class="tech-row">
+              <div class="tech-cat">Back-End &amp; DB<small>เซิร์ฟเวอร์และข้อมูล</small></div>
+              <div class="tech-chips">
+                <span class="tech-chip">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="#15803d"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"/><text x="12" y="15" text-anchor="middle" font-family="Prompt, sans-serif" font-size="8.5" font-weight="800" fill="#fff">JS</text></svg>
+                  Node.js API Routes
+                </span>
+                <span class="tech-chip">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>
+                  PostgreSQL (UUID / JSONB)
+                </span>
+                <span class="tech-chip">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2.1"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  JWT &amp; bcrypt
+                </span>
+              </div>
+            </div>
+
+            <div class="tech-row">
+              <div class="tech-cat">Automation<small>แจ้งเตือนและพัฒนา</small></div>
+              <div class="tech-chips">
+                <span class="tech-chip">
+                  <svg width="16" height="16" viewBox="0 0 24 24"><rect x="2" y="2" width="9" height="9" fill="#f25022"/><rect x="13" y="2" width="9" height="9" fill="#7fba00"/><rect x="2" y="13" width="9" height="9" fill="#00a4ef"/><rect x="13" y="13" width="9" height="9" fill="#ffb900"/></svg>
+                  Microsoft Graph API
+                </span>
+                <span class="tech-chip">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c81e2b" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+                  Cron Job
+                </span>
+                <span class="tech-chip">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                  VS Code
+                </span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 9. ตัวชี้วัดประสิทธิภาพและสรุปผลการดำเนินงาน -->
+        <article class="panel">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <span class="panel-badge crimson">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+              </span>
+              <h2>ตัวชี้วัดประสิทธิภาพและสรุปผลการดำเนินงาน</h2>
+            </div>
+            <span class="panel-tag crimson">Evaluation &amp; Conclusion</span>
+          </div>
+
+          <table class="perf-table">
+            <thead>
+              <tr>
+                <th style="width: 37%">ปัจจัยชี้วัดประสิทธิภาพ (KPI)</th>
+                <th style="width: 26%">ก่อนใช้งานระบบ (AS-IS)</th>
+                <th style="width: 37%">หลังใช้งานระบบ (TO-BE)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="metric-name">ตรวจสอบข้อมูลอุปกรณ์ต่อรายการ</td>
+                <td class="before-val">เฉลี่ย 300 วินาที (5 นาที)</td>
+                <td class="after-val">เฉลี่ย 20 วินาที (QR Scan) <span class="gain-badge">ลดเวลา 93%</span></td>
+              </tr>
+              <tr>
+                <td class="metric-name">บันทึกเบิก-คืนไลเซนส์และคำนวณโควตา</td>
+                <td class="before-val">เฉลี่ย 150 วินาที / ครั้ง</td>
+                <td class="after-val">เฉลี่ย 30 วินาที / ครั้ง <span class="gain-badge">ลดเวลา 80%</span></td>
+              </tr>
+              <tr>
+                <td class="metric-name">สืบค้นประวัติย้อนหลังเพื่อตรวจสอบ</td>
+                <td class="before-val">มากกว่า 10 นาที (หลายไฟล์)</td>
+                <td class="after-val">น้อยกว่า 20 วินาที <span class="gain-badge">ลดเวลา 97%</span></td>
+              </tr>
+              <tr>
+                <td class="metric-name">การคุมโควตาและแจ้งเตือนวันหมดอายุ</td>
+                <td class="before-val">เสี่ยง Human Error / ไม่มีเตือน</td>
+                <td class="after-val">คำนวณและส่งอีเมลอัตโนมัติ <span class="gain-badge">แม่นยำ 100%</span></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="conclusion-box">
+            <span class="conclusion-pill">สรุปผล</span>
+            <p>
+              ระบบ <strong>BMSP ITAM</strong> ช่วยให้ฝ่ายไอทีของบริษัท แบงคอค เอ็มเอสพี จำกัด สืบค้นสถานะอุปกรณ์และสิทธิ์ซอฟต์แวร์ได้รวดเร็วแม่นยำ ลดข้อผิดพลาดจากการบันทึกด้วยมือ ป้องกันการจัดซื้อไลเซนส์ซ้ำซ้อน และลดความเสี่ยงสัญญาหมดอายุโดยไม่ทราบล่วงหน้า ช่วยยกระดับการกำกับดูแลทรัพยากรไอทีและการวางแผนงบประมาณอย่างเป็นรูปธรรม
+            </p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

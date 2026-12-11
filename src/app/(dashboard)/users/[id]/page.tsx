@@ -53,10 +53,10 @@ const DOC_TYPE_META: Record<
   AssetDocumentType,
   { label: string; variant: "emerald" | "sky" | "amber" | "slate" }
 > = {
-  BORROW_RETURN_FORM: { label: "ยืม-คืน", variant: "emerald" },
-  BORROW_FORM: { label: "ใบยืม", variant: "sky" },
-  RETURN_FORM: { label: "ใบคืน", variant: "amber" },
-  OTHER: { label: "อื่นๆ", variant: "slate" },
+  BORROW_RETURN_FORM: { label: "Borrow / Return", variant: "emerald" },
+  BORROW_FORM: { label: "Borrow Form", variant: "sky" },
+  RETURN_FORM: { label: "Return Form", variant: "amber" },
+  OTHER: { label: "Other", variant: "slate" },
 };
 
 function formatDocSize(bytes: number): string {
@@ -232,9 +232,9 @@ export default function UserDetailAssetsPage() {
       return;
     }
     const confirmed = await confirmAction({
-      title: "ยืนยันการจ่ายอุปกรณ์ฮาร์ดแวร์?",
-      text: `ต้องการจ่ายอุปกรณ์ ${selectedAssignHwIds.length} เครื่องให้ ${user?.full_name || "ผู้ใช้งานนี้"} ใช่หรือไม่`,
-      confirmText: "ยืนยันการจ่ายอุปกรณ์",
+      title: "Assign hardware assets?",
+      text: `Assign ${selectedAssignHwIds.length} device(s) to ${user?.full_name || "this user"}?`,
+      confirmText: "Confirm Assignment",
       variant: "primary",
     });
     if (!confirmed) return;
@@ -259,10 +259,10 @@ export default function UserDetailAssetsPage() {
       setAssignHwOpen(false);
       await loadData();
       const printNow = await confirmAction({
-        title: "จ่ายอุปกรณ์สำเร็จ!",
-        text: "ต้องการสร้างใบยืมอุปกรณ์ (PDF) สำหรับปริ้นเซ็นเลยหรือไม่?",
-        confirmText: "สร้างใบยืม (PDF)",
-        cancelText: "ไว้ทีหลัง",
+        title: "Hardware assigned!",
+        text: "Generate a printable Borrow Form (PDF) for signing now?",
+        confirmText: "Create Borrow Form (PDF)",
+        cancelText: "Later",
         variant: "primary",
       });
       if (printNow) {
@@ -273,7 +273,7 @@ export default function UserDetailAssetsPage() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
       setAssignHwError(msg);
-      await showError("จ่ายอุปกรณ์ไม่สำเร็จ", msg);
+      await showError("Assignment Failed", msg);
     } finally {
       setHwSaving(false);
     }
@@ -282,9 +282,9 @@ export default function UserDetailAssetsPage() {
   async function handleReturnHardwareBatch(hwIds: string[]) {
     if (hwIds.length === 0) return;
     const confirmed = await confirmAction({
-      title: "ยืนยันการรับคืนอุปกรณ์เข้าคลัง?",
-      text: `รับคืนอุปกรณ์ ${hwIds.length} รายการ (สถานะจะเปลี่ยนเป็น IN_STOCK)`,
-      confirmText: "ยืนยันรับคืน",
+      title: "Return hardware to stock?",
+      text: `Return ${hwIds.length} item(s) to inventory (status will change to IN_STOCK).`,
+      confirmText: "Confirm Return",
       variant: "warning",
     });
     if (!confirmed) return;
@@ -305,10 +305,10 @@ export default function UserDetailAssetsPage() {
       if (!res.ok) throw new Error(data.error || "Failed to return hardware");
       await loadData();
       const printNow = await confirmAction({
-        title: "รับคืนอุปกรณ์สำเร็จ!",
-        text: "ต้องการสร้างใบคืนอุปกรณ์ (PDF) สำหรับปริ้นเซ็นเลยหรือไม่?",
-        confirmText: "สร้างใบคืน (PDF)",
-        cancelText: "ไว้ทีหลัง",
+        title: "Hardware returned!",
+        text: "Generate a printable Return Form (PDF) for signing now?",
+        confirmText: "Create Return Form (PDF)",
+        cancelText: "Later",
         variant: "primary",
       });
       if (printNow) {
@@ -319,7 +319,7 @@ export default function UserDetailAssetsPage() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
       setError(msg);
-      await showError("รับคืนอุปกรณ์ไม่สำเร็จ", msg);
+      await showError("Return Failed", msg);
     } finally {
       setReturningHw(false);
     }
@@ -349,9 +349,9 @@ export default function UserDetailAssetsPage() {
 
   async function handleDeleteDocument(doc: AssetDocumentRecord) {
     const confirmed = await confirmAction({
-      title: "ยืนยันการลบเอกสารแนบ?",
-      text: `ต้องการลบเอกสาร "${doc.title}" (${doc.file_name}) ใช่หรือไม่`,
-      confirmText: "ยืนยันลบ",
+      title: "Delete attached document?",
+      text: `Are you sure you want to delete "${doc.title}" (${doc.file_name})?`,
+      confirmText: "Confirm Delete",
       variant: "danger",
     });
     if (!confirmed) return;
@@ -361,13 +361,13 @@ export default function UserDetailAssetsPage() {
         method: "DELETE",
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "ไม่สามารถลบเอกสารได้");
+      if (!res.ok) throw new Error(data.error || "Failed to delete document");
       await loadData();
-      await showSuccess("ลบเอกสารเรียบร้อยแล้ว");
+      await showSuccess("Document deleted successfully");
     } catch (err) {
       await showError(
-        "ลบเอกสารไม่สำเร็จ",
-        err instanceof Error ? err.message : "เกิดข้อผิดพลาด"
+        "Delete Failed",
+        err instanceof Error ? err.message : "Something went wrong"
       );
     }
   }
@@ -432,9 +432,9 @@ export default function UserDetailAssetsPage() {
       return;
     }
     const confirmed = await confirmAction({
-      title: "ยืนยันการเบิกสิทธิ์ซอฟต์แวร์?",
-      text: `ต้องการเบิก ${selectedEntries.length} รายการให้ ${user?.full_name || "ผู้ใช้งานนี้"} ใช่หรือไม่`,
-      confirmText: "ยืนยันการเบิกสิทธิ์",
+      title: "Confirm software license checkout?",
+      text: `Check out ${selectedEntries.length} license(s) to ${user?.full_name || "this user"}?`,
+      confirmText: "Confirm Checkout",
       variant: "primary",
     });
     if (!confirmed) return;
@@ -461,11 +461,11 @@ export default function UserDetailAssetsPage() {
       if (!res.ok) throw new Error(data.error || "Check-out failed");
       setCheckoutOpen(false);
       await loadData();
-      await showSuccess("เบิกสิทธิ์ซอฟต์แวร์สำเร็จ");
+      await showSuccess("Software licenses checked out");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
       setCheckoutError(msg);
-      await showError("เบิกสิทธิ์ไม่สำเร็จ", msg);
+      await showError("Checkout Failed", msg);
     } finally {
       setCheckoutSaving(false);
     }
@@ -492,9 +492,9 @@ export default function UserDetailAssetsPage() {
     e.preventDefault();
     if (selectedReturnAssignIds.length === 0) return;
     const confirmed = await confirmAction({
-      title: "ยืนยันการรับคืนสิทธิ์ซอฟต์แวร์?",
-      text: `รับคืนสิทธิ์จำนวน ${selectedReturnAssignIds.length} รายการ`,
-      confirmText: "ยืนยันรับคืน",
+      title: "Confirm software license check-in?",
+      text: `Check in ${selectedReturnAssignIds.length} license assignment(s)?`,
+      confirmText: "Confirm Check-in",
       variant: "warning",
     });
     if (!confirmed) return;
@@ -516,14 +516,14 @@ export default function UserDetailAssetsPage() {
       setBatchCheckinOpen(false);
       setBatchCheckinNotes("");
       await loadData();
-      await showSuccess("รับคืนสิทธิ์ซอฟต์แวร์สำเร็จ");
+      await showSuccess("Software licenses checked in");
       if (Array.isArray(data.licenses) && data.licenses.length > 0) {
         setReminderLicenses(data.licenses);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
       setBatchCheckinError(msg);
-      await showError("รับคืนสิทธิ์ไม่สำเร็จ", msg);
+      await showError("Check-in Failed", msg);
     } finally {
       setBatchCheckinSaving(false);
     }
@@ -857,7 +857,7 @@ export default function UserDetailAssetsPage() {
                           onChange={() => toggleReturnAssign(a.id)}
                           title={
                             isOem
-                              ? "OEM ผูกติดเครื่องถาวร ไม่สามารถ Check-in ได้"
+                              ? "OEM license is permanently bound to hardware and cannot be checked in"
                               : undefined
                           }
                           aria-label={`Select ${a.license_name}`}
@@ -922,7 +922,7 @@ export default function UserDetailAssetsPage() {
                           (isOem ? (
                             <span
                               className="inline-flex items-center gap-1 text-[11px] text-amber-700 font-medium"
-                              title="ผูกติดเครื่องถาวร (OEM)"
+                              title="Permanently bound to hardware (OEM)"
                             >
                               <Lock className="h-3 w-3" />
                               OEM Lock
@@ -962,7 +962,7 @@ export default function UserDetailAssetsPage() {
           <div className="flex items-center gap-2">
             <FileCheck2 className="h-4 w-4 text-emerald-600" />
             <h2 className="text-sm font-semibold text-slate-900">
-              Signed Borrow / Return Forms (เอกสารยืม-คืนที่เซ็นแล้ว) ({documents.length})
+              Signed Borrow / Return Forms ({documents.length})
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -989,7 +989,7 @@ export default function UserDetailAssetsPage() {
 
         {documents.length === 0 ? (
           <div className="p-8 text-center text-xs text-slate-600">
-            ยังไม่มีเอกสารยืม-คืนที่อัปโหลดเก็บไว้ — สามารถกดปุ่ม Create PDF Form เพื่อปริ้นเซ็นแล้วแนบเก็บที่นี่ได้
+            No signed forms uploaded yet — click Create PDF Form to print, sign, and archive it here.
           </div>
         ) : (
           <>
@@ -1097,7 +1097,7 @@ export default function UserDetailAssetsPage() {
         open={assignHwOpen}
         onClose={() => setAssignHwOpen(false)}
         title={`Assign Hardware: ${user.full_name}`}
-        subtitle="เลือกจ่ายอุปกรณ์หลายเครื่องพร้อมกัน (Multi-select)"
+        subtitle="Select multiple hardware devices to assign at once"
         maxWidthClass="max-w-2xl"
       >
         <form onSubmit={handleBatchAssignHardware} className="space-y-4">
@@ -1222,7 +1222,7 @@ export default function UserDetailAssetsPage() {
         open={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
         title={`Check-out Licenses: ${user.full_name}`}
-        subtitle="เลือกเบิกสิทธิ์หลายซอฟต์แวร์พร้อมกัน (Multi-select)"
+        subtitle="Select multiple software licenses to check out at once"
         maxWidthClass="max-w-3xl"
       >
         <form onSubmit={handleBatchCheckoutLicenses} className="space-y-4">
@@ -1304,10 +1304,10 @@ export default function UserDetailAssetsPage() {
                           </span>
                           <div className="flex items-center gap-1.5">
                             {alreadyHeldByUser && (
-                              <Badge variant="amber">ถือครองอยู่แล้ว</Badge>
+                              <Badge variant="amber">Already Assigned</Badge>
                             )}
                             {!alreadyHeldByUser && noKeysAvailable && (
-                              <Badge variant="rose">คีย์หมด</Badge>
+                              <Badge variant="rose">No Keys Left</Badge>
                             )}
                             <Badge variant={isOem ? "amber" : "sky"}>
                               {lic.license_type}
@@ -1330,7 +1330,7 @@ export default function UserDetailAssetsPage() {
                             Bind Hardware{" "}
                             {isOem && (
                               <span className="text-rose-500">
-                                * (บังคับ OEM)
+                                * (Required for OEM)
                               </span>
                             )}
                           </label>
@@ -1358,7 +1358,7 @@ export default function UserDetailAssetsPage() {
                                       disabled={bound}
                                     >
                                       {h.asset_tag} · {h.name}
-                                      {bound ? " (ผูกไลเซนส์นี้แล้ว)" : ""}
+                                      {bound ? " (Already bound)" : ""}
                                     </option>
                                   );
                                 })}
@@ -1380,7 +1380,7 @@ export default function UserDetailAssetsPage() {
                                       disabled={bound}
                                     >
                                       {h.asset_tag} · {h.name}
-                                      {bound ? " (ผูกไลเซนส์นี้แล้ว)" : ""}
+                                      {bound ? " (Already bound)" : ""}
                                     </option>
                                   );
                                 })}
@@ -1412,7 +1412,7 @@ export default function UserDetailAssetsPage() {
                                 className="input-dark py-1.5 text-xs font-mono"
                               >
                                 <option value="">
-                                  -- เลือกคีย์ (ว่าง {availableKeys.length}) --
+                                  -- Select key ({availableKeys.length} available) --
                                 </option>
                                 {availableKeys.map((k) => (
                                   <option key={k} value={k}>

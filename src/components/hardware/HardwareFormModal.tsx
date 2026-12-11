@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ImagePlus, Trash2 } from "lucide-react";
 import type {
   CategoryRecord,
   HardwareAssetRecord,
   HardwareLifecycleStatus,
   UserRecord,
 } from "@/types/itam";
-import { toInputDate } from "@/lib/utils";
+import { formatTHB, toInputDate } from "@/lib/utils";
+import { calculateDepreciation } from "@/lib/depreciation";
 import { confirmAction, showError, showSuccess } from "@/lib/swal";
 import { Modal } from "@/components/ui/Modal";
 import { JsonbSpecEditor } from "@/components/hardware/JsonbSpecEditor";
@@ -47,7 +49,11 @@ export function HardwareFormModal({
   const [assignedToUserId, setAssignedToUserId] = useState("");
   const [purchaseDate, setPurchaseDate] = useState("");
   const [purchaseCost, setPurchaseCost] = useState("0");
+  const [usefulLifeYears, setUsefulLifeYears] = useState("3");
+  const [salvageValue, setSalvageValue] = useState("1");
   const [warrantyExpiryDate, setWarrantyExpiryDate] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [notes, setNotes] = useState("");
   const [specs, setSpecs] = useState<Array<{ key: string; value: string }>>([]);
   const [saving, setSaving] = useState(false);
@@ -66,7 +72,12 @@ export function HardwareFormModal({
       setAssignedToUserId(asset.assigned_to_user_id || "");
       setPurchaseDate(toInputDate(asset.purchase_date));
       setPurchaseCost(String(asset.purchase_cost ?? 0));
+      setUsefulLifeYears(
+        String(asset.useful_life_years ?? (isOfficeAsset ? 5 : 3))
+      );
+      setSalvageValue(String(asset.salvage_value ?? 1));
       setWarrantyExpiryDate(toInputDate(asset.warranty_expiry_date));
+      setImageUrl(asset.image_url || "");
       setNotes(asset.notes || "");
       const entries = Object.entries(asset.specifications || {}).map(
         ([key, value]) => ({ key, value: String(value ?? "") })
@@ -87,7 +98,10 @@ export function HardwareFormModal({
       setAssignedToUserId("");
       setPurchaseDate(new Date().toISOString().slice(0, 10));
       setPurchaseCost("0");
+      setUsefulLifeYears(isOfficeAsset ? "5" : "3");
+      setSalvageValue("1");
       setWarrantyExpiryDate("");
+      setImageUrl("");
       setNotes("");
       const templateKeys = Array.isArray(firstCat?.spec_template)
         ? firstCat.spec_template
@@ -116,18 +130,44 @@ export function HardwareFormModal({
     });
   }
 
+  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+    setError(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/hardware/upload-image", {
+        method: "POST",
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to upload image");
+      setImageUrl(data.imageUrl);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Failed to upload image";
+      setError(msg);
+      await showError("Image Upload Failed", msg);
+    } finally {
+      setUploadingImage(false);
+      e.target.value = "";
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const confirmed = await confirmAction({
       title: asset
         ? isOfficeAsset
-          ? "ยืนยันการแก้ไขข้อมูลครุภัณฑ์สำนักงาน?"
-          : "ยืนยันการแก้ไขข้อมูลฮาร์ดแวร์?"
+          ? "Save changes to this office asset?"
+          : "Save changes to this hardware asset?"
         : isOfficeAsset
-          ? "ยืนยันการเพิ่มครุภัณฑ์สำนักงานใหม่?"
-          : "ยืนยันการเพิ่มฮาร์ดแวร์ใหม่?",
+          ? "Add new office asset?"
+          : "Add new hardware asset?",
       text: `${assetTag.trim()} · ${name.trim()}`,
-      confirmText: asset ? "บันทึกการแก้ไข" : "บันทึกข้อมูล",
+      confirmText: asset ? "Save Changes" : "Save Asset",
       variant: "primary",
     });
     if (!confirmed) return;
@@ -153,7 +193,10 @@ export function HardwareFormModal({
         assigned_to_user_id: assignedToUserId || null,
         purchase_date: purchaseDate,
         purchase_cost: Number(purchaseCost) || 0,
+        useful_life_years: Math.max(1, Number(usefulLifeYears) || (isOfficeAsset ? 5 : 3)),
+        salvage_value: Math.max(0, Number(salvageValue) || 0),
         warranty_expiry_date: warrantyExpiryDate || null,
+        image_url: imageUrl.trim() || null,
         notes: notes || null,
       };
 
@@ -172,16 +215,16 @@ export function HardwareFormModal({
       await showSuccess(
         asset
           ? isOfficeAsset
-            ? "อัปเดตข้อมูลครุภัณฑ์สำเร็จ"
-            : "อัปเดตข้อมูลฮาร์ดแวร์สำเร็จ"
+            ? "Office asset updated"
+            : "Hardware asset updated"
           : isOfficeAsset
-            ? "เพิ่มครุภัณฑ์สำนักงานสำเร็จ"
-            : "เพิ่มฮาร์ดแวร์สำเร็จ"
+            ? "Office asset added"
+            : "Hardware asset added"
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
       setError(msg);
-      await showError("บันทึกไม่สำเร็จ", msg);
+      await showError("Save Failed", msg);
     } finally {
       setSaving(false);
     }
@@ -201,11 +244,11 @@ export function HardwareFormModal({
       subtitle={
         asset
           ? isOfficeAsset
-            ? "อัปเดตข้อมูลครุภัณฑ์สำนักงาน ขนาด/วัสดุ และสถานที่ตั้ง"
-            : "อัปเดตข้อมูลฮาร์ดแวร์ สเปก และการรับประกัน"
+            ? "Update office asset details, dimensions, materials, and location"
+            : "Update hardware details, specifications, and warranty"
           : isOfficeAsset
-            ? "ลงทะเบียนโต๊ะ ตู้ เก้าอี้ หรือครุภัณฑ์สำนักงานใหม่เข้าสู่ระบบ"
-            : "ลงทะเบียนอุปกรณ์ฮาร์ดแวร์ใหม่เข้าสู่ระบบ"
+            ? "Register a new desk, cabinet, chair, or office furniture item"
+            : "Register a new hardware device into the inventory"
       }
       maxWidthClass="max-w-3xl"
     >
@@ -216,10 +259,59 @@ export function HardwareFormModal({
           </div>
         )}
 
-        {/* Section 1: Basic Info */}
+        {/* Section 1: Basic Info & Photo */}
         <div className="surface-subtle p-4 space-y-3">
           <div className="text-xs font-semibold text-slate-800">
-            ข้อมูลพื้นฐาน (Basic Information)
+            Basic Information &amp; Photo
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3.5 rounded-xl border border-slate-200/80 bg-white p-3">
+            <div className="aspect-[4/3] w-28 shrink-0 overflow-hidden rounded-lg border border-slate-200/80 bg-[#f6f8fa] flex items-center justify-center">
+              {imageUrl ? (
+                <img
+                  src={imageUrl}
+                  alt="Asset preview"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <ImagePlus className="h-6 w-6 text-slate-300" />
+              )}
+            </div>
+            <div className="flex-1 min-w-0 space-y-2 w-full">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="btn-secondary px-3 py-1.5 text-xs cursor-pointer">
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  <span>{uploadingImage ? "Uploading..." : "Upload Photo"}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleImageUpload}
+                    disabled={uploadingImage}
+                    className="sr-only"
+                  />
+                </label>
+                {imageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setImageUrl("")}
+                    className="btn-danger px-2.5 py-1.5 text-xs"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Remove</span>
+                  </button>
+                )}
+              </div>
+              <input
+                type="text"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                placeholder="/images/assets/laptop-thinkpad.jpg or image URL"
+                className="input-dark text-xs py-1.5"
+              />
+              <p className="text-[11px] text-slate-500">
+                Supports .jpg, .png, .webp up to 8 MB (defaults to category photo if left blank)
+              </p>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -284,7 +376,7 @@ export function HardwareFormModal({
                 value={serialNumber}
                 onChange={(e) => setSerialNumber(e.target.value)}
                 placeholder={
-                  isOfficeAsset ? "Optional (ไม่บังคับสำหรับโต๊ะ/ตู้)" : ""
+                  isOfficeAsset ? "Optional for office furniture" : ""
                 }
                 className="input-dark font-mono"
               />
@@ -300,10 +392,10 @@ export function HardwareFormModal({
                 }
                 className="input-dark"
               >
-                <option value="IN_STOCK">In Stock (พร้อมใช้)</option>
-                <option value="IN_USE">In Use (ใช้งานอยู่)</option>
-                <option value="MAINTENANCE">Maintenance (ส่งซ่อม)</option>
-                <option value="RETIRED">Retired (ปลดระวาง)</option>
+                <option value="IN_STOCK">In Stock</option>
+                <option value="IN_USE">In Use</option>
+                <option value="MAINTENANCE">Maintenance</option>
+                <option value="RETIRED">Retired</option>
               </select>
             </div>
           </div>
@@ -312,7 +404,7 @@ export function HardwareFormModal({
         {/* Section 2: Location & Assignment */}
         <div className="surface-subtle p-4 space-y-3">
           <div className="text-xs font-semibold text-slate-800">
-            สถานที่และผู้ถือครอง (Location &amp; Assignment)
+            Location &amp; Assignment
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -330,7 +422,7 @@ export function HardwareFormModal({
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                Assigned Holder (ผู้ถือครอง)
+                Assigned Holder
               </label>
               <select
                 value={assignedToUserId}
@@ -350,10 +442,10 @@ export function HardwareFormModal({
           </div>
         </div>
 
-        {/* Section 3: Purchase & Warranty */}
+        {/* Section 3: Purchase, Warranty & Depreciation */}
         <div className="surface-subtle p-4 space-y-3">
           <div className="text-xs font-semibold text-slate-800">
-            การจัดซื้อและการรับประกัน (Purchase &amp; Warranty)
+            Purchase, Warranty &amp; Depreciation
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -371,7 +463,7 @@ export function HardwareFormModal({
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                Cost (THB)
+                Purchase Cost (THB)
               </label>
               <input
                 type="number"
@@ -394,12 +486,68 @@ export function HardwareFormModal({
               />
             </div>
           </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Useful Life (Years)
+              </label>
+              <input
+                type="number"
+                min="1"
+                max="50"
+                step="1"
+                value={usefulLifeYears}
+                onChange={(e) => setUsefulLifeYears(e.target.value)}
+                className="input-dark"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Salvage Value (THB)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={salvageValue}
+                onChange={(e) => setSalvageValue(e.target.value)}
+                className="input-dark"
+              />
+            </div>
+          </div>
+
+          {Number(purchaseCost) > 0 && (() => {
+            const preview = calculateDepreciation({
+              purchaseCost,
+              purchaseDate,
+              usefulLifeYears: Number(usefulLifeYears) || 3,
+              salvageValue: Number(salvageValue) || 0,
+            });
+            return (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50/60 px-3 py-2 text-xs text-slate-700">
+                <span>
+                  Straight-Line:{" "}
+                  <strong className="font-semibold text-blue-700 tabular-nums">
+                    {formatTHB(preview.annualDepreciation)} / yr
+                  </strong>{" "}
+                  ({formatTHB(preview.monthlyDepreciation)} / mo)
+                </span>
+                <span>
+                  Current NBV:{" "}
+                  <strong className="font-semibold text-slate-900 tabular-nums">
+                    {formatTHB(preview.netBookValue)}
+                  </strong>
+                </span>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Section 4: Specifications & Notes */}
         <div className="surface-subtle p-4 space-y-3">
           <div className="text-xs font-semibold text-slate-800">
-            สเปกและหมายเหตุ (Specifications &amp; Notes)
+            Specifications &amp; Notes
           </div>
 
           <JsonbSpecEditor specs={specs} onChange={setSpecs} />
@@ -418,8 +566,8 @@ export function HardwareFormModal({
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-200/60">
-          <span className="text-xs text-slate-600">
-            <span className="text-rose-500">*</span> จำเป็นต้องกรอก
+          <span className="text-xs text-slate-500">
+            <span className="text-rose-500">*</span> Required fields
           </span>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onClose} className="btn-secondary">

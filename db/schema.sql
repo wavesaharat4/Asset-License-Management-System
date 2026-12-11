@@ -1,3 +1,8 @@
+-- ============================================================================
+-- BMSP ITAM — Initial Database Schema (PostgreSQL / Supabase)
+-- Clean create-only schema with all 9 tables, indexes, and default categories.
+-- ============================================================================
+
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 -- 1. users (ผู้ใช้งานและพนักงาน)
@@ -39,7 +44,10 @@ CREATE TABLE IF NOT EXISTS hardware_assets (
   assigned_to_user_id   UUID REFERENCES users(id) ON DELETE SET NULL,
   purchase_date         DATE NOT NULL,
   purchase_cost         NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  useful_life_years     INTEGER NOT NULL DEFAULT 3 CHECK (useful_life_years >= 1),
+  salvage_value         NUMERIC(12, 2) NOT NULL DEFAULT 1 CHECK (salvage_value >= 0),
   warranty_expiry_date  DATE,
+  image_url             TEXT,
   notes                 TEXT,
   is_deleted            BOOLEAN NOT NULL DEFAULT FALSE,
   deleted_at            TIMESTAMPTZ,
@@ -51,30 +59,9 @@ CREATE INDEX IF NOT EXISTS idx_hardware_status_deleted ON hardware_assets(lifecy
 CREATE INDEX IF NOT EXISTS idx_hardware_warranty ON hardware_assets(warranty_expiry_date);
 CREATE INDEX IF NOT EXISTS idx_hardware_holder ON hardware_assets(assigned_to_user_id);
 CREATE INDEX IF NOT EXISTS idx_hardware_specs_gin ON hardware_assets USING GIN (specifications);
-
--- Safe migration if an existing database still has the legacy 5-stage CHECK constraint
-DO $$
-BEGIN
-  IF EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid = 'hardware_assets'::regclass
-      AND contype = 'c'
-      AND pg_get_constraintdef(oid) LIKE '%ACQUIRE%'
-  ) THEN
-    ALTER TABLE hardware_assets DROP CONSTRAINT IF EXISTS hardware_assets_lifecycle_status_check;
-    UPDATE hardware_assets SET lifecycle_status = CASE lifecycle_status
-      WHEN 'PLAN' THEN 'IN_STOCK'
-      WHEN 'ACQUIRE' THEN 'IN_STOCK'
-      WHEN 'COMMISSION' THEN 'IN_USE'
-      WHEN 'MAINTAIN' THEN 'MAINTENANCE'
-      WHEN 'RETIRE' THEN 'RETIRED'
-      ELSE 'IN_STOCK'
-    END;
-    ALTER TABLE hardware_assets ALTER COLUMN lifecycle_status SET DEFAULT 'IN_STOCK';
-    ALTER TABLE hardware_assets ADD CONSTRAINT hardware_assets_lifecycle_status_check
-      CHECK (lifecycle_status IN ('IN_STOCK', 'IN_USE', 'MAINTENANCE', 'RETIRED'));
-  END IF;
-END $$;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_hardware_serial_number_not_null
+  ON hardware_assets(serial_number)
+  WHERE serial_number IS NOT NULL AND serial_number <> '';
 
 -- 4. hardware_logs (ประวัติการถือครอง การเปลี่ยนสถานะ และการส่งซ่อมบำรุง)
 CREATE TABLE IF NOT EXISTS hardware_logs (
@@ -137,17 +124,14 @@ CREATE TABLE IF NOT EXISTS license_assignments (
 CREATE INDEX IF NOT EXISTS idx_license_assign_active ON license_assignments(license_id, is_active);
 CREATE INDEX IF NOT EXISTS idx_license_assign_user ON license_assignments(user_id, is_active);
 CREATE INDEX IF NOT EXISTS idx_license_assign_hw ON license_assignments(hardware_id, is_active);
-
 CREATE UNIQUE INDEX IF NOT EXISTS uq_license_assign_active_hw
   ON license_assignments(license_id, hardware_id)
   WHERE is_active = TRUE AND hardware_id IS NOT NULL;
 
-DROP INDEX IF EXISTS uq_license_assign_active_key;
-
 -- 7. alert_logs (ประวัติการส่งอีเมลแจ้งเตือนวันหมดอายุอัตโนมัติ ป้องกันส่งซ้ำ)
 CREATE TABLE IF NOT EXISTS alert_logs (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  target_type     VARCHAR(30) NOT NULL CHECK (target_type IN ('HARDWARE_WARRANTY', 'SOFTWARE_LICENSE')),
+  target_type     VARCHAR(30) NOT NULL CHECK (target_type IN ('HARDWARE_WARRANTY', 'OFFICE_ASSET_WARRANTY', 'SOFTWARE_LICENSE')),
   target_id       UUID NOT NULL,
   target_name     VARCHAR(150) NOT NULL,
   threshold_days  INTEGER NOT NULL CHECK (threshold_days IN (30, 15, 7)),
@@ -162,8 +146,6 @@ CREATE TABLE IF NOT EXISTS alert_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_alert_logs_sent ON alert_logs(sent_at DESC);
-
-ALTER TABLE alert_logs ALTER COLUMN recipient_email TYPE TEXT;
 
 -- 8. asset_documents (เอกสารใบยืม-คืนที่เซ็นแล้ว และไฟล์แนบ PDF/รูปภาพประจำพนักงาน)
 CREATE TABLE IF NOT EXISTS asset_documents (
@@ -184,28 +166,15 @@ CREATE TABLE IF NOT EXISTS asset_documents (
 
 CREATE INDEX IF NOT EXISTS idx_asset_documents_user ON asset_documents(user_id, created_at DESC);
 
--- Safe migration for OFFICE_ASSET support (desks, cabinets, office furniture)
-DO $$
-BEGIN
-  IF EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid = 'categories'::regclass
-      AND contype = 'c'
-      AND pg_get_constraintdef(oid) NOT LIKE '%OFFICE_ASSET%'
-  ) THEN
-    ALTER TABLE categories DROP CONSTRAINT IF EXISTS categories_type_check;
-    ALTER TABLE categories ADD CONSTRAINT categories_type_check
-      CHECK (type IN ('HARDWARE', 'SOFTWARE', 'OFFICE_ASSET'));
-  END IF;
-END $$;
+-- 9. system_settings (การตั้งค่าระบบ เช่น อีเมลผู้รับแจ้งเตือนหลัก)
+CREATE TABLE IF NOT EXISTS system_settings (
+  key             VARCHAR(100) PRIMARY KEY,
+  value           TEXT NOT NULL,
+  updated_by      UUID REFERENCES users(id) ON DELETE SET NULL,
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
-ALTER TABLE hardware_assets ALTER COLUMN serial_number DROP NOT NULL;
-ALTER TABLE hardware_assets DROP CONSTRAINT IF EXISTS hardware_assets_serial_number_key;
-
-CREATE UNIQUE INDEX IF NOT EXISTS uq_hardware_serial_number_not_null
-  ON hardware_assets(serial_number)
-  WHERE serial_number IS NOT NULL AND serial_number <> '';
-
+-- Default Office Asset categories
 INSERT INTO categories (name, type, description, spec_template)
 VALUES
   ('Office Desk', 'OFFICE_ASSET', 'โต๊ะทำงานและโต๊ะประชุม', '["Dimensions","Material","Color","Brand"]'::jsonb),

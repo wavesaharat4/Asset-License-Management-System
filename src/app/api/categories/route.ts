@@ -5,7 +5,7 @@ import { requireAdmin, requireAuth } from "@/lib/auth";
 import type { CategoryRecord } from "@/types/itam";
 
 const categorySchema = z.object({
-  name: z.string().trim().min(2, "กรุณาระบุชื่อหมวดหมู่").max(100),
+  name: z.string().trim().min(2, "Category name is required").max(100),
   type: z.enum(["HARDWARE", "SOFTWARE", "OFFICE_ASSET"]),
   description: z.string().trim().max(500).optional().nullable(),
   spec_template: z.array(z.string().trim().min(1)).default([]),
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     const parsed = categorySchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "ข้อมูลหมวดหมู่ไม่ถูกต้อง" },
+        { error: parsed.error.issues[0]?.message ?? "Invalid category data" },
         { status: 400 }
       );
     }
@@ -65,11 +65,11 @@ export async function POST(request: Request) {
     const pgErr = err as { code?: string };
     if (pgErr.code === "23505") {
       return NextResponse.json(
-        { error: "ชื่อหมวดหมู่นี้มีอยู่ในระบบแล้ว" },
+        { error: "A category with this name already exists" },
         { status: 409 }
       );
     }
     console.error("Create category error:", err);
-    return NextResponse.json({ error: "ไม่สามารถสร้างหมวดหมู่ได้" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to create category" }, { status: 500 });
   }
 }

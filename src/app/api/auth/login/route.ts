@@ -6,8 +6,8 @@ import { SESSION_COOKIE_NAME, signSessionToken } from "@/lib/jwt";
 import type { SessionUser, UserRole } from "@/types/itam";
 
 const loginSchema = z.object({
-  email: z.string().trim().email("รูปแบบอีเมลไม่ถูกต้อง"),
-  password: z.string().min(1, "กรุณาระบุรหัสผ่าน"),
+  email: z.string().trim().email("Invalid email format"),
+  password: z.string().min(1, "Password is required"),
 });
 
 interface DbUserRow {
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "ข้อมูลเข้าสู่ระบบไม่ถูกต้อง" },
+        { error: parsed.error.issues[0]?.message ?? "Invalid login credentials" },
         { status: 400 }
       );
     }
@@ -45,14 +45,14 @@ export async function POST(request: Request) {
     const dbUser = res.rows[0];
     if (!dbUser) {
       return NextResponse.json(
-        { error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" },
+        { error: "Invalid email or password" },
         { status: 401 }
       );
     }
 
     if (!dbUser.is_active) {
       return NextResponse.json(
-        { error: "บัญชีผู้ใช้นี้ถูกระงับการใช้งาน กรุณาติดต่อผู้ดูแลระบบ IT" },
+        { error: "This account has been deactivated. Please contact IT Admin." },
         { status: 403 }
       );
     }
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     const valid = await verifyPassword(parsed.data.password, dbUser.password_hash);
     if (!valid) {
       return NextResponse.json(
-        { error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" },
+        { error: "Invalid email or password" },
         { status: 401 }
       );
     }
@@ -89,7 +89,7 @@ export async function POST(request: Request) {
   } catch (err) {
     console.error("Login error:", err);
     return NextResponse.json(
-      { error: "ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาตรวจสอบ PostgreSQL" },
+      { error: "Unable to connect to the database. Please check PostgreSQL." },
       { status: 500 }
     );
   }

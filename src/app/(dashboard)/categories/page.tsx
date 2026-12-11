@@ -91,10 +91,10 @@ export default function CategoriesPage() {
     e.preventDefault();
     const confirmed = await confirmAction({
       title: editingCat
-        ? "ยืนยันการแก้ไขหมวดหมู่?"
-        : "ยืนยันการเพิ่มหมวดหมู่ใหม่?",
+        ? "Save changes to this category?"
+        : "Add new category?",
       text: `${name.trim()} (${type})`,
-      confirmText: editingCat ? "บันทึกการแก้ไข" : "บันทึกข้อมูล",
+      confirmText: editingCat ? "Save Changes" : "Save Category",
       variant: "primary",
     });
     if (!confirmed) return;
@@ -120,13 +120,13 @@ export default function CategoriesPage() {
       setModalOpen(false);
       await loadCategories();
       await showSuccess(
-        editingCat ? "อัปเดตหมวดหมู่สำเร็จ" : "เพิ่มหมวดหมู่สำเร็จ"
+        editingCat ? "Category updated successfully" : "Category added successfully"
       );
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : "Failed to save category";
       setError(msg);
-      await showError("บันทึกไม่สำเร็จ", msg);
+      await showError("Save Failed", msg);
     } finally {
       setSaving(false);
     }
@@ -134,9 +134,9 @@ export default function CategoriesPage() {
 
   async function handleDelete(c: CategoryRecord) {
     const confirmed = await confirmAction({
-      title: "ยืนยันการลบหมวดหมู่?",
-      text: `ต้องการลบหมวดหมู่ "${c.name}" ใช่หรือไม่`,
-      confirmText: "ยืนยันลบ",
+      title: "Delete this category?",
+      text: `Are you sure you want to delete "${c.name}"?`,
+      confirmText: "Confirm Delete",
       variant: "danger",
     });
     if (!confirmed) return;
@@ -147,11 +147,11 @@ export default function CategoriesPage() {
     if (!res.ok) {
       const msg = data.error || "Failed to delete category";
       setError(msg);
-      await showError("ลบหมวดหมู่ไม่สำเร็จ", msg);
+      await showError("Delete Failed", msg);
       return;
     }
     await loadCategories();
-    await showSuccess("ลบหมวดหมู่สำเร็จ");
+    await showSuccess("Category deleted successfully");
   }
 
   const hwCount = categories.filter((c) => c.type === "HARDWARE").length;
@@ -169,42 +169,22 @@ export default function CategoriesPage() {
   });
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="page-shell">
+      <div className="page-header">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-            Categories
-          </h1>
-          <p className="text-sm text-slate-600 mt-0.5">
-            Hardware, office furniture &amp; software categories (กำหนดหมวดหมู่และเทมเพลตสเปก)
+          <h1 className="page-title">Categories</h1>
+          <p className="page-subtitle">
+            Hardware, office furniture, and software categories with default spec templates
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => openNewModal("HARDWARE")}
-            className="btn-primary"
-          >
-            <Plus className="h-4 w-4" />
-            Add Hardware
-          </button>
-          <button
-            type="button"
-            onClick={() => openNewModal("OFFICE_ASSET")}
-            className="btn-secondary"
-          >
-            <Plus className="h-4 w-4" />
-            Add Office Asset
-          </button>
-          <button
-            type="button"
-            onClick={() => openNewModal("SOFTWARE")}
-            className="btn-secondary"
-          >
-            <Plus className="h-4 w-4" />
-            Add Software
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => openNewModal("HARDWARE")}
+          className="btn-primary"
+        >
+          <Plus className="h-4 w-4" />
+          Add Category
+        </button>
       </div>
 
       {/* Filter Tabs + Search */}
@@ -219,8 +199,8 @@ export default function CategoriesPage() {
               onClick={() => setTypeFilter("ALL")}
               className={`rounded-xl px-3 py-1.5 text-xs font-medium border transition-colors ${
                 typeFilter === "ALL"
-                  ? "bg-slate-900/90 border-slate-900/90 text-white shadow-sm backdrop-blur-sm"
-                  : "bg-white/85 border-slate-300/90 text-slate-700 hover:border-slate-400 hover:bg-white backdrop-blur-md"
+                  ? "bg-blue-600 border-blue-600 text-white"
+                  : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50"
               }`}
             >
               All ({categories.length})
@@ -230,8 +210,8 @@ export default function CategoriesPage() {
               onClick={() => setTypeFilter("HARDWARE")}
               className={`rounded-xl px-3 py-1.5 text-xs font-medium border transition-colors ${
                 typeFilter === "HARDWARE"
-                  ? "bg-slate-900/90 border-slate-900/90 text-white shadow-sm backdrop-blur-sm"
-                  : "bg-white/85 border-slate-300/90 text-slate-700 hover:border-slate-400 hover:bg-white backdrop-blur-md"
+                  ? "bg-blue-600 border-blue-600 text-white"
+                  : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50"
               }`}
             >
               Hardware ({hwCount})
@@ -241,8 +221,8 @@ export default function CategoriesPage() {
               onClick={() => setTypeFilter("OFFICE_ASSET")}
               className={`rounded-xl px-3 py-1.5 text-xs font-medium border transition-colors ${
                 typeFilter === "OFFICE_ASSET"
-                  ? "bg-slate-900/90 border-slate-900/90 text-white shadow-sm backdrop-blur-sm"
-                  : "bg-white/85 border-slate-300/90 text-slate-700 hover:border-slate-400 hover:bg-white backdrop-blur-md"
+                  ? "bg-blue-600 border-blue-600 text-white"
+                  : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50"
               }`}
             >
               Office Assets ({officeCount})
@@ -252,8 +232,8 @@ export default function CategoriesPage() {
               onClick={() => setTypeFilter("SOFTWARE")}
               className={`rounded-xl px-3 py-1.5 text-xs font-medium border transition-colors ${
                 typeFilter === "SOFTWARE"
-                  ? "bg-slate-900/90 border-slate-900/90 text-white shadow-sm backdrop-blur-sm"
-                  : "bg-white/85 border-slate-300/90 text-slate-700 hover:border-slate-400 hover:bg-white backdrop-blur-md"
+                  ? "bg-blue-600 border-blue-600 text-white"
+                  : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50"
               }`}
             >
               Software ({swCount})
@@ -298,7 +278,7 @@ export default function CategoriesPage() {
           description="Add a hardware or software category above."
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filtered.map((c) => (
             <div
               key={c.id}
@@ -344,7 +324,7 @@ export default function CategoriesPage() {
                 {(c.type === "HARDWARE" || c.type === "OFFICE_ASSET") && (
                   <div className="mt-4 pt-3 border-t border-slate-200/60">
                     <div className="text-[11px] font-medium text-slate-600 mb-2">
-                      Spec Template (เทมเพลตสเปกเริ่มต้น)
+                      Spec Template
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {Array.isArray(c.spec_template) &&
@@ -401,7 +381,7 @@ export default function CategoriesPage() {
                 className="input-dark"
               >
                 <option value="HARDWARE">HARDWARE</option>
-                <option value="OFFICE_ASSET">OFFICE_ASSET (โต๊ะ/ตู้/ครุภัณฑ์)</option>
+                <option value="OFFICE_ASSET">OFFICE_ASSET (Furniture &amp; Office)</option>
                 <option value="SOFTWARE">SOFTWARE</option>
               </select>
             </div>
@@ -422,7 +402,7 @@ export default function CategoriesPage() {
           {(type === "HARDWARE" || type === "OFFICE_ASSET") && (
             <div className="surface-subtle p-3.5 space-y-3">
               <label className="block text-xs font-medium text-slate-700">
-                Default Spec Template (ฟิลด์สเปกที่จะเติมอัตโนมัติ)
+                Default Spec Template (auto-filled specification fields)
               </label>
               <div className="flex gap-2">
                 <input

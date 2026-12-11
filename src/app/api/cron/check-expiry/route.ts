@@ -22,7 +22,7 @@ export async function POST(request: Request) {
 
   if (!authorized) {
     return NextResponse.json(
-      { error: "Unauthorized: ต้องใช้ CRON_SECRET หรือสิทธิ์ ADMIN เท่านั้น" },
+      { error: "Unauthorized: Requires CRON_SECRET or ADMIN role" },
       { status: 401 }
     );
   }
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   } catch (err) {
     console.error("Cron expiry check error:", err);
     return NextResponse.json(
-      { error: "ไม่สามารถตรวจสอบวันหมดอายุได้" },
+      { error: "Failed to run expiry check" },
       { status: 500 }
     );
   }

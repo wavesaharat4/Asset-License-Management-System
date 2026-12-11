@@ -27,7 +27,7 @@ export function JsonbSpecEditor({ specs, onChange }: JsonbSpecEditorProps) {
     <div className="surface-subtle p-3.5 space-y-2.5">
       <div className="flex items-center justify-between">
         <div className="text-xs font-semibold text-slate-800">
-          Technical Specifications (สเปกทางเทคนิค)
+          Technical Specifications
         </div>
         <button
           type="button"

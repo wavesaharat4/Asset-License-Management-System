@@ -30,9 +30,9 @@ export function CheckinModal({
     e.preventDefault();
     if (!license || !assignment) return;
     const confirmed = await confirmAction({
-      title: "ยืนยันการรับคืนสิทธิ์ซอฟต์แวร์?",
-      text: `${license.license_name} จาก ${assignment.user_name || "-"}`,
-      confirmText: "ยืนยันรับคืน",
+      title: "Confirm software license check-in?",
+      text: `${license.license_name} from ${assignment.user_name || "-"}`,
+      confirmText: "Confirm Check-in",
       variant: "warning",
     });
     if (!confirmed) return;
@@ -53,11 +53,11 @@ export function CheckinModal({
       setNotes("");
       onClose();
       onCheckedIn(data.license || license);
-      await showSuccess("รับคืนสิทธิ์ซอฟต์แวร์สำเร็จ");
+      await showSuccess("Software license checked in");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
       setError(msg);
-      await showError("รับคืนสิทธิ์ไม่สำเร็จ", msg);
+      await showError("Check-in Failed", msg);
     } finally {
       setSaving(false);
     }

@@ -10,9 +10,9 @@ import {
 import type { LicenseAssignmentRecord, SoftwareLicenseRecord } from "@/types/itam";
 
 const createLicenseSchema = z.object({
-  license_name: z.string().trim().min(2, "กรุณาระบุชื่อไลเซนส์").max(150),
-  category_id: z.string().uuid("กรุณาเลือกหมวดหมู่"),
-  vendor: z.string().trim().min(1, "กรุณาระบุ Vendor").max(100),
+  license_name: z.string().trim().min(2, "License name is required").max(150),
+  category_id: z.string().uuid("Please select a category"),
+  vendor: z.string().trim().min(1, "Vendor is required").max(100),
   license_type: z.enum(["SUBSCRIPTION", "PERPETUAL", "OEM", "OPEN_SOURCE"]),
   expiry_mode: z
     .enum(["CONTRACT_DATE", "FIRST_ACTIVATION"])
@@ -21,7 +21,7 @@ const createLicenseSchema = z.object({
     .enum(["IDENTITY_BASED", "VOLUME_KEY", "INDIVIDUAL_KEYS"])
     .default("IDENTITY_BASED"),
   license_key: z.string().max(20000).optional().nullable(),
-  total_seats: z.coerce.number().int().min(0, "จำนวนสิทธิ์ต้องไม่ติดลบ"),
+  total_seats: z.coerce.number().int().min(0, "Total seats must be 0 or greater"),
   validity_days: z.coerce.number().int().min(1).optional().nullable(),
   purchase_cost: z.coerce.number().min(0).default(0),
   start_date: z
@@ -144,7 +144,7 @@ export async function POST(request: Request) {
     const parsed = createLicenseSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "ข้อมูลไลเซนส์ไม่ถูกต้อง" },
+        { error: parsed.error.issues[0]?.message ?? "Invalid license data" },
         { status: 400 }
       );
     }
@@ -190,7 +190,7 @@ export async function POST(request: Request) {
   } catch (err) {
     console.error("Create license error:", err);
     return NextResponse.json(
-      { error: "ไม่สามารถสร้างทะเบียนไลเซนส์ได้" },
+      { error: "Failed to create software license" },
       { status: 500 }
     );
   }

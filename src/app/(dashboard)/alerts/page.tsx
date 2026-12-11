@@ -86,9 +86,9 @@ export default function AlertsPage() {
   async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
     const confirmed = await confirmAction({
-      title: "ยืนยันการบันทึกอีเมลรับแจ้งเตือน?",
+      title: "Save alert recipient email settings?",
       text: recipientInput,
-      confirmText: "บันทึกการตั้งค่า",
+      confirmText: "Save Settings",
       variant: "primary",
     });
     if (!confirmed) return;
@@ -107,12 +107,12 @@ export default function AlertsPage() {
       setRecipientInput(data.alertRecipientEmail || "");
       setRecipientSource(data.source);
       setEnvDefault(data.envDefault || "");
-      setSettingsMsg("Saved (บันทึกแล้ว)");
-      await showSuccess("บันทึกการตั้งค่าอีเมลสำเร็จ");
+      setSettingsMsg("Saved");
+      await showSuccess("Alert email settings saved");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
       setError(msg);
-      await showError("บันทึกการตั้งค่าไม่สำเร็จ", msg);
+      await showError("Failed to Save Settings", msg);
     } finally {
       setSavingSettings(false);
     }
@@ -120,9 +120,9 @@ export default function AlertsPage() {
 
   async function handleResetSettings() {
     const confirmed = await confirmAction({
-      title: "รีเซ็ตอีเมลกลับเป็นค่าเริ่มต้น (.env)?",
-      text: envDefault ? `ค่าเริ่มต้น: ${envDefault}` : undefined,
-      confirmText: "ยืนยันรีเซ็ต",
+      title: "Reset recipient email to .env default?",
+      text: envDefault ? `Default: ${envDefault}` : undefined,
+      confirmText: "Confirm Reset",
       variant: "warning",
     });
     if (!confirmed) return;
@@ -142,11 +142,11 @@ export default function AlertsPage() {
       setRecipientSource(data.source);
       setEnvDefault(data.envDefault || "");
       setSettingsMsg("Reset to .env default");
-      await showSuccess("รีเซ็ตเป็นค่าเริ่มต้นสำเร็จ");
+      await showSuccess("Reset to default successfully");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
       setError(msg);
-      await showError("รีเซ็ตไม่สำเร็จ", msg);
+      await showError("Reset Failed", msg);
     } finally {
       setSavingSettings(false);
     }
@@ -154,9 +154,9 @@ export default function AlertsPage() {
 
   async function handleRunCheckNow() {
     const confirmed = await confirmAction({
-      title: "ยืนยันการตรวจสอบวันหมดอายุและส่งแจ้งเตือน?",
-      text: "ระบบจะสแกนรายการที่ใกล้หมดอายุใน 30 / 15 / 7 วัน",
-      confirmText: "เริ่มตรวจสอบ",
+      title: "Run expiry check and dispatch alerts?",
+      text: "The system will scan items expiring in 30 / 15 / 7 days.",
+      confirmText: "Run Check",
       variant: "primary",
     });
     if (!confirmed) return;
@@ -171,27 +171,25 @@ export default function AlertsPage() {
       setRunSummary(data.summary);
       await loadLogs();
       await showSuccess(
-        "ตรวจสอบวันหมดอายุเสร็จสิ้น",
-        `ส่งแจ้งเตือน ${data.summary?.alertsDispatched ?? 0} รายการ`
+        "Expiry check completed",
+        `Dispatched ${data.summary?.alertsDispatched ?? 0} alert(s)`
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
       setError(msg);
-      await showError("ตรวจสอบไม่สำเร็จ", msg);
+      await showError("Expiry Check Failed", msg);
     } finally {
       setRunning(false);
     }
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="page-shell">
+      <div className="page-header">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-            Expiry Alerts
-          </h1>
-          <p className="text-sm text-slate-600 mt-0.5">
-            Automated 30 / 15 / 7-day notices (แจ้งเตือนล่วงหน้าถึง IT และผู้ถือครอง)
+          <h1 className="page-title">Expiry Alerts</h1>
+          <p className="page-subtitle">
+            Automated 30 / 15 / 7-day expiry notices for IT and asset holders
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -264,7 +262,7 @@ export default function AlertsPage() {
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
           <span>
-            ระบบจะส่งแจ้งเตือนไปยังอีเมลนี้ร่วมกับอีเมลผู้ถือครองอุปกรณ์/ซอฟต์แวร์อัตโนมัติ
+            Alerts will be sent to these addresses automatically along with the assigned asset/license holders.
           </span>
           {settingsMsg && (
             <span className="font-semibold text-emerald-700">
@@ -330,12 +328,16 @@ export default function AlertsPage() {
                         variant={
                           log.target_type === "HARDWARE_WARRANTY"
                             ? "sky"
-                            : "amber"
+                            : log.target_type === "OFFICE_ASSET_WARRANTY"
+                              ? "emerald"
+                              : "indigo"
                         }
                       >
                         {log.target_type === "HARDWARE_WARRANTY"
                           ? "Hardware"
-                          : "Software"}
+                          : log.target_type === "OFFICE_ASSET_WARRANTY"
+                            ? "Office Asset"
+                            : "Software"}
                       </Badge>
                       <div className="font-medium text-slate-900 mt-1">
                         {log.target_name}

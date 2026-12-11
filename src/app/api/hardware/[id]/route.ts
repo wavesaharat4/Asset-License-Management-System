@@ -29,12 +29,15 @@ const updateHardwareSchema = z.object({
   assigned_to_user_id: z.string().uuid().optional().nullable(),
   purchase_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   purchase_cost: z.coerce.number().min(0).optional(),
+  useful_life_years: z.coerce.number().int().min(1).max(50).optional(),
+  salvage_value: z.coerce.number().min(0).optional(),
   warranty_expiry_date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional()
     .nullable()
     .or(z.literal("")),
+  image_url: z.string().trim().max(500).optional().nullable().or(z.literal("")),
   notes: z.string().max(2000).optional().nullable(),
   change_note: z.string().max(500).optional(),
 });
@@ -48,7 +51,7 @@ export async function GET(
 
   const { id } = await context.params;
   if (!isValidUuid(id)) {
-    return NextResponse.json({ error: "รหัสทรัพย์สิน (UUID) ไม่ถูกต้อง" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid asset UUID" }, { status: 400 });
   }
 
   const assetRes = await query<HardwareAssetRecord>(
@@ -71,7 +74,7 @@ export async function GET(
   );
 
   if (assetRes.rows.length === 0) {
-    return NextResponse.json({ error: "ไม่พบข้อมูลฮาร์ดแวร์" }, { status: 404 });
+    return NextResponse.json({ error: "Hardware asset not found" }, { status: 404 });
   }
 
   const [logsRes, licensesRes] = await Promise.all([
@@ -119,7 +122,7 @@ export async function PATCH(
 
   const { id } = await context.params;
   if (!isValidUuid(id)) {
-    return NextResponse.json({ error: "รหัสทรัพย์สินไม่ถูกต้อง" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid asset ID" }, { status: 400 });
   }
 
   try {
@@ -127,7 +130,7 @@ export async function PATCH(
     const parsed = updateHardwareSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "ข้อมูลไม่ถูกต้อง" },
+        { error: parsed.error.issues[0]?.message ?? "Invalid request payload" },
         { status: 400 }
       );
     }
@@ -166,8 +169,11 @@ export async function PATCH(
            assigned_to_user_id = $10,
            purchase_date = COALESCE($11, purchase_date),
            purchase_cost = COALESCE($12, purchase_cost),
-           warranty_expiry_date = $13,
-           notes = CASE WHEN $14::boolean THEN $15 ELSE notes END,
+           useful_life_years = COALESCE($13, useful_life_years),
+           salvage_value = COALESCE($14, salvage_value),
+           warranty_expiry_date = $15,
+           image_url = CASE WHEN $16::boolean THEN $17 ELSE image_url END,
+           notes = CASE WHEN $18::boolean THEN $19 ELSE notes END,
            updated_at = NOW()
          WHERE id = $1
          RETURNING *`,
@@ -184,7 +190,11 @@ export async function PATCH(
           nextHolder,
           d.purchase_date ?? null,
           d.purchase_cost ?? null,
+          d.useful_life_years ?? null,
+          d.salvage_value ?? null,
           warrantyDate,
+          d.image_url !== undefined,
+          d.image_url?.trim() || null,
           d.notes !== undefined,
           d.notes ?? null,
         ]
@@ -211,7 +221,7 @@ export async function PATCH(
           nextStatus,
           nextHolder,
           auth.user.id,
-          d.change_note || "อัปเดตข้อมูลฮาร์ดแวร์",
+          d.change_note || "Updated hardware details",
         ]
       );
 
@@ -219,19 +229,19 @@ export async function PATCH(
     });
 
     if (!updated) {
-      return NextResponse.json({ error: "ไม่พบข้อมูลฮาร์ดแวร์" }, { status: 404 });
+      return NextResponse.json({ error: "Hardware asset not found" }, { status: 404 });
     }
     return NextResponse.json({ asset: updated });
   } catch (err: unknown) {
     const pgErr = err as { code?: string };
     if (pgErr.code === "23505") {
       return NextResponse.json(
-        { error: "Asset Tag หรือ Serial Number ซ้ำกับรายการอื่น" },
+        { error: "Asset Tag or Serial Number conflicts with another record" },
         { status: 409 }
       );
     }
     console.error("Update hardware error:", err);
-    return NextResponse.json({ error: "ไม่สามารถอัปเดตฮาร์ดแวร์ได้" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to update hardware asset" }, { status: 500 });
   }
 }
 
@@ -244,7 +254,7 @@ export async function DELETE(
 
   const { id } = await context.params;
   if (!isValidUuid(id)) {
-    return NextResponse.json({ error: "รหัสทรัพย์สินไม่ถูกต้อง" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid asset ID" }, { status: 400 });
   }
 
   try {
@@ -277,7 +287,7 @@ export async function DELETE(
           id,
           prev.lifecycle_status,
           auth.user.id,
-          `Soft Delete: ปลดระวางและย้ายเข้าคลังเก็บถาวร (${prev.asset_tag})`,
+          `Soft Delete: Retired and archived (${prev.asset_tag})`,
         ]
       );
 
@@ -285,11 +295,11 @@ export async function DELETE(
     });
 
     if (!deleted) {
-      return NextResponse.json({ error: "ไม่พบข้อมูลฮาร์ดแวร์" }, { status: 404 });
+      return NextResponse.json({ error: "Hardware asset not found" }, { status: 404 });
     }
     return NextResponse.json({ asset: deleted });
   } catch (err) {
     console.error("Soft delete hardware error:", err);
-    return NextResponse.json({ error: "ไม่สามารถลบทรัพย์สินได้" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to delete asset" }, { status: 500 });
   }
 }

@@ -32,7 +32,7 @@ export async function PATCH(request: Request) {
     const parsed = updateSettingsSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "ข้อมูลไม่ถูกต้อง" },
+        { error: parsed.error.issues[0]?.message ?? "Invalid request payload" },
         { status: 400 }
       );
     }
@@ -48,7 +48,7 @@ export async function PATCH(request: Request) {
     const emails = parseEmailList(parsed.data.alertRecipientEmail);
     if (emails.length === 0) {
       return NextResponse.json(
-        { error: "กรุณาระบุอีเมลผู้รับอย่างน้อย 1 อีเมล" },
+        { error: "Please provide at least one recipient email" },
         { status: 400 }
       );
     }
@@ -56,7 +56,7 @@ export async function PATCH(request: Request) {
     for (const email of emails) {
       if (!singleEmailSchema.safeParse(email).success) {
         return NextResponse.json(
-          { error: `รูปแบบอีเมลไม่ถูกต้อง: ${email}` },
+          { error: `Invalid email format: ${email}` },
           { status: 400 }
         );
       }
@@ -78,7 +78,7 @@ export async function PATCH(request: Request) {
   } catch (err) {
     console.error("Update alert settings error:", err);
     return NextResponse.json(
-      { error: "ไม่สามารถบันทึกการตั้งค่าอีเมลได้" },
+      { error: "Failed to save alert email settings" },
       { status: 500 }
     );
   }

@@ -94,9 +94,12 @@ export function TablePagination({
   const start = (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, totalItems);
   const tokens = buildPageTokens(page, totalPages);
+  const effectiveOptions = Array.from(
+    new Set([...pageSizeOptions, pageSize])
+  ).sort((a, b) => a - b);
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-white/75 bg-white/45 backdrop-blur-md px-4 py-3 text-xs text-slate-600">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100 bg-white px-4 py-3 text-xs text-slate-600">
       <div className="flex flex-wrap items-center gap-3">
         <span>
           Showing <strong className="text-slate-900 tabular-nums">{start}</strong>–
@@ -110,9 +113,9 @@ export function TablePagination({
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
             aria-label="Rows per page"
-            className="rounded-lg border border-slate-200/80 bg-white/75 backdrop-blur-sm px-2.5 py-1.5 text-xs text-slate-800 tabular-nums transition-colors focus:border-sky-500 focus:bg-white/95 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/25"
+            className="h-8 min-w-[64px] cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800 tabular-nums transition-colors hover:border-slate-300 focus:border-sky-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/25"
           >
-            {pageSizeOptions.map((opt) => (
+            {effectiveOptions.map((opt) => (
               <option key={opt} value={opt}>
                 {opt}
               </option>
@@ -150,8 +153,8 @@ export function TablePagination({
               aria-current={token === page ? "page" : undefined}
               className={`inline-flex h-8 min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-medium tabular-nums transition-colors ${
                 token === page
-                  ? "bg-slate-900/90 text-white border border-slate-900/90 shadow-sm"
-                  : "border border-slate-300/90 bg-white/85 backdrop-blur-sm text-slate-700 hover:border-slate-400 hover:bg-white hover:text-slate-900"
+                  ? "bg-blue-600 text-white border border-blue-600"
+                  : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
               }`}
             >
               {token}

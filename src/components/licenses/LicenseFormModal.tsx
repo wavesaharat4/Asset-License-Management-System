@@ -91,10 +91,10 @@ export function LicenseFormModal({
     e.preventDefault();
     const confirmed = await confirmAction({
       title: license
-        ? "ยืนยันการแก้ไขข้อมูลไลเซนส์?"
-        : "ยืนยันการเพิ่มไลเซนส์ใหม่?",
+        ? "Save changes to this license?"
+        : "Add new software license?",
       text: `${licenseName.trim()} (${vendor.trim()})`,
-      confirmText: license ? "บันทึกการแก้ไข" : "บันทึกข้อมูล",
+      confirmText: license ? "Save Changes" : "Save License",
       variant: "primary",
     });
     if (!confirmed) return;
@@ -131,12 +131,12 @@ export function LicenseFormModal({
       onSaved();
       onClose();
       await showSuccess(
-        license ? "อัปเดตข้อมูลไลเซนส์สำเร็จ" : "เพิ่มไลเซนส์สำเร็จ"
+        license ? "License updated successfully" : "License added successfully"
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
       setError(msg);
-      await showError("บันทึกไม่สำเร็จ", msg);
+      await showError("Save Failed", msg);
     } finally {
       setSaving(false);
     }
@@ -214,7 +214,7 @@ export function LicenseFormModal({
             >
               <option value="SUBSCRIPTION">Subscription</option>
               <option value="PERPETUAL">Perpetual</option>
-              <option value="OEM">OEM (ผูกติดเครื่องถาวร)</option>
+              <option value="OEM">OEM (Hardware-Bound)</option>
               <option value="OPEN_SOURCE">Open Source</option>
             </select>
           </div>
@@ -244,9 +244,9 @@ export function LicenseFormModal({
               onChange={(e) => setExpiryMode(e.target.value as ExpiryMode)}
               className="input-dark"
             >
-              <option value="CONTRACT_DATE">Contract Date (ตามสัญญา)</option>
+              <option value="CONTRACT_DATE">Contract Date</option>
               <option value="FIRST_ACTIVATION">
-                First Activation (นับจากวันเบิก)
+                First Activation (from checkout)
               </option>
             </select>
           </div>
@@ -334,7 +334,7 @@ export function LicenseFormModal({
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="block text-xs font-medium text-slate-700">
-                License Keys Pool (1 คีย์ต่อ 1 บรรทัด)
+                License Keys Pool (1 key per line)
               </label>
               <div className="flex items-center gap-2">
                 {(() => {
@@ -346,11 +346,11 @@ export function LicenseFormModal({
                   return (
                     <>
                       <span className="text-[11px] text-sky-700 font-medium tabular-nums">
-                        พบ {uniqueKeys.length} คีย์ไม่ซ้ำ
+                        Found {uniqueKeys.length} unique keys
                       </span>
                       {rawCount > uniqueKeys.length && (
                         <span className="text-[11px] text-amber-800">
-                          (ซ้ำ {rawCount - uniqueKeys.length} บรรทัด จะตัดออกอัตโนมัติ)
+                          ({rawCount - uniqueKeys.length} duplicate lines will be removed automatically)
                         </span>
                       )}
                       <button
@@ -362,7 +362,7 @@ export function LicenseFormModal({
                         }
                         className="rounded-lg border border-sky-200/80 bg-sky-50/85 backdrop-blur-sm px-2.5 py-0.5 text-[11px] font-medium text-sky-800 hover:bg-sky-100/90 disabled:opacity-40 disabled:pointer-events-none transition-colors"
                       >
-                        ตั้ง Total Seats = {uniqueKeys.length}
+                        Set Total Seats = {uniqueKeys.length}
                       </button>
                     </>
                   );
@@ -382,7 +382,7 @@ export function LicenseFormModal({
             <label className="block text-xs font-medium text-slate-700 mb-1">
               {keyMode === "VOLUME_KEY"
                 ? "Volume License Key"
-                : "License Key (ไม่จำเป็นสำหรับ Identity-based / SSO)"}
+                : "License Key (not required for Identity-based / SSO)"}
             </label>
             <input
               type="text"
@@ -412,7 +412,7 @@ export function LicenseFormModal({
 
         <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-200/60">
           <span className="text-xs text-slate-600">
-            <span className="text-rose-500">*</span> จำเป็นต้องกรอก
+            <span className="text-rose-500">*</span> Required fields
           </span>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onClose} className="btn-secondary">

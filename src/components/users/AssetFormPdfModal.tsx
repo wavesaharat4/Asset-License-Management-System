@@ -357,9 +357,9 @@ export function AssetFormPdfModal({
                 </span>
                 {(
                   [
-                    { value: "BORROW", label: "ยืม (Borrow)" },
-                    { value: "RETURN", label: "คืน (Return)" },
-                    { value: "GENERAL", label: "ทั่วไป (Both)" },
+                    { value: "BORROW", label: "Borrow" },
+                    { value: "RETURN", label: "Return" },
+                    { value: "GENERAL", label: "General (Both)" },
                   ] as Array<{ value: PdfFormMode; label: string }>
                 ).map((item) => (
                   <button
@@ -451,7 +451,7 @@ export function AssetFormPdfModal({
               </label>
             </div>
             <p className="text-[11px] text-slate-600">
-              หมายเหตุ: สามารถคลิกเปลี่ยนช่อง Classification (Confidential / Internal / Public) ในตารางตัวอย่างก่อนกด Print / Save as PDF ได้ทันที
+              Note: You can click any Classification cell (Confidential / Internal / Public) in the preview table before printing or saving as PDF.
             </p>
           </div>
 

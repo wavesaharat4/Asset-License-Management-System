@@ -13,7 +13,7 @@ const updateUserSchema = z.object({
   employee_code: z.string().trim().min(2).max(30).optional(),
   full_name: z.string().trim().min(2).max(150).optional(),
   email: z.string().trim().email().max(150).optional(),
-  password: z.string().min(6, "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร").optional(),
+  password: z.string().min(6, "Password must be at least 6 characters").optional(),
   department: z.string().trim().min(1).max(100).optional(),
   position: z.string().trim().max(100).optional().nullable(),
   role: z.enum(["ADMIN", "USER"]).optional(),
@@ -72,7 +72,7 @@ export async function GET(
   ]);
 
   if (userRes.rows.length === 0) {
-    return NextResponse.json({ error: "ไม่พบผู้ใช้" }, { status: 404 });
+    return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
   return NextResponse.json({
     user: userRes.rows[0],
@@ -98,7 +98,7 @@ export async function PATCH(
     const parsed = updateUserSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "ข้อมูลไม่ถูกต้อง" },
+        { error: parsed.error.issues[0]?.message ?? "Invalid request payload" },
         { status: 400 }
       );
     }
@@ -134,7 +134,7 @@ export async function PATCH(
     );
 
     if (res.rows.length === 0) {
-      return NextResponse.json({ error: "ไม่พบผู้ใช้" }, { status: 404 });
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
     return NextResponse.json({ user: res.rows[0] });
@@ -142,12 +142,12 @@ export async function PATCH(
     const pgErr = err as { code?: string };
     if (pgErr.code === "23505") {
       return NextResponse.json(
-        { error: "รหัสพนักงานหรืออีเมลซ้ำกับผู้ใช้รายอื่น" },
+        { error: "Employee code or email conflicts with another user" },
         { status: 409 }
       );
     }
     console.error("Update user error:", err);
-    return NextResponse.json({ error: "ไม่สามารถอัปเดตผู้ใช้ได้" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to update user" }, { status: 500 });
   }
 }
 
@@ -165,7 +165,7 @@ export async function DELETE(
 
   if (id === auth.user.id) {
     return NextResponse.json(
-      { error: "ไม่สามารถปิดใช้งานบัญชีที่กำลังเข้าสู่ระบบอยู่ได้" },
+      { error: "Cannot deactivate your currently signed-in account" },
       { status: 400 }
     );
   }
@@ -177,7 +177,7 @@ export async function DELETE(
   );
 
   if (res.rows.length === 0) {
-    return NextResponse.json({ error: "ไม่พบผู้ใช้" }, { status: 404 });
+    return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
   return NextResponse.json({ user: res.rows[0] });

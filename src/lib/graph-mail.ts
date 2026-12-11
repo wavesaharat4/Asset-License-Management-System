@@ -27,57 +27,72 @@ function escapeHtml(str: string): string {
 
 export function buildExpiryAlertHtml(
   payload: ExpiryEmailPayload,
-  senderName = process.env.EMAIL_SENDER_NAME?.trim() || "BMSP ITAM AlertService"
+  senderName = process.env.EMAIL_SENDER_NAME?.trim() || "BMSP ITAM"
 ): string {
   const typeLabel =
     payload.targetType === "HARDWARE_WARRANTY"
-      ? "การรับประกันอุปกรณ์ฮาร์ดแวร์ (Hardware Warranty)"
-      : "สิทธิ์การใช้งานซอฟต์แวร์ (Software License)";
+      ? "Hardware Warranty"
+      : payload.targetType === "OFFICE_ASSET_WARRANTY"
+        ? "Office Asset Warranty"
+        : "Software License";
+  const introText =
+    payload.targetType === "HARDWARE_WARRANTY"
+      ? "Please be advised that the following IT asset warranty is scheduled to expire soon. Kindly review and prepare renewal if required."
+      : payload.targetType === "OFFICE_ASSET_WARRANTY"
+        ? "Please be advised that the following office asset warranty is scheduled to expire soon. Kindly review and prepare renewal if required."
+        : "Please be advised that the following software license contract is scheduled to expire soon. Kindly review and prepare renewal if required.";
 
   const urgencyColor =
     payload.thresholdDays === 7
-      ? "#dc2626"
+      ? "#b91c1c"
       : payload.thresholdDays === 15
-        ? "#d97706"
-        : "#0284c7";
+        ? "#b45309"
+        : "#1d4ed8";
+
+  const urgencyLabel =
+    payload.thresholdDays === 7
+      ? "7 Days Remaining · Urgent"
+      : `${payload.thresholdDays} Days Remaining`;
 
   return `<!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head><meta charset="utf-8" /></head>
-<body style="margin:0;padding:24px;background-color:#f1f5f9;font-family:'Segoe UI',Tahoma,sans-serif;color:#0f172a;">
-  <div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;overflow:hidden;">
-    <div style="background:#0f172a;color:#ffffff;padding:20px 24px;">
-      <div style="font-size:12px;letter-spacing:1px;color:#38bdf8;font-weight:700;">${escapeHtml(senderName.toUpperCase())}</div>
-      <h2 style="margin:6px 0 0 0;font-size:18px;">แจ้งเตือนวันหมดอายุล่วงหน้า ${payload.thresholdDays} วัน</h2>
+<body style="margin:0;padding:24px;background-color:#f1f5f9;font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;color:#0f172a;">
+  <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;">
+    <div style="background:#1e293b;color:#ffffff;padding:22px 28px;">
+      <div style="font-size:11px;letter-spacing:0.14em;color:#cbd5e1;font-weight:600;text-transform:uppercase;">${escapeHtml(senderName)} · BANGKOK MSP</div>
+      <h2 style="margin:6px 0 0 0;font-size:18px;font-weight:600;color:#ffffff;">Expiry Notification (${payload.thresholdDays} Days Remaining)</h2>
     </div>
-    <div style="padding:24px;">
-      <div style="display:inline-block;padding:4px 12px;border-radius:999px;background:${urgencyColor};color:#ffffff;font-size:12px;font-weight:700;margin-bottom:16px;">
-        ครบกำหนดในอีก ${payload.thresholdDays} วัน (${escapeHtml(payload.expiryDate)})
+    <div style="padding:24px 28px;">
+      <p style="margin:0 0 18px 0;font-size:13px;color:#475569;line-height:1.55;">
+        ${escapeHtml(introText)}
+      </p>
+      <div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;margin-bottom:22px;">
+        <table style="width:100%;border-collapse:collapse;font-size:13px;">
+          <tr style="background:#f8fafc;">
+            <td style="padding:10px 14px;color:#64748b;width:140px;border-bottom:1px solid #e2e8f0;">Alert Type</td>
+            <td style="padding:10px 14px;font-weight:600;color:#0f172a;border-bottom:1px solid #e2e8f0;">${escapeHtml(typeLabel)}</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 14px;color:#64748b;border-bottom:1px solid #e2e8f0;">Item</td>
+            <td style="padding:10px 14px;font-weight:600;color:#0f172a;border-bottom:1px solid #e2e8f0;">${escapeHtml(payload.targetName)}</td>
+          </tr>
+          <tr style="background:#f8fafc;">
+            <td style="padding:10px 14px;color:#64748b;border-bottom:1px solid #e2e8f0;">Expiry Date</td>
+            <td style="padding:10px 14px;font-weight:600;color:${urgencyColor};border-bottom:1px solid #e2e8f0;">${escapeHtml(payload.expiryDate)} (${escapeHtml(urgencyLabel)})</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 14px;color:#64748b;">Details</td>
+            <td style="padding:10px 14px;color:#334155;">${escapeHtml(payload.details)}</td>
+          </tr>
+        </table>
       </div>
-      <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:20px;">
-        <tr>
-          <td style="padding:8px 0;color:#64748b;width:150px;border-bottom:1px solid #e2e8f0;">ประเภทการแจ้งเตือน</td>
-          <td style="padding:8px 0;font-weight:600;border-bottom:1px solid #e2e8f0;">${escapeHtml(typeLabel)}</td>
-        </tr>
-        <tr>
-          <td style="padding:8px 0;color:#64748b;border-bottom:1px solid #e2e8f0;">รายการ</td>
-          <td style="padding:8px 0;font-weight:700;color:#0f172a;border-bottom:1px solid #e2e8f0;">${escapeHtml(payload.targetName)}</td>
-        </tr>
-        <tr>
-          <td style="padding:8px 0;color:#64748b;border-bottom:1px solid #e2e8f0;">วันหมดอายุ</td>
-          <td style="padding:8px 0;font-weight:600;color:${urgencyColor};border-bottom:1px solid #e2e8f0;">${escapeHtml(payload.expiryDate)}</td>
-        </tr>
-        <tr>
-          <td style="padding:8px 0;color:#64748b;">รายละเอียดเพิ่มเติม</td>
-          <td style="padding:8px 0;">${escapeHtml(payload.details)}</td>
-        </tr>
-      </table>
-      <a href="${escapeHtml(payload.appLink)}" style="display:inline-block;background:#0f172a;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:600;">
-        เปิดดูรายการในระบบ BMSP ITAM
+      <a href="${escapeHtml(payload.appLink)}" style="display:inline-block;background:#1e3a8a;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:600;">
+        Open in BMSP ITAM
       </a>
     </div>
-    <div style="background:#f8fafc;padding:14px 24px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
-      ส่งอัตโนมัติจาก ${escapeHtml(senderName)} via Microsoft Graph API · Asia/Bangkok (UTC+7)
+    <div style="background:#f8fafc;padding:14px 28px;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;">
+      Automated notification from ${escapeHtml(senderName)} · Please do not reply to this email.
     </div>
   </div>
 </body>
@@ -144,7 +159,7 @@ export async function sendExpiryAlertMail(
       clientSecret
     );
 
-    const subject = `[BMSP ITAM] แจ้งเตือนล่วงหน้า ${payload.thresholdDays} วัน: ${payload.targetName}`;
+    const subject = `[BMSP ITAM] ${payload.thresholdDays}-Day Expiry Notice: ${payload.targetName}`;
     const graphUrl = `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(senderEmail)}/sendMail`;
 
     const res = await fetch(graphUrl, {

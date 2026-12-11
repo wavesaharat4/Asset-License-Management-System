@@ -75,10 +75,10 @@ export function AssetDistributionChart({
               Asset Distribution (
               {mode === "department" ? "By Department" : "By Category"})
             </h3>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-slate-500">
               {mode === "department"
-                ? "เปรียบเทียบฮาร์ดแวร์และสิทธิ์ซอฟต์แวร์แยกตามแผนก"
-                : "จำนวนรายการฮาร์ดแวร์และซอฟต์แวร์แยกตามหมวดหมู่"}
+                ? "Compare hardware units and software seats across departments"
+                : "Total hardware and software items grouped by category"}
             </p>
           </div>
         </div>

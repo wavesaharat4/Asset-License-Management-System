@@ -18,7 +18,10 @@ export type LicenseType = "SUBSCRIPTION" | "PERPETUAL" | "OEM" | "OPEN_SOURCE";
 export type ExpiryMode = "CONTRACT_DATE" | "FIRST_ACTIVATION";
 export type KeyMode = "IDENTITY_BASED" | "VOLUME_KEY" | "INDIVIDUAL_KEYS";
 export type LicenseStatus = "ACTIVE" | "EXPIRED" | "REVOKED";
-export type AlertTargetType = "HARDWARE_WARRANTY" | "SOFTWARE_LICENSE";
+export type AlertTargetType =
+  | "HARDWARE_WARRANTY"
+  | "OFFICE_ASSET_WARRANTY"
+  | "SOFTWARE_LICENSE";
 export type AlertStatus = "SENT" | "FAILED";
 
 export interface SessionUser {
@@ -72,8 +75,11 @@ export interface HardwareAssetRecord {
   holder_department?: string | null;
   purchase_date: string;
   purchase_cost: string | number;
+  useful_life_years?: number;
+  salvage_value?: string | number;
   warranty_expiry_date: string | null;
   days_until_warranty_expiry?: number | null;
+  image_url?: string | null;
   notes: string | null;
   is_deleted: boolean;
   deleted_at: string | null;
@@ -167,14 +173,33 @@ export interface AlertLogRecord {
 export interface DashboardSummary {
   kpis: {
     totalActiveHardware: number;
+    hardwareInUse?: number;
+    hardwareInStock?: number;
     hardwareInMaintain: number;
+    hardwareRetired?: number;
     totalLicenseSeats: number;
     assignedLicenseSeats: number;
+    availableLicenseSeats?: number;
     licenseUtilizationPct: number;
     expiringWithin30Days: number;
+    expiringHardwareCount?: number;
+    expiringLicenseCount?: number;
     unusedSeatsExpiringSoon: number;
     sunkCostLicenseCount: number;
     estimatedUnusedValue: number;
+    totalPurchaseCost?: number;
+    totalNetBookValue?: number;
+    totalAccumulatedDepreciation?: number;
+    hardwareNetBookValue?: number;
+    officeNetBookValue?: number;
+    activeLicenseContracts?: number;
+    totalLicenseCost?: number;
+    criticalExpiringCount?: number;
+    nearestExpiryDays?: number | null;
+    totalOfficeAssets?: number;
+    officeAssetsInUse?: number;
+    officeAssetsInStock?: number;
+    officeAssetsMaintenance?: number;
   };
   licenseQuotaBreakdown: Array<{
     id: string;

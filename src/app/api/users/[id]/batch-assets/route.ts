@@ -16,14 +16,14 @@ const batchSchema = z.discriminatedUnion("action", [
     action: z.literal("ASSIGN_HARDWARE"),
     hardware_ids: z
       .array(z.string().uuid())
-      .min(1, "กรุณาเลือกอุปกรณ์อย่างน้อย 1 เครื่อง"),
+      .min(1, "Please select at least 1 hardware asset"),
     notes: z.string().trim().max(1000).optional().nullable(),
   }),
   z.object({
     action: z.literal("RETURN_HARDWARE"),
     hardware_ids: z
       .array(z.string().uuid())
-      .min(1, "กรุณาเลือกอุปกรณ์ที่ต้องการคืนอย่างน้อย 1 เครื่อง"),
+      .min(1, "Please select at least 1 hardware asset to return"),
     notes: z.string().trim().max(1000).optional().nullable(),
   }),
   z.object({
@@ -36,14 +36,14 @@ const batchSchema = z.discriminatedUnion("action", [
           assigned_seat_key: z.string().trim().max(500).optional().nullable(),
         })
       )
-      .min(1, "กรุณาเลือกซอฟต์แวร์ไลเซนส์อย่างน้อย 1 รายการ"),
+      .min(1, "Please select at least 1 software license"),
     notes: z.string().trim().max(1000).optional().nullable(),
   }),
   z.object({
     action: z.literal("CHECKIN_LICENSES"),
     assignment_ids: z
       .array(z.string().uuid())
-      .min(1, "กรุณาเลือกสิทธิ์ที่ต้องการคืนอย่างน้อย 1 รายการ"),
+      .min(1, "Please select at least 1 license assignment to check in"),
     notes: z.string().trim().max(1000).optional().nullable(),
   }),
 ]);
@@ -74,7 +74,7 @@ export async function POST(
     const parsed = batchSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "ข้อมูลคำขอไม่ถูกต้อง" },
+        { error: parsed.error.issues[0]?.message ?? "Invalid request payload" },
         { status: 400 }
       );
     }
@@ -88,14 +88,14 @@ export async function POST(
         [userId]
       );
       if (userRes.rows.length === 0) {
-        throw new BatchRuleError("ไม่พบผู้ใช้งานในระบบ", 404);
+        throw new BatchRuleError("User not found", 404);
       }
       const targetUser = userRes.rows[0];
 
       if (payload.action === "ASSIGN_HARDWARE") {
         if (!targetUser.is_active) {
           throw new BatchRuleError(
-            "ไม่สามารถจ่ายอุปกรณ์ให้บัญชีที่ถูกระงับการใช้งานได้"
+            "Cannot assign hardware to a deactivated account"
           );
         }
 
@@ -109,18 +109,18 @@ export async function POST(
         );
 
         if (hwRes.rows.length !== uniqueHwIds.length) {
-          throw new BatchRuleError("ไม่พบอุปกรณ์บางรายการที่เลือก", 404);
+          throw new BatchRuleError("One or more selected hardware assets were not found", 404);
         }
 
         for (const hw of hwRes.rows) {
           if (hw.is_deleted || hw.lifecycle_status === "RETIRED") {
             throw new BatchRuleError(
-              `อุปกรณ์ ${hw.asset_tag} ถูกปลดระวางแล้ว ไม่สามารถจ่ายใช้งานได้`
+              `Asset ${hw.asset_tag} is retired and cannot be assigned`
             );
           }
           if (hw.assigned_to_user_id) {
             throw new BatchRuleError(
-              `อุปกรณ์ ${hw.asset_tag} มีผู้ถือครองอยู่แล้ว`
+              `Asset ${hw.asset_tag} is already assigned to another user`
             );
           }
         }
@@ -136,7 +136,7 @@ export async function POST(
 
         const noteText =
           payload.notes?.trim() ||
-          `ส่งมอบอุปกรณ์ให้ ${targetUser.full_name} (${targetUser.employee_code})`;
+          `Assigned hardware to ${targetUser.full_name} (${targetUser.employee_code})`;
 
         for (const hw of hwRes.rows) {
           await client.query(
@@ -163,7 +163,7 @@ export async function POST(
 
         if (hwRes.rows.length !== uniqueHwIds.length) {
           throw new BatchRuleError(
-            "อุปกรณ์บางรายการไม่ได้อยู่ในการถือครองของผู้ใช้นี้"
+            "One or more selected hardware assets are not currently held by this user"
           );
         }
 
@@ -177,7 +177,7 @@ export async function POST(
         );
 
         const noteText =
-          payload.notes?.trim() || `รับคืนอุปกรณ์จาก ${targetUser.full_name}`;
+          payload.notes?.trim() || `Returned hardware from ${targetUser.full_name}`;
 
         for (const hw of hwRes.rows) {
           await client.query(
@@ -195,7 +195,7 @@ export async function POST(
       if (payload.action === "CHECKOUT_LICENSES") {
         if (!targetUser.is_active) {
           throw new BatchRuleError(
-            "ไม่สามารถเบิกสิทธิ์ให้บัญชีที่ถูกระงับการใช้งานได้"
+            "Cannot check out licenses to a deactivated account"
           );
         }
 
@@ -210,25 +210,25 @@ export async function POST(
             [item.license_id]
           );
           if (licRes.rows.length === 0) {
-            throw new BatchRuleError("ไม่พบซอฟต์แวร์ไลเซนส์ที่เลือก", 404);
+            throw new BatchRuleError("Selected software license not found", 404);
           }
           const license = licRes.rows[0];
 
           if (license.status !== "ACTIVE") {
             throw new BatchRuleError(
-              `ไม่สามารถเบิก "${license.license_name}" ได้ เนื่องจากสถานะคือ ${license.status}`
+              `Cannot check out "${license.license_name}" because its status is ${license.status}`
             );
           }
 
           if (license.assigned_seats >= license.total_seats) {
             throw new BatchRuleError(
-              `โควตาสิทธิ์ "${license.license_name}" เต็มแล้ว ไม่สามารถเบิกเกินสิทธิ์ได้ (Under-licensing Prevention)`
+              `Seat quota for "${license.license_name}" is full (Under-licensing Prevention)`
             );
           }
 
           if (license.license_type === "OEM" && !item.hardware_id) {
             throw new BatchRuleError(
-              `ไลเซนส์ประเภท OEM ("${license.license_name}") จำเป็นต้องระบุอุปกรณ์ฮาร์ดแวร์เพื่อผูกติดเครื่อง`
+              `OEM license ("${license.license_name}") requires a hardware asset for permanent binding`
             );
           }
 
@@ -245,7 +245,7 @@ export async function POST(
             );
             if (dupHw.rows.length > 0) {
               throw new BatchRuleError(
-                `อุปกรณ์นี้ผูกกับไลเซนส์ "${license.license_name}" อยู่แล้ว ไม่สามารถผูกซ้ำได้`
+                `This hardware asset is already bound to "${license.license_name}"`
               );
             }
           }
@@ -259,7 +259,7 @@ export async function POST(
             );
             if (dupUser.rows.length > 0) {
               throw new BatchRuleError(
-                `ผู้ใช้งานนี้ถือครองไลเซนส์ "${license.license_name}" อยู่แล้ว ไม่สามารถเบิกซ้ำได้`
+                `This user already holds "${license.license_name}"`
               );
             }
           }
@@ -267,13 +267,13 @@ export async function POST(
           if (license.key_mode === "INDIVIDUAL_KEYS") {
             if (!seatKey) {
               throw new BatchRuleError(
-                `กรุณาเลือกหรือระบุ License Key สำหรับ "${license.license_name}"`
+                `Please select or enter a License Key for "${license.license_name}"`
               );
             }
             const pool = parseLicenseKeys(license.license_key);
             if (pool.length > 0 && !pool.includes(seatKey)) {
               throw new BatchRuleError(
-                `คีย์ที่เลือกไม่อยู่ในรายการคีย์ของ "${license.license_name}"`
+                `Selected key is not in the key pool for "${license.license_name}"`
               );
             }
             const dupKey = await client.query<{ id: string }>(
@@ -284,7 +284,7 @@ export async function POST(
             );
             if (dupKey.rows.length > 0) {
               throw new BatchRuleError(
-                `คีย์ "${seatKey}" ถูกใช้งานอยู่แล้ว กรุณาเลือกคีย์อื่น`
+                `Key "${seatKey}" is already in use. Please choose another key.`
               );
             }
           }
@@ -344,7 +344,7 @@ export async function POST(
 
       if (assignRes.rows.length !== uniqueAssignIds.length) {
         throw new BatchRuleError(
-          "ไม่พบรายการเบิกสิทธิ์ที่ใช้งานอยู่บางรายการ (อาจถูกคืนสิทธิ์ไปแล้ว)"
+          "One or more active license assignments were not found (may have already been checked in)"
         );
       }
 
@@ -364,7 +364,7 @@ export async function POST(
       for (const lic of licRes.rows) {
         if (lic.license_type === "OEM") {
           throw new BatchRuleError(
-            `ไลเซนส์ "${lic.license_name}" เป็นประเภท OEM ผูกติดกับฮาร์ดแวร์ถาวร ไม่สามารถดึงสิทธิ์ไปหมุนเวียนเครื่องอื่นได้`
+            `OEM license "${lic.license_name}" is permanently bound to hardware and cannot be checked in`
           );
         }
       }
@@ -375,7 +375,7 @@ export async function POST(
              returned_at = NOW(),
              notes = CASE
                WHEN $2::text IS NOT NULL AND $2::text <> ''
-               THEN COALESCE(notes || ' | คืนสิทธิ์: ', 'คืนสิทธิ์: ') || $2::text
+               THEN COALESCE(notes || ' | Checked in: ', 'Checked in: ') || $2::text
                ELSE notes
              END
          WHERE id = ANY($1::uuid[]) AND is_active = TRUE`,
@@ -421,7 +421,7 @@ export async function POST(
     }
     console.error("Batch user assets error:", err);
     return NextResponse.json(
-      { error: "ไม่สามารถดำเนินการแบบหลายรายการได้" },
+      { error: "Batch operation failed" },
       { status: 500 }
     );
   }

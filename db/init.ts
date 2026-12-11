@@ -21,7 +21,7 @@ async function main() {
   try {
     console.log("Initializing PostgreSQL schema from db/schema.sql...");
     await pool.query(sql);
-    console.log("Schema initialized successfully (7 tables ready).");
+    console.log("Schema initialized successfully (9 tables ready).");
   } catch (err) {
     console.error("Failed to initialize schema:", err);
     process.exitCode = 1;

@@ -4,13 +4,13 @@
 
 :root {
   color-scheme: light;
-  --bg-canvas: #f4f6f9;
+  --bg-canvas: #f8fafc;
   --bg-surface: #ffffff;
   --border-subtle: #e2e8f0;
   --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --brand-primary: #0f172a;
-  --brand-crimson: #b91c1c;
+  --text-secondary: #64748b;
+  --brand-primary: #2563eb;
+  --brand-crimson: #e11d48;
   --scrollbar-track: #f1f5f9;
   --scrollbar-thumb: #cbd5e1;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -40,20 +40,32 @@ body {
   background-color: var(--bg-canvas);
   min-height: 100vh;
   color: var(--text-primary);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", "Noto Sans", sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Prevent underlying page scroll chaining inside native <dialog> modals */
+.swal2-container {
+  font-family: var(--font-sans), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
+}
+
+/* Center native <dialog> modals dead-center in viewport */
 dialog:modal {
-  overscroll-behavior: contain;
-  margin: auto;
-  padding: 0;
+  position: fixed;
+  inset: 0;
+  margin: 0 !important;
+  padding: 1rem;
   border: none;
   background: transparent;
-  max-width: min(94vw, 64rem);
-  max-height: 92vh;
-  overflow: visible;
+  width: 100vw;
+  height: 100vh;
+  width: 100dvw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overscroll-behavior: contain;
 }
 
 dialog::backdrop {
@@ -74,8 +86,28 @@ dialog::backdrop {
 }
 
 @layer components {
+  .page-shell {
+    @apply space-y-5;
+  }
+
+  .page-header {
+    @apply flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between;
+  }
+
+  .page-title {
+    @apply text-2xl font-semibold tracking-[-0.02em] text-slate-900;
+  }
+
+  .page-subtitle {
+    @apply mt-0.5 text-sm text-slate-500;
+  }
+
+  .section-title {
+    @apply text-sm font-semibold tracking-[-0.01em] text-slate-900;
+  }
+
   .surface-card {
-    @apply rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)];
+    @apply rounded-2xl border border-slate-200/85 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)];
   }
 
   .surface-subtle {
@@ -84,15 +116,15 @@ dialog::backdrop {
 
   .input-dark,
   .input-field {
-    @apply w-full rounded-xl border border-slate-300/85 bg-white/90 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 transition-colors duration-150 focus:border-sky-500 focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/25;
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition-colors duration-150 focus:border-blue-500 focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/15;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900/95 hover:bg-slate-900 text-white shadow-[0_4px_14px_rgba(15,23,42,0.16)] px-4 py-2 text-sm font-semibold transition-colors duration-150 disabled:opacity-40 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-[0_1px_2px_rgba(37,99,235,0.2)] px-4 py-2 text-sm font-medium transition-colors duration-150 disabled:opacity-40 disabled:pointer-events-none;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300/90 bg-white/90 hover:border-slate-400 hover:bg-white text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.08)] px-3.5 py-2 text-sm font-medium transition-colors duration-150 disabled:opacity-40 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 text-slate-700 px-3.5 py-2 text-sm font-medium transition-colors duration-150 disabled:opacity-40 disabled:pointer-events-none;
   }
 
   .btn-danger {
@@ -118,7 +150,7 @@ dialog::backdrop {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 10mm;
+    margin: 0;
   }
 
   html,
@@ -149,8 +181,23 @@ dialog::backdrop {
     width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
+    box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;
+  }
+
+  .qr-print-page {
+    width: 210mm !important;
+    padding: 12mm !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .qr-print-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
   }
 
   .no-print {
@@ -164,6 +211,8 @@ dialog::backdrop {
   .qr-sticker-card {
     break-inside: avoid;
     page-break-inside: avoid;
+    min-width: 0 !important;
+    overflow: hidden !important;
     border: 1px solid #cbd5e1 !important;
     background: #ffffff !important;
     color: #000000 !important;
@@ -172,8 +221,9 @@ dialog::backdrop {
 
   .qr-batch-grid {
     display: grid !important;
-    grid-template-columns: repeat(var(--qr-print-cols, 3), 1fr) !important;
-    gap: 8mm !important;
+    grid-template-columns: repeat(var(--qr-print-cols, 3), minmax(0, 1fr)) !important;
+    gap: 6mm !important;
+    align-items: start !important;
   }
 
   body:has(> .a4-doc-print-root) > *:not(.a4-doc-print-root) {
@@ -190,7 +240,8 @@ dialog::backdrop {
     position: static !important;
     width: 100% !important;
     margin: 0 !important;
-    padding: 0 !important;
+    padding: 10mm !important;
+    box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;
   }

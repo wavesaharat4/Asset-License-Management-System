@@ -160,7 +160,7 @@ export default function LicenseDetailPage() {
         {isOem && (
           <div className="flex items-center gap-2 rounded-xl border border-amber-200/80 bg-amber-50/80 backdrop-blur-sm px-3.5 py-2.5 text-xs text-amber-900">
             <Lock className="h-4 w-4 shrink-0 text-amber-600" />
-            OEM Lock: ผูกติดกับฮาร์ดแวร์ถาวร ไม่สามารถ Check-in เพื่อย้ายสิทธิ์ข้ามเครื่องได้
+            OEM Lock: Permanently bound to hardware; cannot be checked in or transferred to another device.
           </div>
         )}
       </div>

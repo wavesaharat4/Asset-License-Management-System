@@ -5,9 +5,9 @@ import { requireAdmin, requireAuth } from "@/lib/auth";
 import type { HardwareAssetRecord } from "@/types/itam";
 
 const createHardwareSchema = z.object({
-  asset_tag: z.string().trim().min(2, "กรุณาระบุ Asset Tag").max(50),
-  name: z.string().trim().min(2, "กรุณาระบุชื่ออุปกรณ์").max(150),
-  category_id: z.string().uuid("กรุณาเลือกหมวดหมู่"),
+  asset_tag: z.string().trim().min(2, "Asset Tag is required").max(50),
+  name: z.string().trim().min(2, "Asset name is required").max(150),
+  category_id: z.string().uuid("Please select a category"),
   serial_number: z
     .string()
     .trim()
@@ -19,16 +19,19 @@ const createHardwareSchema = z.object({
   lifecycle_status: z
     .enum(["IN_STOCK", "IN_USE", "MAINTENANCE", "RETIRED"])
     .default("IN_STOCK"),
-  location: z.string().trim().min(1, "กรุณาระบุสถานที่ตั้ง").max(150),
+  location: z.string().trim().min(1, "Location is required").max(150),
   assigned_to_user_id: z.string().uuid().optional().nullable(),
-  purchase_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "รูปแบบวันที่ไม่ถูกต้อง"),
+  purchase_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format"),
   purchase_cost: z.coerce.number().min(0).default(0),
+  useful_life_years: z.coerce.number().int().min(1).max(50).optional(),
+  salvage_value: z.coerce.number().min(0).default(1),
   warranty_expiry_date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional()
     .nullable()
     .or(z.literal("")),
+  image_url: z.string().trim().max(500).optional().nullable().or(z.literal("")),
   notes: z.string().max(2000).optional().nullable(),
 });
 
@@ -192,7 +195,7 @@ export async function POST(request: Request) {
     const parsed = createHardwareSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "ข้อมูลฮาร์ดแวร์ไม่ถูกต้อง" },
+        { error: parsed.error.issues[0]?.message ?? "Invalid hardware data" },
         { status: 400 }
       );
     }
@@ -208,27 +211,31 @@ export async function POST(request: Request) {
     );
     if (catRes.rows.length === 0) {
       return NextResponse.json(
-        { error: "ไม่พบหมวดหมู่ที่เลือก" },
+        { error: "Selected category not found" },
         { status: 404 }
       );
     }
     if (catRes.rows[0].type === "HARDWARE" && (!cleanSerial || cleanSerial.length < 2)) {
       return NextResponse.json(
-        { error: "กรุณาระบุ Serial Number สำหรับอุปกรณ์ฮาร์ดแวร์" },
+        { error: "Serial Number is required for hardware assets" },
         { status: 400 }
       );
     }
+
+    const defaultLife = catRes.rows[0].type === "OFFICE_ASSET" ? 5 : 3;
+    const usefulLifeYears = d.useful_life_years ?? defaultLife;
+    const salvageValue = d.salvage_value ?? 1;
 
     const created = await withTransaction(async (client) => {
       const ins = await client.query<HardwareAssetRecord>(
         `INSERT INTO hardware_assets (
            asset_tag, name, category_id, serial_number, specifications,
            lifecycle_status, location, assigned_to_user_id, purchase_date,
-           purchase_cost, warranty_expiry_date, notes
+           purchase_cost, useful_life_years, salvage_value, warranty_expiry_date, image_url, notes
          ) VALUES (
            $1, $2, $3, $4, $5::jsonb,
            $6, $7, $8, $9,
-           $10, $11, $12
+           $10, $11, $12, $13, $14, $15
          ) RETURNING *`,
         [
           d.asset_tag,
@@ -241,7 +248,10 @@ export async function POST(request: Request) {
           holderId,
           d.purchase_date,
           d.purchase_cost,
+          usefulLifeYears,
+          salvageValue,
           warrantyDate,
+          d.image_url?.trim() || null,
           d.notes || null,
         ]
       );
@@ -257,7 +267,7 @@ export async function POST(request: Request) {
           asset.lifecycle_status,
           holderId,
           auth.user.id,
-          d.notes || `ลงทะเบียนทรัพย์สินใหม่ (${asset.asset_tag})`,
+          d.notes || `Registered new asset (${asset.asset_tag})`,
         ]
       );
 
@@ -269,13 +279,13 @@ export async function POST(request: Request) {
     const pgErr = err as { code?: string };
     if (pgErr.code === "23505") {
       return NextResponse.json(
-        { error: "Asset Tag หรือ Serial Number นี้มีอยู่ในระบบแล้ว" },
+        { error: "Asset Tag or Serial Number already exists" },
         { status: 409 }
       );
     }
     console.error("Create hardware error:", err);
     return NextResponse.json(
-      { error: "ไม่สามารถลงทะเบียนฮาร์ดแวร์ได้" },
+      { error: "Failed to register hardware asset" },
       { status: 500 }
     );
   }

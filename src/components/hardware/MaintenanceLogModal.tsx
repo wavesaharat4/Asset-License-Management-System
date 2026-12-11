@@ -9,6 +9,7 @@ import type {
 } from "@/types/itam";
 import { confirmAction, showError, showSuccess } from "@/lib/swal";
 import { Modal } from "@/components/ui/Modal";
+import { StatusPill } from "@/components/ui/StatusPill";
 
 interface MaintenanceLogModalProps {
   open: boolean;
@@ -18,18 +19,16 @@ interface MaintenanceLogModalProps {
   users: UserRecord[];
 }
 
+type MaintenanceAction = "REPAIR_SENT" | "REPAIR_COMPLETED";
+
 export function MaintenanceLogModal({
   open,
   onClose,
   onSaved,
   asset,
-  users,
 }: MaintenanceLogModalProps) {
   const [actionType, setActionType] =
-    useState<HardwareActionType>("REPAIR_SENT");
-  const [newStatus, setNewStatus] =
-    useState<HardwareLifecycleStatus>("MAINTENANCE");
-  const [holderUserId, setHolderUserId] = useState("");
+    useState<MaintenanceAction>("REPAIR_SENT");
   const [repairVendor, setRepairVendor] = useState("");
   const [repairCost, setRepairCost] = useState("");
   const [notes, setNotes] = useState("");
@@ -39,190 +38,148 @@ export function MaintenanceLogModal({
   useEffect(() => {
     if (!open || !asset) return;
     setError(null);
-    const defaultAction: HardwareActionType =
+    const defaultAction: MaintenanceAction =
       asset.lifecycle_status === "MAINTENANCE"
         ? "REPAIR_COMPLETED"
         : "REPAIR_SENT";
     setActionType(defaultAction);
-    setNewStatus(
-      defaultAction === "REPAIR_SENT"
-        ? "MAINTENANCE"
-        : asset.assigned_to_user_id
-          ? "IN_USE"
-          : "IN_STOCK"
-    );
-    setHolderUserId(asset.assigned_to_user_id || "");
     setRepairVendor("");
     setRepairCost("");
     setNotes("");
   }, [open, asset]);
 
-  function handleActionChange(nextAction: HardwareActionType) {
-    setActionType(nextAction);
-    if (nextAction === "REPAIR_SENT") {
-      setNewStatus("MAINTENANCE");
-    } else if (nextAction === "REPAIR_COMPLETED") {
-      setNewStatus(holderUserId ? "IN_USE" : "IN_STOCK");
-    } else if (nextAction === "ASSIGNED") {
-      setNewStatus("IN_USE");
-    } else if (nextAction === "RETURNED") {
-      setNewStatus("IN_STOCK");
-      setHolderUserId("");
-    } else if (nextAction === "RETIRED") {
-      setNewStatus("RETIRED");
-      setHolderUserId("");
-    }
-  }
+  if (!asset) return null;
+
+  const targetStatus: HardwareLifecycleStatus =
+    actionType === "REPAIR_SENT"
+      ? "MAINTENANCE"
+      : asset.assigned_to_user_id
+        ? "IN_USE"
+        : "IN_STOCK";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!asset) return;
     const confirmed = await confirmAction({
-      title: "ยืนยันการบันทึกสถานะ / การซ่อมบำรุง?",
-      text: `${asset.asset_tag} → ${newStatus}`,
-      confirmText: "ยืนยันบันทึก",
-      variant: newStatus === "RETIRED" ? "danger" : "primary",
+      title:
+        actionType === "REPAIR_SENT"
+          ? "Send this asset to maintenance?"
+          : "Mark maintenance as completed?",
+      text: `${asset.asset_tag} → ${targetStatus}`,
+      confirmText: "Confirm Save",
+      variant: "primary",
     });
     if (!confirmed) return;
 
     setSaving(true);
     setError(null);
     try {
+      const payload: {
+        action_type: HardwareActionType;
+        new_status: HardwareLifecycleStatus;
+        holder_user_id: string | null;
+        repair_vendor: string | null;
+        repair_cost: number | null;
+        notes: string;
+      } = {
+        action_type: actionType,
+        new_status: targetStatus,
+        holder_user_id: asset.assigned_to_user_id || null,
+        repair_vendor: repairVendor || null,
+        repair_cost: repairCost ? Number(repairCost) : null,
+        notes,
+      };
+
       const res = await fetch(`/api/hardware/${asset.id}/logs`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action_type: actionType,
-          new_status: newStatus,
-          holder_user_id: holderUserId || null,
-          repair_vendor: repairVendor || null,
-          repair_cost: repairCost ? Number(repairCost) : null,
-          notes,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to log action");
+      if (!res.ok) throw new Error(data.error || "Failed to log maintenance");
       onSaved();
       onClose();
-      await showSuccess("บันทึกสถานะ / การซ่อมบำรุงสำเร็จ");
+      await showSuccess("Maintenance log saved");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
       setError(msg);
-      await showError("บันทึกไม่สำเร็จ", msg);
+      await showError("Save Failed", msg);
     } finally {
       setSaving(false);
     }
   }
 
-  if (!asset) return null;
-
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title={`Update Status / Repair: ${asset.asset_tag}`}
+      title={`Maintenance: ${asset.asset_tag}`}
       subtitle={asset.name}
+      maxWidthClass="max-w-lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="rounded-xl border border-rose-200/90 bg-rose-50/85 backdrop-blur-sm px-3 py-2 text-xs text-rose-700">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
             {error}
           </div>
         )}
 
         <div className="surface-subtle p-4 space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                Action <span className="text-rose-500">*</span>
+                Maintenance Action <span className="text-rose-500">*</span>
               </label>
               <select
                 value={actionType}
                 onChange={(e) =>
-                  handleActionChange(e.target.value as HardwareActionType)
+                  setActionType(e.target.value as MaintenanceAction)
                 }
                 className="input-dark"
               >
-                <option value="REPAIR_SENT">Send to Repair (ส่งซ่อม)</option>
-                <option value="REPAIR_COMPLETED">
-                  Repair Completed (ซ่อมเสร็จ)
-                </option>
-                <option value="ASSIGNED">Assign to User (ส่งมอบ)</option>
-                <option value="RETURNED">Return to Stock (รับคืน)</option>
-                <option value="STATUS_CHANGE">Status Change (เปลี่ยนสถานะ)</option>
-                <option value="RETIRED">Retire (ปลดระวาง)</option>
+                <option value="REPAIR_SENT">Send to Repair</option>
+                <option value="REPAIR_COMPLETED">Repair Completed</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
-                Target Status <span className="text-rose-500">*</span>
-              </label>
-              <select
-                value={newStatus}
-                onChange={(e) =>
-                  setNewStatus(e.target.value as HardwareLifecycleStatus)
-                }
-                className="input-dark"
-              >
-                <option value="IN_STOCK">In Stock (พร้อมใช้)</option>
-                <option value="IN_USE">In Use (ใช้งานอยู่)</option>
-                <option value="MAINTENANCE">Maintenance (ส่งซ่อม)</option>
-                <option value="RETIRED">Retired (ปลดระวาง)</option>
-              </select>
+              <span className="block text-xs font-medium text-slate-700 mb-1">
+                Resulting Status
+              </span>
+              <div className="flex h-[38px] items-center rounded-xl border border-slate-200 bg-white px-3">
+                <StatusPill status={targetStatus} />
+              </div>
             </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
-              Holder
-            </label>
-            <select
-              value={holderUserId}
-              onChange={(e) => setHolderUserId(e.target.value)}
-              className="input-dark"
-            >
-              <option value="">-- Unassigned --</option>
-              {users
-                .filter((u) => u.is_active)
-                .map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.employee_code} · {u.full_name}
-                  </option>
-                ))}
-            </select>
           </div>
         </div>
 
-        {(actionType === "REPAIR_SENT" || actionType === "REPAIR_COMPLETED") && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-amber-200/80 bg-amber-50/75 backdrop-blur-md p-4">
-            <div>
-              <label className="block text-xs font-medium text-amber-900 mb-1">
-                Repair Vendor
-              </label>
-              <input
-                type="text"
-                value={repairVendor}
-                onChange={(e) => setRepairVendor(e.target.value)}
-                placeholder="Dell ProSupport"
-                className="input-dark"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-amber-900 mb-1">
-                Repair Cost (THB)
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={repairCost}
-                onChange={(e) => setRepairCost(e.target.value)}
-                placeholder="0.00"
-                className="input-dark"
-              />
-            </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-amber-200/80 bg-amber-50/60 p-4">
+          <div>
+            <label className="block text-xs font-medium text-amber-900 mb-1">
+              Repair Vendor
+            </label>
+            <input
+              type="text"
+              value={repairVendor}
+              onChange={(e) => setRepairVendor(e.target.value)}
+              placeholder="Dell ProSupport"
+              className="input-dark"
+            />
           </div>
-        )}
+          <div>
+            <label className="block text-xs font-medium text-amber-900 mb-1">
+              Repair Cost (THB)
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={repairCost}
+              onChange={(e) => setRepairCost(e.target.value)}
+              placeholder="0.00"
+              className="input-dark"
+            />
+          </div>
+        </div>
 
         <div>
           <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -233,14 +190,14 @@ export function MaintenanceLogModal({
             required
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Describe issue or update (ระบุรายละเอียดการดำเนินการ)"
+            placeholder="Describe the issue, repair vendor ticket, or resolution"
             className="input-dark"
           />
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-200/60">
-          <span className="text-xs text-slate-600">
-            <span className="text-rose-500">*</span> จำเป็นต้องกรอก
+        <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <span className="text-xs text-slate-500">
+            <span className="text-rose-500">*</span> Required fields
           </span>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onClose} className="btn-secondary">

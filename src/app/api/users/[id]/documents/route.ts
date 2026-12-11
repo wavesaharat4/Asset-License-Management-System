@@ -27,7 +27,7 @@ export async function GET(
 
   if (auth.user.role !== "ADMIN" && auth.user.id !== id) {
     return NextResponse.json(
-      { error: "Forbidden: คุณไม่มีสิทธิ์เข้าถึงเอกสารของผู้ใช้นี้" },
+      { error: "Forbidden: You do not have permission to access this user's documents" },
       { status: 403 }
     );
   }
@@ -63,7 +63,7 @@ export async function POST(
     [id]
   );
   if (userCheck.rows.length === 0) {
-    return NextResponse.json({ error: "ไม่พบข้อมูลพนักงาน" }, { status: 404 });
+    return NextResponse.json({ error: "Employee not found" }, { status: 404 });
   }
 
   try {
@@ -71,7 +71,7 @@ export async function POST(
     const fileEntry = formData.get("file");
     if (!(fileEntry instanceof File)) {
       return NextResponse.json(
-        { error: "กรุณาเลือกไฟล์เอกสารที่ต้องการอัปโหลด" },
+        { error: "Please select a document file to upload" },
         { status: 400 }
       );
     }
@@ -79,7 +79,7 @@ export async function POST(
     const rawDocType = String(formData.get("doc_type") || "BORROW_RETURN_FORM").trim();
     if (!VALID_DOC_TYPES.has(rawDocType as AssetDocumentType)) {
       return NextResponse.json(
-        { error: "ประเภทเอกสารไม่ถูกต้อง" },
+        { error: "Invalid document type" },
         { status: 400 }
       );
     }
@@ -134,7 +134,7 @@ export async function POST(
     );
   } catch (err) {
     const message =
-      err instanceof Error ? err.message : "อัปโหลดเอกสารไม่สำเร็จ";
+      err instanceof Error ? err.message : "Failed to upload document";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }

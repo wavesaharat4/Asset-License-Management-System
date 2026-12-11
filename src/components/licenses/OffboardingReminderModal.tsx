@@ -34,7 +34,7 @@ export function OffboardingReminderModal({
           <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
           <div className="text-xs text-amber-900 space-y-2.5 flex-1">
             <div className="font-semibold text-sm text-amber-900">
-              Checked in ({list.length}) — อย่าลืมถอดสิทธิ์ฝั่ง Vendor Console
+              Checked in ({list.length}) — remember to revoke access in the Vendor Console
             </div>
             <div className="space-y-2">
               {list.map((item) => {
@@ -49,19 +49,19 @@ export function OffboardingReminderModal({
                     </p>
                     {isIdentity ? (
                       <p>
-                        กรุณาเข้า{" "}
+                        Please open the{" "}
                         <strong className="text-amber-800">
                           Vendor Admin Console
                         </strong>{" "}
-                        แล้วกด Unassign / Revoke User Session เพื่อป้องกันการคิดค่าบริการซ้ำ
+                        and Unassign / Revoke User Session to prevent duplicate billing.
                       </p>
                     ) : (
                       <p>
-                        กรุณาดำเนินการ{" "}
+                        Please{" "}
                         <strong className="text-amber-800">
-                          Deactivate License Key หรือถอดการติดตั้ง
+                          deactivate the license key or uninstall the software
                         </strong>{" "}
-                        จากเครื่องเดิมก่อนนำไปใช้งานต่อ
+                        from the previous device before reassigning it.
                       </p>
                     )}
                   </div>

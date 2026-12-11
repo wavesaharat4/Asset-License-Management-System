@@ -29,12 +29,12 @@ function buildDefaultTitle(docType: AssetDocumentType, fullName: string): string
   });
   const label =
     docType === "BORROW_FORM"
-      ? "ใบยืมอุปกรณ์"
+      ? "Asset Borrow Form"
       : docType === "RETURN_FORM"
-        ? "ใบคืนอุปกรณ์"
+        ? "Asset Return Form"
         : docType === "BORROW_RETURN_FORM"
-          ? "ใบยืม-คืนอุปกรณ์"
-          : "เอกสารแนบ";
+          ? "Asset Borrow & Return Form"
+          : "Attachment";
   return `${label} - ${fullName} (${dateStr})`;
 }
 
@@ -67,7 +67,7 @@ export function UploadSignedDocModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!file) {
-      setError("กรุณาเลือกไฟล์ PDF หรือรูปภาพที่เซ็นแล้ว");
+      setError("Please select a signed PDF or image file");
       return;
     }
 
@@ -87,16 +87,16 @@ export function UploadSignedDocModal({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || "อัปโหลดเอกสารไม่สำเร็จ");
+        throw new Error(data.error || "Failed to upload document");
       }
 
       onUploaded();
       onClose();
-      await showSuccess("อัปโหลดเอกสารสำเร็จ", file.name);
+      await showSuccess("Document uploaded successfully", file.name);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "เกิดข้อผิดพลาด";
+      const msg = err instanceof Error ? err.message : "Something went wrong";
       setError(msg);
-      await showError("อัปโหลดเอกสารไม่สำเร็จ", msg);
+      await showError("Upload Failed", msg);
     } finally {
       setSaving(false);
     }
@@ -106,7 +106,7 @@ export function UploadSignedDocModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Upload Signed Document (แนบเอกสารที่เซ็นแล้ว)"
+      title="Upload Signed Document"
       subtitle={`${user.employee_code} · ${user.full_name}`}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -131,11 +131,11 @@ export function UploadSignedDocModal({
             className="input-dark"
           >
             <option value="BORROW_RETURN_FORM">
-              Asset Borrowing &amp; Return Form (ใบยืม-คืน)
+              Asset Borrowing &amp; Return Form
             </option>
-            <option value="BORROW_FORM">Borrow Form (ใบเบิกยืมอุปกรณ์)</option>
-            <option value="RETURN_FORM">Return Form (ใบส่งคืนอุปกรณ์)</option>
-            <option value="OTHER">Other Document (เอกสารอื่นๆ)</option>
+            <option value="BORROW_FORM">Borrow Form</option>
+            <option value="RETURN_FORM">Return Form</option>
+            <option value="OTHER">Other Document</option>
           </select>
         </div>
 
@@ -148,27 +148,27 @@ export function UploadSignedDocModal({
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="ชื่อเอกสาร"
+            placeholder="Document title"
             className="input-dark"
           />
         </div>
 
         <div>
           <label className="block text-xs font-medium text-slate-700 mb-1">
-            Related Assets Summary (รายการอุปกรณ์อ้างอิง)
+            Related Assets Summary
           </label>
           <input
             type="text"
             value={assetSummary}
             onChange={(e) => setAssetSummary(e.target.value)}
-            placeholder="เช่น AST-001 Asus VivoBook, AST-002 ..."
+            placeholder="e.g. BMSP-NB-001 ThinkPad T14, BMSP-DSK-001 ..."
             className="input-dark"
           />
         </div>
 
         <div>
           <label className="block text-xs font-medium text-slate-700 mb-1">
-            Signed File (PDF / JPG / PNG / WebP, สูงสุด 15 MB){" "}
+            Signed File (PDF / JPG / PNG / WebP, max 15 MB){" "}
             <span className="text-rose-500">*</span>
           </label>
           <input
@@ -196,14 +196,14 @@ export function UploadSignedDocModal({
             type="text"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="หมายเหตุเพิ่มเติม (ถ้ามี)"
+            placeholder="Additional notes (optional)"
             className="input-dark"
           />
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/75">
           <span className="text-xs text-slate-600">
-            <span className="text-rose-500">*</span> จำเป็นต้องกรอก
+            <span className="text-rose-500">*</span> Required fields
           </span>
           <div className="flex gap-2">
             <button type="button" onClick={onClose} className="btn-secondary">

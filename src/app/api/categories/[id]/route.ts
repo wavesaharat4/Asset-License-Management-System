@@ -29,7 +29,7 @@ export async function GET(
     [id]
   );
   if (res.rows.length === 0) {
-    return NextResponse.json({ error: "ไม่พบหมวดหมู่" }, { status: 404 });
+    return NextResponse.json({ error: "Category not found" }, { status: 404 });
   }
   return NextResponse.json({ category: res.rows[0] });
 }
@@ -51,7 +51,7 @@ export async function PATCH(
     const parsed = updateCategorySchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "ข้อมูลไม่ถูกต้อง" },
+        { error: parsed.error.issues[0]?.message ?? "Invalid request payload" },
         { status: 400 }
       );
     }
@@ -80,19 +80,19 @@ export async function PATCH(
     );
 
     if (res.rows.length === 0) {
-      return NextResponse.json({ error: "ไม่พบหมวดหมู่" }, { status: 404 });
+      return NextResponse.json({ error: "Category not found" }, { status: 404 });
     }
     return NextResponse.json({ category: res.rows[0] });
   } catch (err: unknown) {
     const pgErr = err as { code?: string };
     if (pgErr.code === "23505") {
       return NextResponse.json(
-        { error: "ชื่อหมวดหมู่นี้มีอยู่แล้ว" },
+        { error: "A category with this name already exists" },
         { status: 409 }
       );
     }
     console.error("Update category error:", err);
-    return NextResponse.json({ error: "ไม่สามารถอัปเดตหมวดหมู่ได้" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to update category" }, { status: 500 });
   }
 }
 
@@ -114,18 +114,18 @@ export async function DELETE(
       [id]
     );
     if (res.rows.length === 0) {
-      return NextResponse.json({ error: "ไม่พบหมวดหมู่" }, { status: 404 });
+      return NextResponse.json({ error: "Category not found" }, { status: 404 });
     }
     return NextResponse.json({ ok: true });
   } catch (err: unknown) {
     const pgErr = err as { code?: string };
     if (pgErr.code === "23503") {
       return NextResponse.json(
-        { error: "ไม่สามารถลบหมวดหมู่นี้ได้ เนื่องจากมีทรัพย์สินหรือไลเซนส์อ้างอิงอยู่" },
+        { error: "Cannot delete this category because assets or licenses still reference it" },
         { status: 409 }
       );
     }
     console.error("Delete category error:", err);
-    return NextResponse.json({ error: "ไม่สามารถลบหมวดหมู่ได้" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to delete category" }, { status: 500 });
   }
 }

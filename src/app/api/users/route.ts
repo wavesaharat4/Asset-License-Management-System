@@ -5,11 +5,11 @@ import { hashPassword, requireAdmin } from "@/lib/auth";
 import type { UserRecord } from "@/types/itam";
 
 const createUserSchema = z.object({
-  employee_code: z.string().trim().min(2, "กรุณาระบุรหัสพนักงาน").max(30),
-  full_name: z.string().trim().min(2, "กรุณาระบุชื่อ-นามสกุล").max(150),
-  email: z.string().trim().email("รูปแบบอีเมลไม่ถูกต้อง").max(150),
-  password: z.string().min(6, "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร"),
-  department: z.string().trim().min(1, "กรุณาระบุแผนก").max(100),
+  employee_code: z.string().trim().min(2, "Employee code is required").max(30),
+  full_name: z.string().trim().min(2, "Full name is required").max(150),
+  email: z.string().trim().email("Invalid email format").max(150),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  department: z.string().trim().min(1, "Department is required").max(100),
   position: z.string().trim().max(100).optional().nullable(),
   role: z.enum(["ADMIN", "USER"]).default("USER"),
   is_active: z.boolean().default(true),
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     const parsed = createUserSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "ข้อมูลไม่ถูกต้อง" },
+        { error: parsed.error.issues[0]?.message ?? "Invalid request payload" },
         { status: 400 }
       );
     }
@@ -91,11 +91,11 @@ export async function POST(request: Request) {
     const pgErr = err as { code?: string };
     if (pgErr.code === "23505") {
       return NextResponse.json(
-        { error: "รหัสพนักงานหรืออีเมลนี้มีอยู่ในระบบแล้ว" },
+        { error: "Employee code or email already exists" },
         { status: 409 }
       );
     }
     console.error("Create user error:", err);
-    return NextResponse.json({ error: "ไม่สามารถสร้างผู้ใช้ได้" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to create user" }, { status: 500 });
   }
 }

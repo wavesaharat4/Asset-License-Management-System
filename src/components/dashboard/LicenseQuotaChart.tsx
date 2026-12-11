@@ -107,7 +107,7 @@ export function LicenseQuotaChart({ data }: LicenseQuotaChartProps) {
               <Bar
                 dataKey="available"
                 stackId="a"
-                fill="#cbd5e1"
+                fill="#bfc5cdff"
                 name="Available"
                 radius={[0, 6, 6, 0]}
               />

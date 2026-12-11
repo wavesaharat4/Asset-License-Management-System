@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   HardDrive,
@@ -12,9 +13,13 @@ import {
   BellRing,
   Database,
   UserCheck,
-  ShieldCheck,
+  LogOut,
+  Shield,
+  User as UserIcon,
 } from "lucide-react";
-import type { UserRole } from "@/types/itam";
+import type { SessionUser, UserRole } from "@/types/itam";
+import { confirmAction } from "@/lib/swal";
+import { BrandLogo } from "@/components/layout/BrandLogo";
 
 export interface NavItem {
   href: string;
@@ -113,25 +118,33 @@ export function renderNavIcon(iconName: NavItem["iconName"], className = "h-4 w-
 }
 
 interface SidebarProps {
-  role: UserRole;
+  user: SessionUser;
 }
 
-export function Sidebar({ role }: SidebarProps) {
+export function Sidebar({ user }: SidebarProps) {
   const pathname = usePathname();
-  const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(role));
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(user.role));
+
+  async function handleLogout() {
+    const confirmed = await confirmAction({
+      title: "Sign out of BMSP ITAM?",
+      confirmText: "Sign Out",
+      variant: "warning",
+    });
+    if (!confirmed) return;
+
+    setLoggingOut(true);
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.replace("/login");
+    router.refresh();
+  }
 
   return (
-    <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white text-slate-700 border-r border-slate-200/90">
-      <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-200/80">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#b91c1c] text-white shadow-sm">
-          <ShieldCheck className="h-5 w-5" />
-        </div>
-        <div>
-          <div className="text-sm font-bold tracking-tight text-slate-900">
-            BMSP ITAM
-          </div>
-          <div className="text-xs text-slate-500">Bangkok MSP</div>
-        </div>
+    <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-[#0f172a] text-slate-300 border-r border-slate-800">
+      <div className="px-5 py-5 border-b border-slate-800">
+        <BrandLogo size="md" align="left" subtitle="Bangkok MSP" tone="dark" />
       </div>
 
       <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
@@ -142,13 +155,13 @@ export function Sidebar({ role }: SidebarProps) {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-150 ${
+              className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors duration-150 ${
                 isActive
-                  ? "bg-slate-100 text-slate-950 font-semibold border border-slate-200/80"
-                  : "font-medium text-slate-600 border border-transparent hover:bg-slate-50 hover:text-slate-900"
+                  ? "bg-blue-600 text-white font-semibold shadow-[0_2px_8px_rgba(37,99,235,0.3)]"
+                  : "font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
               }`}
             >
-              <span className={isActive ? "text-[#b91c1c]" : "text-slate-500"}>
+              <span className={isActive ? "text-white" : "text-slate-400"}>
                 {renderNavIcon(item.iconName, "h-4 w-4 shrink-0")}
               </span>
               <span className="truncate">{item.label}</span>
@@ -156,6 +169,41 @@ export function Sidebar({ role }: SidebarProps) {
           );
         })}
       </nav>
+
+      {/* Bottom User Account & Sign Out */}
+      <div className="border-t border-slate-800 p-3 space-y-2">
+        <div className="flex items-center gap-2.5 rounded-xl bg-slate-800/90 border border-slate-700/80 px-3 py-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
+            {user.role === "ADMIN" ? (
+              <Shield className="h-4 w-4" />
+            ) : (
+              <UserIcon className="h-4 w-4" />
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div
+              className="truncate text-xs font-semibold text-white leading-tight"
+              title={user.full_name}
+            >
+              {user.full_name}
+            </div>
+            <div className="truncate text-[11px] text-slate-400 leading-tight mt-0.5">
+              {user.department} ·{" "}
+              <span className="font-medium text-sky-400">{user.role}</span>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={loggingOut}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-transparent px-3 py-2 text-xs font-medium text-slate-300 hover:border-rose-500/60 hover:bg-rose-500/15 hover:text-rose-300 transition-colors disabled:opacity-50"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          <span>{loggingOut ? "Signing out..." : "Sign Out"}</span>
+        </button>
+      </div>
     </aside>
   );
 }

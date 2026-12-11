@@ -65,9 +65,9 @@ export function CheckoutModal({
     e.preventDefault();
     if (!license) return;
     const confirmed = await confirmAction({
-      title: "ยืนยันการเบิกสิทธิ์ซอฟต์แวร์?",
+      title: "Confirm software license checkout?",
       text: `${license.license_name}${seatKey ? ` · Key: ${seatKey}` : ""}`,
-      confirmText: "ยืนยันการเบิกสิทธิ์",
+      confirmText: "Confirm Checkout",
       variant: "primary",
     });
     if (!confirmed) return;
@@ -89,11 +89,11 @@ export function CheckoutModal({
       if (!res.ok) throw new Error(data.error || "Check-out failed");
       onSuccess();
       onClose();
-      await showSuccess("เบิกสิทธิ์ซอฟต์แวร์สำเร็จ");
+      await showSuccess("Software license checked out");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
       setError(msg);
-      await showError("เบิกสิทธิ์ไม่สำเร็จ", msg);
+      await showError("Checkout Failed", msg);
     } finally {
       setSaving(false);
     }
@@ -115,7 +115,7 @@ export function CheckoutModal({
 
         {isOem && (
           <div className="rounded-xl border border-amber-200/80 bg-amber-50/80 backdrop-blur-sm px-3 py-2 text-xs text-amber-900">
-            OEM Rule: Must be bound to a hardware asset (ผูกติดเครื่องถาวร ไม่สามารถย้ายข้ามเครื่องได้)
+            OEM Rule: Must be bound to a hardware asset permanently and cannot be transferred across devices.
           </div>
         )}
 
@@ -136,7 +136,7 @@ export function CheckoutModal({
                 return (
                   <option key={u.id} value={u.id} disabled={alreadyHeld}>
                     {u.employee_code} · {u.full_name}
-                    {alreadyHeld ? " (ถือครองอยู่แล้ว)" : ""}
+                    {alreadyHeld ? " (Already assigned)" : ""}
                   </option>
                 );
               })}
@@ -161,7 +161,7 @@ export function CheckoutModal({
                 return (
                   <option key={h.id} value={h.id} disabled={alreadyBound}>
                     {h.asset_tag} · {h.name}
-                    {alreadyBound ? " (ผูกไลเซนส์นี้แล้ว)" : ""}
+                    {alreadyBound ? " (Already bound)" : ""}
                   </option>
                 );
               })}
@@ -176,7 +176,7 @@ export function CheckoutModal({
             {isIndividualKeys && poolKeys.length > 0 ? (
               noKeysAvailable ? (
                 <div className="rounded-xl border border-amber-200/80 bg-amber-50/80 backdrop-blur-sm px-3 py-2 text-xs text-amber-900">
-                  คีย์ในคลังถูกใช้งานครบแล้ว (0/{poolKeys.length} คีย์ว่าง)
+                  All keys in pool are currently in use (0/{poolKeys.length} available)
                 </div>
               ) : (
                 <select
@@ -186,7 +186,7 @@ export function CheckoutModal({
                   className="input-dark font-mono"
                 >
                   <option value="">
-                    -- เลือก License Key (ว่าง {availableKeys.length} คีย์) --
+                    -- Select License Key ({availableKeys.length} available) --
                   </option>
                   {availableKeys.map((k) => (
                     <option key={k} value={k}>
