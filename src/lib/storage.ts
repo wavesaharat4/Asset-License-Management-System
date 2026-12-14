@@ -28,8 +28,107 @@ export interface SavedDocumentFile {
   fileSize: number;
 }
 
+interface SupabaseStorageConfig {
+  url: string;
+  serviceKey: string;
+  bucket: string;
+}
+
+function getSupabaseStorageConfig(): SupabaseStorageConfig | null {
+  const url = (
+    process.env.SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    ""
+  )
+    .trim()
+    .replace(/\/+$/, "");
+  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  const bucket = (process.env.SUPABASE_STORAGE_BUCKET || "itam-storage").trim();
+
+  if (!url || !serviceKey) return null;
+  return { url, serviceKey, bucket };
+}
+
+function buildSupabaseHeaders(
+  cfg: SupabaseStorageConfig,
+  extra?: Record<string, string>
+): Record<string, string> {
+  return {
+    apikey: cfg.serviceKey,
+    Authorization: `Bearer ${cfg.serviceKey}`,
+    ...extra,
+  };
+}
+
+async function supabaseUpload(
+  cfg: SupabaseStorageConfig,
+  objectPath: string,
+  buffer: Buffer,
+  contentType: string
+): Promise<void> {
+  const endpoint = `${cfg.url}/storage/v1/object/${encodeURIComponent(cfg.bucket)}/${objectPath}`;
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: buildSupabaseHeaders(cfg, {
+      "Content-Type": contentType,
+      "x-upsert": "true",
+    }),
+    body: new Uint8Array(buffer),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => res.statusText);
+    throw new Error(`Supabase Storage upload failed (${res.status}): ${errText}`);
+  }
+}
+
+async function supabaseDownload(
+  cfg: SupabaseStorageConfig,
+  objectPath: string
+): Promise<Buffer> {
+  const endpoint = `${cfg.url}/storage/v1/object/${encodeURIComponent(cfg.bucket)}/${objectPath}`;
+  const res = await fetch(endpoint, {
+    method: "GET",
+    headers: buildSupabaseHeaders(cfg),
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    const err = new Error(
+      `Supabase Storage download failed (${res.status})`
+    ) as NodeJS.ErrnoException;
+    if (res.status === 400 || res.status === 404) {
+      err.code = "ENOENT";
+    }
+    throw err;
+  }
+
+  const ab = await res.arrayBuffer();
+  return Buffer.from(ab);
+}
+
+async function supabaseDelete(
+  cfg: SupabaseStorageConfig,
+  objectPath: string
+): Promise<void> {
+  const endpoint = `${cfg.url}/storage/v1/object/${encodeURIComponent(cfg.bucket)}`;
+  const res = await fetch(endpoint, {
+    method: "DELETE",
+    headers: buildSupabaseHeaders(cfg, {
+      "Content-Type": "application/json",
+    }),
+    body: JSON.stringify({ prefixes: [objectPath] }),
+  });
+
+  if (!res.ok && res.status !== 404) {
+    const errText = await res.text().catch(() => res.statusText);
+    throw new Error(`Supabase Storage delete failed (${res.status}): ${errText}`);
+  }
+}
+
 /**
- * Validates and persists an uploaded PDF or image document to local storage.
+ * Validates and persists an uploaded PDF or image document to Supabase Storage
+ * (or falls back to local disk when SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are unset).
  */
 export async function saveUploadedDocument(
   file: File
@@ -57,11 +156,15 @@ export async function saveUploadedDocument(
     }
   }
 
-  await fs.mkdir(DOCUMENTS_DIR, { recursive: true });
-
   const storageKey = `${crypto.randomUUID()}${ext}`;
-  const targetPath = path.join(DOCUMENTS_DIR, storageKey);
-  await fs.writeFile(targetPath, buffer);
+  const sb = getSupabaseStorageConfig();
+
+  if (sb) {
+    await supabaseUpload(sb, `documents/${storageKey}`, buffer, file.type);
+  } else {
+    await fs.mkdir(DOCUMENTS_DIR, { recursive: true });
+    await fs.writeFile(path.join(DOCUMENTS_DIR, storageKey), buffer);
+  }
 
   return {
     storageKey,
@@ -72,12 +175,25 @@ export async function saveUploadedDocument(
 }
 
 /**
- * Reads a stored document safely from local disk using basename sanitization.
+ * Reads a stored document safely from Supabase Storage (with local fallback).
  */
 export async function readStoredDocument(storageKey: string): Promise<Buffer> {
   const safeKey = path.basename(storageKey);
-  const filePath = path.join(DOCUMENTS_DIR, safeKey);
-  return fs.readFile(filePath);
+  const sb = getSupabaseStorageConfig();
+
+  if (sb) {
+    try {
+      return await supabaseDownload(sb, `documents/${safeKey}`);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
+        // Fallback to local disk for any legacy file not yet migrated
+        return fs.readFile(path.join(DOCUMENTS_DIR, safeKey));
+      }
+      throw err;
+    }
+  }
+
+  return fs.readFile(path.join(DOCUMENTS_DIR, safeKey));
 }
 
 /**
@@ -85,9 +201,14 @@ export async function readStoredDocument(storageKey: string): Promise<Buffer> {
  */
 export async function deleteStoredDocument(storageKey: string): Promise<void> {
   const safeKey = path.basename(storageKey);
-  const filePath = path.join(DOCUMENTS_DIR, safeKey);
+  const sb = getSupabaseStorageConfig();
+
+  if (sb) {
+    await supabaseDelete(sb, `documents/${safeKey}`);
+  }
+
   try {
-    await fs.unlink(filePath);
+    await fs.unlink(path.join(DOCUMENTS_DIR, safeKey));
   } catch (err) {
     if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
       throw err;
@@ -96,7 +217,8 @@ export async function deleteStoredDocument(storageKey: string): Promise<void> {
 }
 
 /**
- * Validates and persists an uploaded asset photo (.jpg, .png, .webp) to local storage.
+ * Validates and persists an uploaded asset photo (.jpg, .png, .webp) to Supabase Storage
+ * (or falls back to local disk when Supabase env vars are unset).
  */
 export async function saveUploadedAssetImage(
   file: File
@@ -114,11 +236,15 @@ export async function saveUploadedAssetImage(
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
-  await fs.mkdir(ASSET_IMAGES_DIR, { recursive: true });
-
   const storageKey = `${crypto.randomUUID()}${ext}`;
-  const targetPath = path.join(ASSET_IMAGES_DIR, storageKey);
-  await fs.writeFile(targetPath, buffer);
+  const sb = getSupabaseStorageConfig();
+
+  if (sb) {
+    await supabaseUpload(sb, `assets/${storageKey}`, buffer, file.type);
+  } else {
+    await fs.mkdir(ASSET_IMAGES_DIR, { recursive: true });
+    await fs.writeFile(path.join(ASSET_IMAGES_DIR, storageKey), buffer);
+  }
 
   return {
     storageKey,
@@ -128,7 +254,7 @@ export async function saveUploadedAssetImage(
 }
 
 /**
- * Reads a stored asset image safely from local disk using basename sanitization.
+ * Reads a stored asset image safely from Supabase Storage (with local fallback).
  */
 export async function readStoredAssetImage(
   storageKey: string
@@ -145,7 +271,21 @@ export async function readStoredAssetImage(
   if (!mimeType) {
     throw new Error("Unsupported image extension");
   }
-  const filePath = path.join(ASSET_IMAGES_DIR, safeKey);
-  const buffer = await fs.readFile(filePath);
+
+  const sb = getSupabaseStorageConfig();
+  if (sb) {
+    try {
+      const buffer = await supabaseDownload(sb, `assets/${safeKey}`);
+      return { buffer, mimeType };
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
+        const buffer = await fs.readFile(path.join(ASSET_IMAGES_DIR, safeKey));
+        return { buffer, mimeType };
+      }
+      throw err;
+    }
+  }
+
+  const buffer = await fs.readFile(path.join(ASSET_IMAGES_DIR, safeKey));
   return { buffer, mimeType };
 }

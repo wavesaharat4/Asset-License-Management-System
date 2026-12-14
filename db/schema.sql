@@ -151,10 +151,9 @@ CREATE INDEX IF NOT EXISTS idx_alert_logs_sent ON alert_logs(sent_at DESC);
 CREATE TABLE IF NOT EXISTS asset_documents (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  doc_type        VARCHAR(30) NOT NULL DEFAULT 'BORROW_RETURN_FORM'
+  doc_type        VARCHAR(30) NOT NULL DEFAULT 'BORROW_FORM'
                   CHECK (doc_type IN ('BORROW_RETURN_FORM', 'BORROW_FORM', 'RETURN_FORM', 'OTHER')),
   title           VARCHAR(200) NOT NULL,
-  asset_summary   TEXT,
   file_name       VARCHAR(255) NOT NULL,
   storage_key     VARCHAR(255) NOT NULL,
   mime_type       VARCHAR(100) NOT NULL,
@@ -165,6 +164,15 @@ CREATE TABLE IF NOT EXISTS asset_documents (
 );
 
 CREATE INDEX IF NOT EXISTS idx_asset_documents_user ON asset_documents(user_id, created_at DESC);
+
+-- 8b. asset_document_items (ตารางเชื่อมแบบ Many-to-Many ระหว่างเอกสารกับทรัพย์สิน)
+CREATE TABLE IF NOT EXISTS asset_document_items (
+  document_id     UUID NOT NULL REFERENCES asset_documents(id) ON DELETE CASCADE,
+  hardware_id     UUID NOT NULL REFERENCES hardware_assets(id) ON DELETE CASCADE,
+  PRIMARY KEY (document_id, hardware_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_asset_document_items_hw ON asset_document_items(hardware_id);
 
 -- 9. system_settings (การตั้งค่าระบบ เช่น อีเมลผู้รับแจ้งเตือนหลัก)
 CREATE TABLE IF NOT EXISTS system_settings (

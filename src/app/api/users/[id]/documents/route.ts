@@ -1,10 +1,14 @@
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { requireAdmin, requireAuth } from "@/lib/auth";
-import { query } from "@/lib/db";
+import { query, withTransaction } from "@/lib/db";
 import { saveUploadedDocument } from "@/lib/storage";
 import { isValidUuid } from "@/lib/utils";
-import type { AssetDocumentRecord, AssetDocumentType } from "@/types/itam";
+import type {
+  AssetDocumentLinkedAsset,
+  AssetDocumentRecord,
+  AssetDocumentType,
+} from "@/types/itam";
 
 const VALID_DOC_TYPES = new Set<AssetDocumentType>([
   "BORROW_RETURN_FORM",
@@ -12,6 +16,23 @@ const VALID_DOC_TYPES = new Set<AssetDocumentType>([
   "RETURN_FORM",
   "OTHER",
 ]);
+
+function parseHardwareIds(raw: FormDataEntryValue | null): string[] {
+  if (typeof raw !== "string" || !raw.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const unique = new Set<string>();
+    for (const item of parsed) {
+      if (typeof item === "string" && isValidUuid(item)) {
+        unique.add(item);
+      }
+    }
+    return Array.from(unique);
+  } catch {
+    return [];
+  }
+}
 
 export async function GET(
   _request: Request,
@@ -27,7 +48,10 @@ export async function GET(
 
   if (auth.user.role !== "ADMIN" && auth.user.id !== id) {
     return NextResponse.json(
-      { error: "Forbidden: You do not have permission to access this user's documents" },
+      {
+        error:
+          "Forbidden: You do not have permission to access this user's documents",
+      },
       { status: 403 }
     );
   }
@@ -35,7 +59,19 @@ export async function GET(
   const res = await query<AssetDocumentRecord>(
     `SELECT
        d.*,
-       u.full_name AS uploaded_by_name
+       u.full_name AS uploaded_by_name,
+       COALESCE(
+         (
+           SELECT json_agg(
+             json_build_object('id', h.id, 'asset_tag', h.asset_tag, 'name', h.name)
+             ORDER BY h.asset_tag ASC
+           )
+           FROM asset_document_items adi
+           JOIN hardware_assets h ON h.id = adi.hardware_id
+           WHERE adi.document_id = d.id
+         ),
+         '[]'::json
+       ) AS linked_assets
      FROM asset_documents d
      LEFT JOIN users u ON u.id = d.uploaded_by
      WHERE d.user_id = $1
@@ -76,7 +112,7 @@ export async function POST(
       );
     }
 
-    const rawDocType = String(formData.get("doc_type") || "BORROW_RETURN_FORM").trim();
+    const rawDocType = String(formData.get("doc_type") || "BORROW_FORM").trim();
     if (!VALID_DOC_TYPES.has(rawDocType as AssetDocumentType)) {
       return NextResponse.json(
         { error: "Invalid document type" },
@@ -86,14 +122,11 @@ export async function POST(
     const docType = rawDocType as AssetDocumentType;
 
     const rawTitle = String(formData.get("title") || "").trim();
-    const fallbackTitle = path.parse(fileEntry.name || "document").name || "Document";
+    const fallbackTitle =
+      path.parse(fileEntry.name || "document").name || "Document";
     const title = (rawTitle || fallbackTitle).slice(0, 200);
 
-    const rawSummary = formData.get("asset_summary");
-    const assetSummary =
-      typeof rawSummary === "string" && rawSummary.trim()
-        ? rawSummary.trim()
-        : null;
+    const hardwareIds = parseHardwareIds(formData.get("hardware_ids"));
 
     const rawNotes = formData.get("notes");
     const notes =
@@ -101,33 +134,60 @@ export async function POST(
 
     const saved = await saveUploadedDocument(fileEntry);
 
-    const inserted = await query<AssetDocumentRecord>(
-      `INSERT INTO asset_documents (
-         user_id, doc_type, title, asset_summary,
-         file_name, storage_key, mime_type, file_size,
-         notes, uploaded_by
-       )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-       RETURNING *`,
-      [
-        id,
-        docType,
-        title,
-        assetSummary,
-        saved.fileName,
-        saved.storageKey,
-        saved.mimeType,
-        saved.fileSize,
-        notes,
-        auth.user.id,
-      ]
-    );
+    const { doc, linkedAssets } = await withTransaction(async (client) => {
+      const inserted = await client.query<AssetDocumentRecord>(
+        `INSERT INTO asset_documents (
+           user_id, doc_type, title,
+           file_name, storage_key, mime_type, file_size,
+           notes, uploaded_by
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         RETURNING *`,
+        [
+          id,
+          docType,
+          title,
+          saved.fileName,
+          saved.storageKey,
+          saved.mimeType,
+          saved.fileSize,
+          notes,
+          auth.user.id,
+        ]
+      );
+
+      const createdDoc = inserted.rows[0];
+      let linked: AssetDocumentLinkedAsset[] = [];
+
+      if (hardwareIds.length > 0) {
+        const validHw = await client.query<AssetDocumentLinkedAsset>(
+          `SELECT id, asset_tag, name
+           FROM hardware_assets
+           WHERE id = ANY($1::uuid[])
+           ORDER BY asset_tag ASC`,
+          [hardwareIds]
+        );
+        linked = validHw.rows;
+
+        if (linked.length > 0) {
+          await client.query(
+            `INSERT INTO asset_document_items (document_id, hardware_id)
+             SELECT $1, unnest($2::uuid[])
+             ON CONFLICT DO NOTHING`,
+            [createdDoc.id, linked.map((h) => h.id)]
+          );
+        }
+      }
+
+      return { doc: createdDoc, linkedAssets: linked };
+    });
 
     return NextResponse.json(
       {
         document: {
-          ...inserted.rows[0],
+          ...doc,
           uploaded_by_name: auth.user.full_name,
+          linked_assets: linkedAssets,
         },
       },
       { status: 201 }

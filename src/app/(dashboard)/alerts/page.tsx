@@ -9,6 +9,7 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
+  Settings,
 } from "lucide-react";
 import type { AlertLogRecord } from "@/types/itam";
 import { formatThaiDate, formatThaiDateTime } from "@/lib/utils";
@@ -16,6 +17,7 @@ import { getCached, setCached } from "@/lib/client-cache";
 import { confirmAction, showError, showSuccess } from "@/lib/swal";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Modal } from "@/components/ui/Modal";
 import { TablePagination, usePagination } from "@/components/ui/TablePagination";
 import { EmailPreviewModal } from "@/components/alerts/EmailPreviewModal";
 
@@ -36,13 +38,13 @@ export default function AlertsPage() {
   const [runSummary, setRunSummary] = useState<CronSummary | null>(null);
   const [previewLog, setPreviewLog] = useState<AlertLogRecord | null>(null);
 
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [recipientInput, setRecipientInput] = useState("");
   const [recipientSource, setRecipientSource] = useState<"database" | "env">(
     "env"
   );
   const [envDefault, setEnvDefault] = useState("");
   const [savingSettings, setSavingSettings] = useState(false);
-  const [settingsMsg, setSettingsMsg] = useState<string | null>(null);
 
   const logsPagination = usePagination(logs, 10);
 
@@ -94,7 +96,6 @@ export default function AlertsPage() {
     if (!confirmed) return;
 
     setSavingSettings(true);
-    setSettingsMsg(null);
     setError(null);
     try {
       const res = await fetch("/api/alerts/settings", {
@@ -107,7 +108,7 @@ export default function AlertsPage() {
       setRecipientInput(data.alertRecipientEmail || "");
       setRecipientSource(data.source);
       setEnvDefault(data.envDefault || "");
-      setSettingsMsg("Saved");
+      setSettingsOpen(false);
       await showSuccess("Alert email settings saved");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
@@ -128,7 +129,6 @@ export default function AlertsPage() {
     if (!confirmed) return;
 
     setSavingSettings(true);
-    setSettingsMsg(null);
     setError(null);
     try {
       const res = await fetch("/api/alerts/settings", {
@@ -141,7 +141,7 @@ export default function AlertsPage() {
       setRecipientInput(data.alertRecipientEmail || "");
       setRecipientSource(data.source);
       setEnvDefault(data.envDefault || "");
-      setSettingsMsg("Reset to .env default");
+      setSettingsOpen(false);
       await showSuccess("Reset to default successfully");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
@@ -192,7 +192,20 @@ export default function AlertsPage() {
             Automated 30 / 15 / 7-day expiry notices for IT and asset holders
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="btn-secondary text-xs"
+            title={
+              recipientInput
+                ? `Primary IT Recipient: ${recipientInput}`
+                : "Configure alert recipient email"
+            }
+          >
+            <Settings className="h-3.5 w-3.5" />
+            Alert Settings
+          </button>
           <button
             type="button"
             onClick={loadLogs}
@@ -212,65 +225,6 @@ export default function AlertsPage() {
           </button>
         </div>
       </div>
-
-      {/* Recipient Email Config */}
-      <form onSubmit={handleSaveSettings} className="surface-card p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Mail className="h-4 w-4 text-sky-700" />
-            <h2 className="text-sm font-semibold text-slate-900">
-              Primary IT Recipient (ALERT_RECIPIENT_EMAIL)
-            </h2>
-          </div>
-          <Badge variant={recipientSource === "database" ? "sky" : "slate"}>
-            {recipientSource === "database" ? "Database" : ".env Default"}
-          </Badge>
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-2">
-          <input
-            type="text"
-            required
-            value={recipientInput}
-            onChange={(e) => setRecipientInput(e.target.value)}
-            placeholder="saharat@bmsp.tech (comma-separated)"
-            className="input-dark flex-1"
-          />
-          <div className="flex items-center gap-2">
-            <button
-              type="submit"
-              disabled={savingSettings}
-              className="btn-primary shrink-0"
-            >
-              <Save className="h-4 w-4" />
-              {savingSettings ? "Saving..." : "Save"}
-            </button>
-            {recipientSource === "database" && (
-              <button
-                type="button"
-                disabled={savingSettings}
-                onClick={handleResetSettings}
-                title={`Reset to .env (${envDefault})`}
-                className="btn-secondary text-xs shrink-0"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-          <span>
-            Alerts will be sent to these addresses automatically along with the assigned asset/license holders.
-          </span>
-          {settingsMsg && (
-            <span className="font-semibold text-emerald-700">
-              {settingsMsg}
-            </span>
-          )}
-        </div>
-      </form>
 
       {runSummary && (
         <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/80 backdrop-blur-sm px-4 py-3 text-xs text-emerald-900 flex flex-wrap items-center gap-4 tabular-nums">
@@ -398,6 +352,83 @@ export default function AlertsPage() {
           />
         </div>
       )}
+
+      <Modal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        title="Alert Recipient Settings"
+        subtitle="Configure primary IT email address(es) for automated expiry notifications"
+        maxWidthClass="max-w-lg"
+      >
+        <form onSubmit={handleSaveSettings} className="space-y-4">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 text-xs">
+            <span className="text-slate-600 font-medium">Current Source</span>
+            <Badge variant={recipientSource === "database" ? "sky" : "slate"}>
+              {recipientSource === "database"
+                ? "Custom (Database)"
+                : ".env Default"}
+            </Badge>
+          </div>
+
+          <div>
+            <label
+              htmlFor="alertRecipientEmail"
+              className="block text-xs font-medium text-slate-700 mb-1.5"
+            >
+              Primary IT Recipient Email(s) <span className="text-rose-500">*</span>
+            </label>
+            <div className="relative">
+              <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="alertRecipientEmail"
+                type="text"
+                required
+                value={recipientInput}
+                onChange={(e) => setRecipientInput(e.target.value)}
+                placeholder="it@bmsp.tech, admin@bmsp.tech"
+                className="input-dark pl-9"
+              />
+            </div>
+            <p className="mt-1.5 text-xs text-slate-500">
+              Use commas to separate multiple email addresses. Alerts are sent here automatically along with the assigned asset or license holders.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200/80">
+            <div>
+              {recipientSource === "database" && (
+                <button
+                  type="button"
+                  disabled={savingSettings}
+                  onClick={handleResetSettings}
+                  title={`Reset to .env (${envDefault})`}
+                  className="btn-secondary text-xs"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset to Default
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(false)}
+                className="btn-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingSettings}
+                className="btn-primary"
+              >
+                <Save className="h-4 w-4" />
+                {savingSettings ? "Saving..." : "Save Settings"}
+              </button>
+            </div>
+          </div>
+        </form>
+      </Modal>
 
       <EmailPreviewModal
         open={Boolean(previewLog)}

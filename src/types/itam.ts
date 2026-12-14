@@ -254,12 +254,18 @@ export type AssetDocumentType =
   | "RETURN_FORM"
   | "OTHER";
 
+export interface AssetDocumentLinkedAsset {
+  id: string;
+  asset_tag: string;
+  name: string;
+}
+
 export interface AssetDocumentRecord {
   id: string;
   user_id: string;
+  user_name?: string | null;
   doc_type: AssetDocumentType;
   title: string;
-  asset_summary: string | null;
   file_name: string;
   storage_key: string;
   mime_type: string;
@@ -267,5 +273,6 @@ export interface AssetDocumentRecord {
   notes: string | null;
   uploaded_by: string | null;
   uploaded_by_name?: string | null;
+  linked_assets?: AssetDocumentLinkedAsset[];
   created_at: string;
 }

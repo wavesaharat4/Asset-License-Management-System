@@ -305,7 +305,7 @@ export function HardwareFormModal({
                 type="text"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="/images/assets/laptop-thinkpad.jpg or image URL"
+                placeholder="/api/hardware/image/laptop-thinkpad.jpg or image URL"
                 className="input-dark text-xs py-1.5"
               />
               <p className="text-[11px] text-slate-500">

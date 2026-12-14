@@ -13,6 +13,7 @@ export async function GET() {
   const auth = await requireAdmin();
   if (auth.error) return auth.error;
 
+  try {
   const [
     hwStatsRes,
     licSummaryRes,
@@ -458,4 +459,11 @@ export async function GET() {
   };
 
   return NextResponse.json(summary);
+  } catch (err) {
+    console.error("GET /api/dashboard error:", err);
+    return NextResponse.json(
+      { error: "ไม่สามารถโหลดข้อมูลแดชบอร์ดได้ กรุณาตรวจสอบการเชื่อมต่อฐานข้อมูล" },
+      { status: 500 }
+    );
+  }
 }

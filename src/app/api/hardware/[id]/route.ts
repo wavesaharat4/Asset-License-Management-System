@@ -4,6 +4,7 @@ import { query, withTransaction } from "@/lib/db";
 import { requireAdmin, requireAuth } from "@/lib/auth";
 import { isValidUuid } from "@/lib/utils";
 import type {
+  AssetDocumentRecord,
   HardwareActionType,
   HardwareAssetRecord,
   HardwareLogRecord,
@@ -77,7 +78,7 @@ export async function GET(
     return NextResponse.json({ error: "Hardware asset not found" }, { status: 404 });
   }
 
-  const [logsRes, licensesRes] = await Promise.all([
+  const [logsRes, licensesRes, documentsRes] = await Promise.all([
     query<HardwareLogRecord>(
       `SELECT
          l.*,
@@ -104,12 +105,26 @@ export async function GET(
        ORDER BY la.assigned_at DESC`,
       [id]
     ),
+    query<AssetDocumentRecord>(
+      `SELECT
+         d.*,
+         ou.full_name AS user_name,
+         uu.full_name AS uploaded_by_name
+       FROM asset_document_items adi
+       JOIN asset_documents d ON d.id = adi.document_id
+       LEFT JOIN users ou ON ou.id = d.user_id
+       LEFT JOIN users uu ON uu.id = d.uploaded_by
+       WHERE adi.hardware_id = $1
+       ORDER BY d.created_at DESC`,
+      [id]
+    ),
   ]);
 
   return NextResponse.json({
     asset: assetRes.rows[0],
     logs: logsRes.rows,
     boundLicenses: licensesRes.rows,
+    documents: documentsRes.rows,
   });
 }
 

@@ -118,15 +118,20 @@ export default function UserDetailAssetsPage() {
   >([]);
 
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
-  const [pdfModalMode, setPdfModalMode] = useState<PdfFormMode>("GENERAL");
+  const [pdfModalMode, setPdfModalMode] = useState<PdfFormMode>("BORROW");
   const [pdfModalAssets, setPdfModalAssets] = useState<HardwareAssetRecord[]>(
     []
   );
 
   const [uploadDocOpen, setUploadDocOpen] = useState(false);
   const [uploadDocDefaultType, setUploadDocDefaultType] =
-    useState<AssetDocumentType>("BORROW_RETURN_FORM");
-  const [uploadDocDefaultSummary, setUploadDocDefaultSummary] = useState("");
+    useState<AssetDocumentType>("BORROW_FORM");
+  const [uploadDocDefaultAssetIds, setUploadDocDefaultAssetIds] = useState<
+    string[]
+  >([]);
+  const [uploadDocAssetOptions, setUploadDocAssetOptions] = useState<
+    HardwareAssetRecord[]
+  >([]);
   const [previewDoc, setPreviewDoc] = useState<AssetDocumentRecord | null>(
     null
   );
@@ -330,20 +335,21 @@ export default function UserDetailAssetsPage() {
       selectedReturnHwIds.length > 0
         ? hardware.filter((h) => selectedReturnHwIds.includes(h.id))
         : hardware;
-    setPdfModalMode("GENERAL");
+    setPdfModalMode("BORROW");
     setPdfModalAssets(targetAssets);
     setPdfModalOpen(true);
   }
 
   function openUploadDocModal(
-    defaultType: AssetDocumentType = "BORROW_RETURN_FORM",
-    assetsForSummary: HardwareAssetRecord[] = []
+    defaultType: AssetDocumentType = "BORROW_FORM",
+    selectedAssets: HardwareAssetRecord[] = []
   ) {
-    const summary = assetsForSummary
-      .map((a) => `${a.asset_tag} (${a.name})`)
-      .join(", ");
+    const mergedMap = new Map<string, HardwareAssetRecord>();
+    for (const a of hardware) mergedMap.set(a.id, a);
+    for (const a of selectedAssets) mergedMap.set(a.id, a);
     setUploadDocDefaultType(defaultType);
-    setUploadDocDefaultSummary(summary);
+    setUploadDocAssetOptions(Array.from(mergedMap.values()));
+    setUploadDocDefaultAssetIds(selectedAssets.map((a) => a.id));
     setUploadDocOpen(true);
   }
 
@@ -1031,7 +1037,22 @@ export default function UserDetailAssetsPage() {
                           )}
                         </td>
                         <td className="px-4 py-3 text-xs text-slate-600 max-w-xs">
-                          {doc.asset_summary || "-"}
+                          {doc.linked_assets && doc.linked_assets.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5">
+                              {doc.linked_assets.map((asset) => (
+                                <Link
+                                  key={asset.id}
+                                  href={`/hardware/${asset.id}`}
+                                  title={asset.name}
+                                  className="inline-flex items-center rounded-lg border border-sky-200/90 bg-sky-50/80 px-2 py-0.5 font-mono text-[11px] font-medium text-sky-800 hover:bg-sky-100 transition-colors"
+                                >
+                                  {asset.asset_tag}
+                                </Link>
+                              ))}
+                            </div>
+                          ) : (
+                            "-"
+                          )}
                         </td>
                         <td className="px-4 py-3 font-mono text-xs text-slate-600 whitespace-nowrap">
                           {formatDocSize(doc.file_size)}
@@ -1576,14 +1597,10 @@ export default function UserDetailAssetsPage() {
         assets={pdfModalAssets}
         mode={pdfModalMode}
         activeLicenses={activeAssignments}
-        onOpenUpload={() => {
+        onOpenUpload={(activeMode) => {
           setPdfModalOpen(false);
           const nextDocType: AssetDocumentType =
-            pdfModalMode === "BORROW"
-              ? "BORROW_FORM"
-              : pdfModalMode === "RETURN"
-                ? "RETURN_FORM"
-                : "BORROW_RETURN_FORM";
+            activeMode === "BORROW" ? "BORROW_FORM" : "RETURN_FORM";
           openUploadDocModal(nextDocType, pdfModalAssets);
         }}
       />
@@ -1594,7 +1611,8 @@ export default function UserDetailAssetsPage() {
         onUploaded={loadData}
         user={user}
         defaultDocType={uploadDocDefaultType}
-        defaultAssetSummary={uploadDocDefaultSummary}
+        availableAssets={uploadDocAssetOptions}
+        defaultSelectedAssetIds={uploadDocDefaultAssetIds}
       />
 
       <Modal

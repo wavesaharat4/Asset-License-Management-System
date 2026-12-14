@@ -49,21 +49,21 @@ function resolveAssetImage(asset: HardwareAssetRecord): string | null {
   if (asset.image_url?.trim()) return asset.image_url.trim();
   const cat = (asset.category_name || "").toLowerCase();
   const name = (asset.name || "").toLowerCase();
-  if (cat.includes("desk")) return "/images/assets/office-desk.jpg";
-  if (cat.includes("chair")) return "/images/assets/office-chair.jpg";
+  if (cat.includes("desk")) return "/api/hardware/image/office-desk.jpg";
+  if (cat.includes("chair")) return "/api/hardware/image/office-chair.jpg";
   if (cat.includes("cabinet") || cat.includes("locker")) {
-    return "/images/assets/storage-cabinet.jpg";
+    return "/api/hardware/image/storage-cabinet.jpg";
   }
   if (name.includes("macbook") || name.includes("apple")) {
-    return "/images/assets/laptop-macbook.jpg";
+    return "/api/hardware/image/laptop-macbook.jpg";
   }
-  if (cat.includes("laptop")) return "/images/assets/laptop-thinkpad.jpg";
-  if (cat.includes("server")) return "/images/assets/server-rack.jpg";
+  if (cat.includes("laptop")) return "/api/hardware/image/laptop-thinkpad.jpg";
+  if (cat.includes("server")) return "/api/hardware/image/server-rack.jpg";
   if (name.includes("switch") || name.includes("catalyst")) {
-    return "/images/assets/network-switch.jpg";
+    return "/api/hardware/image/network-switch.jpg";
   }
   if (cat.includes("firewall") || cat.includes("network")) {
-    return "/images/assets/firewall-appliance.jpg";
+    return "/api/hardware/image/firewall-appliance.jpg";
   }
   return null;
 }
