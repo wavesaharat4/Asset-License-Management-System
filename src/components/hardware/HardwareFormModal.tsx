@@ -111,6 +111,16 @@ export function HardwareFormModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, asset]);
 
+  // Populate default category once categories finish loading asynchronously
+  useEffect(() => {
+    if (!open || asset || categoryId || hwCategories.length === 0) return;
+    const firstCat = hwCategories[0];
+    setCategoryId(firstCat.id);
+    if (specs.length === 0 && Array.isArray(firstCat.spec_template)) {
+      setSpecs(firstCat.spec_template.map((k) => ({ key: k, value: "" })));
+    }
+  }, [open, asset, categoryId, hwCategories, specs.length]);
+
   function handleCategoryChange(nextCatId: string) {
     setCategoryId(nextCatId);
     const cat = hwCategories.find((c) => c.id === nextCatId);
@@ -358,11 +368,15 @@ export function HardwareFormModal({
                 onChange={(e) => handleCategoryChange(e.target.value)}
                 className="input-dark"
               >
-                {hwCategories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
+                {hwCategories.length === 0 ? (
+                  <option value="">Loading categories...</option>
+                ) : (
+                  hwCategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
             <div>

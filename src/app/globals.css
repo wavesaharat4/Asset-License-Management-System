@@ -40,12 +40,12 @@ body {
   background-color: var(--bg-canvas);
   min-height: 100vh;
   color: var(--text-primary);
-  font-family: var(--font-sans), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-ibm-en), var(--font-ibm-th), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 .swal2-container {
-  font-family: var(--font-sans), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
+  font-family: var(--font-ibm-en), var(--font-ibm-th), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
 }
 
 /* Center native <dialog> modals dead-center in viewport */

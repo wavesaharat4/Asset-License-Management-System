@@ -120,11 +120,24 @@ export async function GET(
     ),
   ]);
 
+  const asset = assetRes.rows[0];
+  const isAdmin = auth.user.role === "ADMIN";
+  const isOwner = asset.assigned_to_user_id === auth.user.id;
+
+  const visibleDocuments = isAdmin
+    ? documentsRes.rows
+    : documentsRes.rows.filter((doc) => doc.user_id === auth.user.id);
+
+  const visibleBoundLicenses =
+    isAdmin || isOwner
+      ? licensesRes.rows
+      : licensesRes.rows.map((lic) => ({ ...lic, assigned_seat_key: null }));
+
   return NextResponse.json({
-    asset: assetRes.rows[0],
+    asset,
     logs: logsRes.rows,
-    boundLicenses: licensesRes.rows,
-    documents: documentsRes.rows,
+    boundLicenses: visibleBoundLicenses,
+    documents: visibleDocuments,
   });
 }
 
