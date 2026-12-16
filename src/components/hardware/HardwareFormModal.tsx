@@ -328,7 +328,7 @@ export function HardwareFormModal({
                 )}
               </div>
               <p className="text-[11px] text-slate-500">
-                Supports .jpg, .png, .webp up to 8 MB (defaults to category photo if left blank)
+                Optional · Supports .jpg, .png, .webp up to 8 MB
               </p>
             </div>
           </div>

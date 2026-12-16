@@ -46,26 +46,7 @@ interface AssetInventoryViewProps {
 }
 
 function resolveAssetImage(asset: HardwareAssetRecord): string | null {
-  if (asset.image_url?.trim()) return asset.image_url.trim();
-  const cat = (asset.category_name || "").toLowerCase();
-  const name = (asset.name || "").toLowerCase();
-  if (cat.includes("desk")) return "/api/hardware/image/office-desk.jpg";
-  if (cat.includes("chair")) return "/api/hardware/image/office-chair.jpg";
-  if (cat.includes("cabinet") || cat.includes("locker")) {
-    return "/api/hardware/image/storage-cabinet.jpg";
-  }
-  if (name.includes("macbook") || name.includes("apple")) {
-    return "/api/hardware/image/laptop-macbook.jpg";
-  }
-  if (cat.includes("laptop")) return "/api/hardware/image/laptop-thinkpad.jpg";
-  if (cat.includes("server")) return "/api/hardware/image/server-rack.jpg";
-  if (name.includes("switch") || name.includes("catalyst")) {
-    return "/api/hardware/image/network-switch.jpg";
-  }
-  if (cat.includes("firewall") || cat.includes("network")) {
-    return "/api/hardware/image/firewall-appliance.jpg";
-  }
-  return null;
+  return asset.image_url?.trim() || null;
 }
 
 export function AssetInventoryView({
