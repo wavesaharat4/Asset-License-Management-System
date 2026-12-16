@@ -150,6 +150,15 @@ export async function PATCH(
       );
     }
 
+    if (d.status === "REVOKED" && current.rows[0].assigned_seats > 0) {
+      return NextResponse.json(
+        {
+          error: `Cannot revoke this license while ${current.rows[0].assigned_seats} seat(s) are still assigned. Please check in all seats first.`,
+        },
+        { status: 409 }
+      );
+    }
+
     const effectiveKeyMode = d.key_mode ?? current.rows[0].key_mode;
     const normalizedLicenseKey =
       d.license_key !== undefined
@@ -226,8 +235,27 @@ export async function DELETE(
     return NextResponse.json({ error: "Invalid license ID" }, { status: 400 });
   }
 
+  const activeRes = await query<{ active_seats: number }>(
+    `SELECT COUNT(*)::int AS active_seats
+     FROM license_assignments
+     WHERE license_id = $1 AND is_active = TRUE`,
+    [id]
+  );
+  const activeSeats = activeRes.rows[0]?.active_seats ?? 0;
+  if (activeSeats > 0) {
+    return NextResponse.json(
+      {
+        error: `Cannot delete this license while ${activeSeats} seat(s) are still assigned. Please check in all seats first.`,
+      },
+      { status: 409 }
+    );
+  }
+
   const res = await query<SoftwareLicenseRecord>(
-    `UPDATE software_licenses SET status = 'REVOKED', updated_at = NOW() WHERE id = $1 RETURNING *`,
+    `UPDATE software_licenses
+     SET is_deleted = TRUE, deleted_at = NOW(), status = 'REVOKED', updated_at = NOW()
+     WHERE id = $1 AND is_deleted = FALSE
+     RETURNING *`,
     [id]
   );
   if (res.rows.length === 0) {

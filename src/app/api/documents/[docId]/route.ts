@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin, requireAuth } from "@/lib/auth";
 import { query } from "@/lib/db";
-import { deleteStoredDocument, readStoredDocument } from "@/lib/storage";
+import { readStoredDocument } from "@/lib/storage";
 import { isValidUuid } from "@/lib/utils";
 import type { AssetDocumentRecord } from "@/types/itam";
 
@@ -18,7 +18,7 @@ export async function GET(
   }
 
   const res = await query<AssetDocumentRecord>(
-    "SELECT * FROM asset_documents WHERE id = $1",
+    "SELECT * FROM asset_documents WHERE id = $1 AND is_deleted = FALSE",
     [docId]
   );
   if (res.rows.length === 0) {
@@ -71,8 +71,11 @@ export async function DELETE(
     return NextResponse.json({ error: "Invalid document ID" }, { status: 400 });
   }
 
-  const deleted = await query<{ storage_key: string }>(
-    "DELETE FROM asset_documents WHERE id = $1 RETURNING storage_key",
+  const deleted = await query<{ id: string }>(
+    `UPDATE asset_documents
+     SET is_deleted = TRUE, deleted_at = NOW()
+     WHERE id = $1 AND is_deleted = FALSE
+     RETURNING id`,
     [docId]
   );
 
@@ -80,6 +83,5 @@ export async function DELETE(
     return NextResponse.json({ error: "Document not found" }, { status: 404 });
   }
 
-  await deleteStoredDocument(deleted.rows[0].storage_key);
   return NextResponse.json({ ok: true });
 }

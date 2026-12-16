@@ -130,6 +130,41 @@ async function supabaseDelete(
  * Validates and persists an uploaded PDF or image document to Supabase Storage
  * (or falls back to local disk when SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are unset).
  */
+function assertValidImageMagicBytes(buffer: Buffer, mimeType: string): void {
+  if (mimeType === "image/png") {
+    const isPng =
+      buffer.length >= 8 &&
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47 &&
+      buffer[4] === 0x0d &&
+      buffer[5] === 0x0a &&
+      buffer[6] === 0x1a &&
+      buffer[7] === 0x0a;
+    if (!isPng) {
+      throw new Error("Invalid PNG image file (invalid file signature)");
+    }
+  } else if (mimeType === "image/jpeg") {
+    const isJpeg =
+      buffer.length >= 3 &&
+      buffer[0] === 0xff &&
+      buffer[1] === 0xd8 &&
+      buffer[2] === 0xff;
+    if (!isJpeg) {
+      throw new Error("Invalid JPEG image file (invalid file signature)");
+    }
+  } else if (mimeType === "image/webp") {
+    const isWebp =
+      buffer.length >= 12 &&
+      buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+      buffer.subarray(8, 12).toString("ascii") === "WEBP";
+    if (!isWebp) {
+      throw new Error("Invalid WebP image file (invalid file signature)");
+    }
+  }
+}
+
 export async function saveUploadedDocument(
   file: File
 ): Promise<SavedDocumentFile> {
@@ -154,6 +189,8 @@ export async function saveUploadedDocument(
     if (header !== "%PDF-") {
       throw new Error("Invalid PDF file (missing %PDF- signature)");
     }
+  } else {
+    assertValidImageMagicBytes(buffer, file.type);
   }
 
   const storageKey = `${crypto.randomUUID()}${ext}`;
@@ -236,6 +273,7 @@ export async function saveUploadedAssetImage(
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
+  assertValidImageMagicBytes(buffer, file.type);
   const storageKey = `${crypto.randomUUID()}${ext}`;
   const sb = getSupabaseStorageConfig();
 

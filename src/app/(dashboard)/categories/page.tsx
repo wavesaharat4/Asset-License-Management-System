@@ -367,7 +367,6 @@ export default function CategoriesPage() {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Monitor, UPS, Cloud SaaS"
                 className="input-dark"
               />
             </div>
@@ -415,7 +414,6 @@ export default function CategoriesPage() {
                       addSpecKey();
                     }
                   }}
-                  placeholder="e.g. CPU, RAM, Capacity"
                   className="input-dark flex-1 py-1.5 font-mono"
                 />
                 <button

@@ -35,7 +35,7 @@ export async function GET(
   const [userRes, hwRes, licRes] = await Promise.all([
     query<UserRecord>(
       `SELECT id, employee_code, full_name, email, department, position, role, is_active, created_at, updated_at
-       FROM users WHERE id = $1`,
+       FROM users WHERE id = $1 AND is_deleted = FALSE`,
       [id]
     ),
     query<HardwareAssetRecord>(
@@ -165,13 +165,29 @@ export async function DELETE(
 
   if (id === auth.user.id) {
     return NextResponse.json(
-      { error: "Cannot deactivate your currently signed-in account" },
+      { error: "Cannot delete your currently signed-in account" },
       { status: 400 }
     );
   }
 
+  const holdingsRes = await query<{ hw_count: number; lic_count: number }>(
+    `SELECT
+       (SELECT COUNT(*)::int FROM hardware_assets WHERE assigned_to_user_id = $1 AND is_deleted = FALSE) AS hw_count,
+       (SELECT COUNT(*)::int FROM license_assignments WHERE user_id = $1 AND is_active = TRUE) AS lic_count`,
+    [id]
+  );
+  const { hw_count, lic_count } = holdingsRes.rows[0] ?? { hw_count: 0, lic_count: 0 };
+  if (hw_count > 0 || lic_count > 0) {
+    return NextResponse.json(
+      { error: "Cannot delete user while they still hold active assets or licenses. Please return/check-in first." },
+      { status: 409 }
+    );
+  }
+
   const res = await query<UserRecord>(
-    `UPDATE users SET is_active = FALSE, updated_at = NOW() WHERE id = $1
+    `UPDATE users
+     SET is_deleted = TRUE, deleted_at = NOW(), is_active = FALSE, updated_at = NOW()
+     WHERE id = $1 AND is_deleted = FALSE
      RETURNING id, employee_code, full_name, email, department, position, role, is_active, created_at, updated_at`,
     [id]
   );

@@ -202,7 +202,13 @@ export async function POST(request: Request) {
 
     const d = parsed.data;
     const warrantyDate = d.warranty_expiry_date || null;
-    const holderId = d.assigned_to_user_id || null;
+    let lifecycleStatus = d.lifecycle_status;
+    let holderId = d.assigned_to_user_id || null;
+    if (lifecycleStatus === "IN_STOCK" && holderId) {
+      lifecycleStatus = "IN_USE";
+    } else if (lifecycleStatus === "RETIRED") {
+      holderId = null;
+    }
     const cleanSerial = d.serial_number?.trim() || null;
 
     const catRes = await query<{ type: string }>(
@@ -243,7 +249,7 @@ export async function POST(request: Request) {
           d.category_id,
           cleanSerial,
           JSON.stringify(d.specifications),
-          d.lifecycle_status,
+          lifecycleStatus,
           d.location,
           holderId,
           d.purchase_date,

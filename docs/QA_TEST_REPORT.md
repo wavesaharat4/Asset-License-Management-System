@@ -1,116 +1,108 @@
-# รายงานผลการทดสอบระบบแบบครบวงจร (Full-System QA Test Report) — BMSP ITAM
+# BMSP ITAM — Comprehensive Full-System QA Test Report (128 Test Cases)
 
-**วันที่ทดสอบ:** 2026-12-14 (15:08 น. ICT)  
-**สภาพแวดล้อม:** Next.js 15 (`localhost:3000`, Turbopack), PostgreSQL 16+, Supabase Storage (`itam-storage`), Chromium v1255 (Playwright `1.65.2`), Node.js v22.22.3  
-**ผู้รับผิดชอบการทดสอบ:** Automated Unit + API Integration + Playwright E2E Suite
-
----
-
-## 1. สรุปภาพรวมผลการทดสอบ (Executive Summary)
-
-| ชุดการทดสอบ (Test Suite) | คำสั่งรัน | จำนวนเทส | ผ่าน (PASS) | ไม่ผ่าน (FAIL) | เวลาที่ใช้ |
-|---|---|---:|---:|---:|---:|
-| **1. Unit Tests (`tests/unit/`)** | `npm run test:unit` | 14 | **14** | 0 | 1.22s |
-| **2. API Integration & Security Tests (`tests/integration/`)** | `npm run test:integration` | 15 | **15** | 0 | 61.01s |
-| **3. Playwright E2E Browser Tests (`tests/e2e/full-system.spec.ts`)** | `npx playwright test tests/e2e/full-system.spec.ts` | 10 | **10** | 0 | 95.99s |
-| **TypeScript Typecheck (ทั้งโปรเจกต์)** | `npm run typecheck` | — | **0 Errors** | 0 | — |
-| **รวมทั้งหมด (Total)** | — | **39** | **39 (100%)** | **0** | **158.22s** |
-
-**ไฟล์รายงานผลเพิ่มเติมที่ระบบสร้างให้:**
-- **Playwright HTML Report (ดูภาพรวม/Trace/Timeline):** [`playwright-report/index.html`](../playwright-report/index.html)
-- **Playwright JSON Report (ข้อมูลดิบรายเทส):** [`test-results/playwright-results.json`](../test-results/playwright-results.json)
+**Date:** 2026-12-16  
+**Environment:** Next.js 15 App Router · Supabase PostgreSQL (Transaction Pooler SSL) · Supabase Storage (Private Bucket `itam-storage`) · Chromium (Playwright)  
+**Overall Verdict:** **PASS — 128 / 128 Test Cases Passed (100%) · 0 TypeScript Errors · 0 HTTP 5xx · 0 Uncaught Browser Errors**
 
 ---
 
-## 2. บัคที่ตรวจพบและแก้ไขเรียบร้อยระหว่างการทดสอบ (Bugs Found & Fixed)
+## 1. Executive Summary
 
-การเขียนชุดเทสแบบครบระบบช่วยจับบัคจริงได้ **2 จุด** (ด้าน Security 1 จุด และด้าน UX/Frontend State 1 จุด) และได้แก้ไขพร้อมทดสอบซ้ำจนผ่านครบทั้งหมดแล้ว:
-
-### Bug #1 `[HIGH — Security / Data Exposure]` ข้อมูลเอกสารและ License Key รั่วไหลเมื่อ `USER` สแกน QR เครื่องอื่น
-- **ไฟล์ที่พบ:** [`src/app/api/hardware/[id]/route.ts`](../src/app/api/hardware/%5Bid%5D/route.ts)
-- **สาเหตุ:** ระบบอนุญาตให้พนักงานทั่วไป (`USER`) เข้าหน้า `/hardware/[id]` เพื่อสแกน QR Code ดูข้อมูลอุปกรณ์ได้ แต่ API `GET /api/hardware/[id]` ใช้เพียง `requireAuth()` และส่งคืนฟิลด์ทั้งหมดกลับมาโดยไม่กรองสิทธิ์ ทำให้ `USER` ที่สแกน QR ของเครื่องคนอื่นมองเห็นรายชื่อเอกสารใบยืม-คืน (`documents`) และ `assigned_seat_key` (License Key) ของพนักงานคนอื่นได้
-- **การแก้ไข:** คงสถานะ `200 OK` สำหรับการสแกน QR ของ `USER` แต่:
-  - กรอง `documents` เฉพาะเอกสารที่เป็นของตัวเอง (`doc.user_id === auth.user.id`) เว้นแต่เป็นผู้ดูแล (`ADMIN`)
-  - ปกปิด `assigned_seat_key: null` ใน `boundLicenses` หากผู้สแกนไม่ใช่ `ADMIN` และไม่ใช่เจ้าของเครื่อง (`assigned_to_user_id !== auth.user.id`)
-- **สถานะ:** แก้ไขแล้ว & ยืนยันผลผ่านใน `Integration Suite 1 > QR scan check`
-
-### Bug #2 `[MEDIUM — Frontend Race Condition]` กดบันทึกฟอร์ม Add Office Asset / Hardware ไม่ทำงานเมื่อเปิด Modal ก่อนโหลดหมวดหมู่เสร็จ
-- **ไฟล์ที่พบ:** [`src/components/hardware/HardwareFormModal.tsx`](../src/components/hardware/HardwareFormModal.tsx)
-- **สาเหตุ:** เมื่อเปิดหน้า `/office-assets` หรือ `/hardware` ครั้งแรก ปุ่ม `Add Office Asset` / `Add Hardware` สามารถกดเปิด Modal ได้ทันทีก่อน `/api/categories` ตอบกลับ ส่งผลให้ `useEffect([open, asset])` ตั้งค่า `categoryId = ""` แม้หมวดหมู่จะโหลดตามมาใน 100ms ภายหลัง `<select required value={categoryId}>` ก็ยังค้างค่า `""` เพราะไม่มี dependency อัปเดตซ้ำ ทำให้ HTML5 Validation บล็อกการกดปุ่ม `Save` แบบเงียบๆ และเลื่อนโฟกัสไปที่ช่อง Category
-- **การแก้ไข:**
-  - เพิ่ม `useEffect` สำรองใน `HardwareFormModal.tsx` เพื่อตั้งค่า `categoryId` เป็นหมวดหมู่แรกและโหลด `spec_template` ทันทีเมื่อ `categories` โหลดเสร็จ
-  - แสดง `<option value="">Loading categories...</option>` ขณะกำลังโหลดข้อมูลหมวดหมู่
-- **สถานะ:** แก้ไขแล้ว & ยืนยันผลผ่านใน `TC-E2E-05`
+| Test Layer | Runner / File | Total Cases | Passed | Failed |
+|---|---|---:|---:|---:|
+| **TypeScript Static Check** | `npm run typecheck` (`tsc --noEmit`) | 1 | 1 | 0 |
+| **Unit Tests** | `tests/unit/*.test.ts` (4 files) | **34** | **34** | **0** |
+| **API Integration Tests** | `tests/integration/full-system.test.ts` (8 suites, 23 API routes) | **70** | **70** | **0** |
+| **Playwright E2E Browser Tests** | `tests/e2e/full-system.spec.ts` (Chromium) | **24** | **24** | **0** |
+| **Total Automated Test Cases** | | **128** | **128** | **0** |
 
 ---
 
-## 3. รายละเอียดเทสเคส Playwright E2E (10/10 PASS)
+## 2. Bugs Discovered & Fixed
 
-ไฟล์ทดสอบ: [`tests/e2e/full-system.spec.ts`](../tests/e2e/full-system.spec.ts) (ทุกเทสตรวจสอบ `pageerror === []` และ `HTTP >= 500 === []` อัตโนมัติ)
-
-| ID | โมดูล / เส้นทาง | ขั้นตอนและสิ่งที่ทดสอบ | ผลที่คาดหวัง | ผลลัพธ์จริง | สถานะ | เวลา |
-|---|---|---|---|---|---|---:|
-| **TC-E2E-01** | Auth & Login (`/login`) | 1) เข้า `/dashboard` โดยไม่ล็อกอิน → ตรวจ redirect พร้อม `callbackUrl`<br>2) ตรวจ UI ภาษาอังกฤษ, ปุ่ม Show/Hide Password, ปุ่ม Demo Account<br>3) ทดลองรหัสผ่านผิด → ตรวจข้อความแจ้งเตือน<br>4) ล็อกอิน Admin → เข้า `/dashboard` → กด Sign Out + ยืนยัน SweetAlert2 | Redirect ถูกต้อง, toggle password สลับ `password`/`text` ได้, แสดง error เมื่อรหัสผิด, Sign In/Out สมบูรณ์ | ทำงานครบตามคาดหวัง ไม่พบ console error / 5xx | ✅ **PASS** | 9.04s |
-| **TC-E2E-02** | User Portal & RBAC (`/my-assets`, `/hardware/[id]`) | 1) ล็อกอินด้วยบัญชี `USER` (`somchai@bmsp.co.th`)<br>2) ทดลองเข้า URL ฝั่ง Admin ทั้ง 8 หน้า (`/dashboard`, `/hardware`, `/office-assets`, `/licenses`, `/users`, `/categories`, `/alerts`, `/master-data`)<br>3) เปิดหน้า `/hardware/[id]` (จำลองสแกน QR) | หน้า Admin ทั้ง 8 หน้าต้อง redirect กลับ `/my-assets`; หน้าสแกน QR เปิดได้แบบ `Read-Only` และต้องไม่เห็นปุ่ม Edit/Delete | Redirect ครบทั้ง 8 เส้นทาง, QR Read-Only ถูกต้อง | ✅ **PASS** | 17.12s |
-| **TC-E2E-03** | Dashboard (`/dashboard`) | เปิดหน้า Dashboard ของ Admin ตรวจสอบหัวข้อ, KPI Cards, Recharts SVG Charts, และ Expiring Table | การ์ดและกราฟ SVG แสดงผลครบ ไม่มีข้อความ `NaN` หรือ `undefined` | กราฟ Recharts และ KPI แสดงผลถูกต้องครบถ้วน | ✅ **PASS** | 4.50s |
-| **TC-E2E-04** | Hardware Inventory (`/hardware`) | 1) ตรวจการโหลดรูปอุปกรณ์ทุกการ์ด (`complete && naturalWidth > 0`) ผ่าน Supabase Storage<br>2) ทดสอบช่องค้นหา `#hwSearchInput` (debounce)<br>3) เปิด-ปิด Modal QR Sticker และ Add Hardware | รูปโหลดขึ้นครบทุกรูป, ค้นหากรองรายการได้, เปิด/ปิด Modal ราบรื่น | รูปจาก Supabase โหลดครบ, Search & Modals ผ่าน | ✅ **PASS** | 10.47s |
-| **TC-E2E-05** | Office Assets CRUD (`/office-assets` → `/hardware/[id]`) | 1) เปิด Modal `Add Office Asset` ทันที (ทดสอบ race condition หมวดหมู่)<br>2) กรอกข้อมูลโดยเว้น Serial Number ว่าง (Optional)<br>3) บันทึก + ยืนยัน SweetAlert2<br>4) ค้นหาและเปิดหน้ารายละเอียด ตรวจค่าเสื่อมราคา + Signed Documents<br>5) กด Soft Delete + Cleanup | สร้างครุภัณฑ์สำนักงานแบบไม่มี S/N ได้, เปิดหน้ารายละเอียดเห็น Depreciation & Signed Documents (0), ลบได้สมบูรณ์ | ทำงานครบทุกขั้นตอน (หลังแก้ Bug #2) | ✅ **PASS** | 15.76s |
-| **TC-E2E-06** | Software Licenses (`/licenses`, `/licenses/[id]`) | เปิดหน้า Software Licenses, เปิด-ปิด Modal `Add License`, คลิกดูหน้ารายละเอียด License ตัวแรก | แสดงรายการและโควตาครบ เปิดหน้า `/licenses/[id]` ไม่มี error | แสดงผลและนำทางได้สมบูรณ์ | ✅ **PASS** | 7.07s |
-| **TC-E2E-07** | Borrow/Return PDF & Upload Modal (`/users/[id]`) | 1) เปิดฟอร์ม `Print Borrow/Return Form`<br>2) ตรวจโลโก้ BMSP (`bmsp-logo.png`), ปุ่ม `Borrow Form` / `Return Form` (ไม่มี `General`), ที่อยู่บริษัท SSP Tower (ไม่มี footer เดิม)<br>3) ตรวจ `<input type="date">`, คอลัมน์ `Purchase Cost`, `Net Book Value`, แถว `Total`<br>4) สลับไป `Return Form`, แก้ชื่อเอกสารตรงๆ แล้วกด `Reset`<br>5) กด `Upload Signed Copy` ตรวจว่ามี `Linked Assets` และไม่มี `Related Assets Summary` | โลโก้โหลดขึ้น, มีเฉพาะ 2 โหมด, คอลัมน์ค่าเสื่อม + Total ครบ, แก้ไขแล้ว Reset ได้, Modal อัปโหลดใช้โมเดลใหม่ | ผ่านครบทุกข้อตรวจสอบของฟอร์ม PDF และ Modal อัปโหลด | ✅ **PASS** | 11.94s |
-| **TC-E2E-08** | Categories & Master Data (`/categories`, `/master-data`) | เปิดหน้า `/categories` รอโหลดเสร็จแล้วเปิด/ปิด `Add Category` → เปิดหน้า `/master-data` รอโหลดเสร็จแล้วเปิด/ปิด `Add Employee` | แสดงข้อมูลและเปิด/ปิด Modal ทั้ง 2 หน้าได้ไม่มี error | แสดงรายการและเปิด/ปิด Modal ถูกต้อง | ✅ **PASS** | 8.56s |
-| **TC-E2E-09** | Expiry Alerts & Settings Modal (`/alerts`) | ตรวจหน้า `/alerts` ว่าไม่มีการ์ดฟอร์มใหญ่ด้านบน แล้วกดปุ่ม `Alert Settings` เปิด Modal | Modal `Alert Recipient Settings` และช่อง `#alertRecipientEmail` เปิด-ปิดได้ถูกต้อง | Modal ตั้งค่าอีเมลทำงานถูกต้อง หน้า Alerts สะอาดตา | ✅ **PASS** | 4.30s |
-| **TC-E2E-10** | Mobile Responsive (`390x844`) | ตั้งหน้าจอมือถือ `390x844`, ล็อกอิน Admin, กดปุ่ม `Open menu` เปิด Mobile Navigation Drawer | เมนูมือถือเปิดได้และเห็นลิงก์ `Office Assets` ไม่มีหน้าพัง/error | เปิด Mobile Drawer และนำทางได้สมบูรณ์ | ✅ **PASS** | 3.45s |
+| # | Severity | Area | Root Cause | Fix Applied | Verified By |
+|---|---|---|---|---|---|
+| 1 | **High (Security)** | `POST /api/hardware/upload-image` & `saveUploadedDocument` (`src/lib/storage.ts`) | Uploaded `.png`/`.jpg`/`.webp` files were only validated by client-supplied MIME header without checking binary **Magic Bytes**, allowing spoofed plain-text/script payloads to upload to Supabase Storage with `201 Created`. | Added `assertValidImageMagicBytes()` verifying PNG (`89 50 4E 47 0D 0A 1A 0A`), JPEG (`FF D8 FF`), and WebP (`RIFF....WEBP`) signatures in both `saveUploadedAssetImage` and `saveUploadedDocument`. | `TC-INT-38`, `TC-INT-39` |
+| 2 | **High (Data Integrity)** | `DELETE /api/licenses/[id]` & `PATCH /api/licenses/[id]` | Revoking or deleting a Software License did not check active `license_assignments`, allowing licenses with active users/seats to be deleted or revoked. | Added `409 Conflict` guard blocking both `PATCH` (`status: REVOKED`) and `DELETE` whenever `assigned_seats > 0`. Separated Revoke (via Edit Status) from Delete (Soft Delete) and removed Revoke button from cards. | `TC-INT-49`, `TC-INT-50`, `TC-INT-52`, `TC-E2E-12`, `TC-E2E-13` |
+| 3 | **High (Data Integrity)** | `DELETE /api/hardware/[id]` | Soft-deleting a hardware or office asset did not block deletion when currently assigned to a user or bound to active software licenses. | Added `409 Conflict` guard checking both `assigned_to_user_id IS NOT NULL` and active `license_assignments` bound to `hardware_id`. | `TC-INT-40`, `TC-INT-45`, `TC-E2E-11` |
+| 4 | **Medium (Business Logic)** | `HardwareFormModal.tsx`, `POST /api/hardware`, `PATCH /api/hardware/[id]` | Selecting an Assigned Holder left `Status` as `In Stock`, and setting `Status` to `In Stock`/`Retired` left the old holder attached. | Implemented two-way auto-sync in UI and backend API (`IN_STOCK` + holder → `IN_USE`, clearing holder on `IN_USE` → `IN_STOCK`, `IN_STOCK`/`RETIRED` clears holder, `MAINTENANCE` preserves holder). | `TC-INT-30`, `TC-INT-31`, `TC-INT-35`, `TC-INT-36`, `TC-E2E-08` |
+| 5 | **Medium (DB/Auth)** | `PATCH /api/alerts/settings` | After migrating from local PostgreSQL to Supabase, a stale JWT session UUID violated the `system_settings.updated_by` foreign key (`500`). | Resolved `updated_by` safely via `(SELECT id FROM users WHERE id = $3 OR email = $4 ORDER BY (id = $3) DESC LIMIT 1)` and removed `.env` (`ALERT_RECIPIENT_EMAIL`) dependency. | `TC-INT-64`–`TC-INT-67`, `TC-E2E-21` |
+| 6 | **Low (UI/UX)** | `swal.ts`, `globals.css`, `alerts/page.tsx`, Form Modals | SweetAlert2 popups were translucent (`0.92` alpha + blur); Alerts table merged `Recipients & Status`; Add Hardware showed raw `/api/hardware/image/...` text input and sample placeholders. | Made SweetAlert2 solid `#ffffff`, split `Recipients` & `Status` into separate columns, removed `/api/...` URL input and sample placeholders across forms. | `TC-E2E-03`, `TC-E2E-08`, `TC-E2E-12`, `TC-E2E-18`, `TC-E2E-19`, `TC-E2E-20` |
 
 ---
 
-## 4. รายละเอียด API Integration & Security Tests (15/15 PASS)
+## 3. Detailed Test Case Matrix
 
-ไฟล์ทดสอบ: [`tests/integration/full-system.test.ts`](../tests/integration/full-system.test.ts) (ลบข้อมูลทดสอบใน DB และ Supabase Storage หลังจบอัตโนมัติ)
+### 3.1 Unit Tests (34 / 34 PASS)
 
-| กลุ่มทดสอบ | เทสเคส | สถานะ | เวลา |
-|---|---|---|---:|
-| **1. Auth, Session & RBAC** | 1.1 ปฏิเสธคำขอที่ยังไม่ล็อกอิน (`401`) บน protected APIs และ `/api/hardware/image/*` | ✅ **PASS** | 5.43s |
-| | 1.2 ปฏิเสธรหัสผ่านผิด (`401`), อีเมลไม่มีในระบบ (`401`), รูปแบบอีเมลผิด (`400`) | ✅ **PASS** | 2.04s |
-| | 1.3 บัญชี `USER` ถูกบล็อก (`403`) บน endpoint ฝั่ง Admin และเอกสารพนักงานคนอื่น | ✅ **PASS** | 1.64s |
-| | 1.4 บัญชี `USER` เข้า `/api/auth/me` และเอกสารของตนเองได้ (`200`) | ✅ **PASS** | 1.70s |
-| | 1.5 สแกน QR ผ่าน `GET /api/hardware/[id]` คืน `200` โดยปกปิด `documents` และ `assigned_seat_key` ของผู้อื่น | ✅ **PASS** | 0.73s |
-| | 1.6 `POST /api/auth/logout` ล้าง session cookie และทำให้ `/api/auth/me` คืน `401` | ✅ **PASS** | 1.94s |
-| **2. Dashboard & Categories** | 2.1 `GET /api/dashboard` คืนค่า KPI ถูกต้องตามสมการบัญชี (seats / cost / NBV / depreciation >= 0) | ✅ **PASS** | 1.12s |
-| | 2.2 Categories CRUD, กันชื่อซ้ำ (`409`), และกันลบหมวดที่มีทรัพย์สินอ้างอิงอยู่ (`409` ไม่ใช่ `500`) | ✅ **PASS** | 5.01s |
-| **3. Hardware, Office & Storage** | 3.1 สร้าง `HARDWARE` (บังคับ S/N) และ `OFFICE_ASSET` หลายชิ้นด้วย `serial_number: null` + กัน tag/SN ซ้ำ | ✅ **PASS** | 4.02s |
-| | 3.2 ตรวจ Invalid UUID (`400`), `PATCH`, บันทึกซ่อมบำรุง (`REPAIR_SENT`/`COMPLETED`) และ Soft Delete | ✅ **PASS** | 3.36s |
-| | 3.3 อัปโหลด PNG ขึ้น Supabase Storage + ดาวน์โหลดไบต์ตรงกัน + กันไฟล์ HTML (`400`) + กัน Path Traversal | ✅ **PASS** | 7.00s |
-| **4. Licenses & Quota** | 4.1 บังคับโควตา (`total_seats`), กันผูกเครื่องซ้ำ, จัดการ `INDIVIDUAL_KEYS` และคืนคีย์ตอน Check-in | ✅ **PASS** | 5.98s |
-| **5. Users & Signed PDFs** | 5.1 สร้างพนักงาน, Batch Assign/Return, กัน PDF ปลอม, ผูก PDF กับเครื่องผ่าน `asset_document_items`, ดาวน์โหลด & ลบออกจาก Supabase Storage | ✅ **PASS** | 12.78s |
-| **6. Alerts & Cron Security** | 6.1 `GET /api/alerts`, ตรวจอีเมลผิดรูปแบบบน `/api/alerts/settings` (`400`), บันทึกและคืนค่าเดิม | ✅ **PASS** | 2.54s |
-| | 6.2 `POST /api/cron/check-expiry` ปฏิเสธคำขอที่ไม่มีหรือใช้ `CRON_SECRET` ผิด (`401`) | ✅ **PASS** | 1.01s |
+- **`tests/unit/depreciation.test.ts` (10/10 PASS):**
+  1. Standard 3-year hardware mid-life depreciation calculation
+  2. 5-year office asset past end-of-life clamped to salvage value
+  3. Future purchase date gives 0 elapsed days and 0 depreciation
+  4. Handles `0`, negative, `null`, `undefined`, and non-numeric cost safely
+  5. Clamps `salvageValue > purchaseCost` and negative `salvageValue`
+  6. `usefulLifeYears <= 0` defaults safely to 3 years
+  7. Exact purchase date (day 0) gives 0 depreciation and full NBV
+  8. Exact end-of-life date reaches `salvageValue` and `100%`
+  9. Numeric string inputs for `purchaseCost` and `salvageValue`
+  10. Invalid `purchaseDate` string does not produce `NaN`
+- **`tests/unit/license-keys.test.ts` (8/8 PASS):**
+  11. `parseLicenseKeys` handles `null`, empty, CRLF/LF, blank lines, and duplicates
+  12. `formatLicenseKeys` trims, deduplicates, joins with LF, or returns `null`
+  13. `computeAvailableKeys` filters used keys only for `INDIVIDUAL_KEYS` mode
+  14. `enrichLicenseWithKeys` defaults arrays and computes `available_keys`
+  15. `parseLicenseKeys` preserves first-seen order across large key pools
+  16. `computeAvailableKeys` returns `[]` when all keys are already assigned
+  17. `computeAvailableKeys` returns all keys when `usedKeys` is empty or pool is `null`
+  18. `enrichLicenseWithKeys` preserves existing `active_user_ids` and `active_hardware_ids`
+- **`tests/unit/settings-and-mail.test.ts` (8/8 PASS):**
+  19. `parseEmailList` handles single email and trims whitespace
+  20. `parseEmailList` splits comma, semicolon, and newline delimiters
+  21. `parseEmailList` deduplicates case-insensitively while preserving first casing
+  22. `parseEmailList` returns `[]` for `null`, `undefined`, empty, and delimiter-only input
+  23. `buildExpiryAlertHtml` renders `Hardware Warranty` and escapes HTML/XSS payloads
+  24. `buildExpiryAlertHtml` renders `Office Asset Warranty` label and intro text
+  25. `buildExpiryAlertHtml` renders `Software License` with 7-day urgent styling (`#b91c1c`)
+  26. `buildExpiryAlertHtml` includes clickable `appLink` in CTA button
+- **`tests/unit/utils-and-jwt.test.ts` (8/8 PASS):**
+  27. `isValidUuid` validates standard UUIDs and rejects SQL injection/garbage
+  28. `formatTHB` formats numbers, numeric strings, nullish, and invalid values
+  29. `formatThaiDate`, `formatThaiDateTime`, `toInputDate` handle `null` and ISO inputs
+  30. JWT `signSessionToken` & `verifySessionToken` roundtrip and tamper rejection
+  31. JWT `verifySessionToken` rejects empty string and privilege-escalated payload
+  32. `isValidUuid` rejects whitespace-padded UUIDs, non-hex chars, and path traversal
+  33. `formatTHB` handles negative numbers and large currency values
+  34. `toInputDate` handles plain `YYYY-MM-DD` and empty strings safely
+
+### 3.2 API Integration Tests (70 / 70 PASS)
+
+- **Suite 1 — Auth & Session Security (`TC-INT-01` – `TC-INT-09`):** Empty/malformed login (`400`), wrong password (`401`), nonexistent email (`401`), unauthenticated `/api/auth/me` (`401`), ADMIN & USER `/api/auth/me` (`200`), logout clears cookie (`401`), all 7 protected API routes reject anonymous access (`401`).
+- **Suite 2 — RBAC & Authorization Matrix (`TC-INT-10` – `TC-INT-18`):** USER forbidden (`403`) on dashboard, users, categories, hardware write/delete, licenses write, alerts/settings, image upload; USER `GET /api/hardware` scoped strictly to own assets; USER QR scan `GET /api/hardware/[otherId]` returns `200` while redacting `assigned_seat_key`.
+- **Suite 3 — Dashboard Analytics (`TC-INT-19` – `TC-INT-21`):** Complete KPI structure, zero `NaN`, hardware/office/license metrics, excludes soft-deleted rows.
+- **Suite 4 — Categories CRUD & Soft-Delete Protection (`TC-INT-22` – `TC-INT-27`):** List active, create `HARDWARE`/`OFFICE_ASSET`/`SOFTWARE`, duplicate (`409`) & invalid type (`400`), `PATCH` + invalid UUID (`400`), soft-delete unused category & hidden from `GET`, invalid UUID on `DELETE` (`400`).
+- **Suite 5 — Hardware & Office Assets, Auto-Sync, Images & Delete Guards (`TC-INT-28` – `TC-INT-41`):** Required serial for `HARDWARE` (`400`), optional serial + 5-year life for `OFFICE_ASSET` (`201`), `POST` auto-sync (`IN_STOCK`+holder→`IN_USE`, `RETIRED` clears holder), duplicate tag/SN (`409`), category FK delete guard (`409`), `assetGroup` + `q` filtering, `PATCH` auto-sync both ways, `MAINTENANCE` preserves holder, maintenance log `REPAIR_SENT` (`201`), fake PNG magic-byte & bad MIME rejection (`400`), real PNG upload + Supabase Storage stream + path traversal block, assigned-asset delete guard (`409`), soft-delete unassigned asset (`200`).
+- **Suite 6 — Software Licenses, Quotas, Keys, Revoke & Delete Guards (`TC-INT-42` – `TC-INT-52`):** Create `INDIVIDUAL_KEYS`/`VOLUME_KEY`, filter by `q` & `status`, checkout removes key from `available_keys`, bound-license blocks hardware delete (`409`), duplicate key rejected, seat quota over-allocation rejected, reducing `total_seats < assigned_seats` (`400`), `PATCH` `REVOKED` blocked while seats assigned (`409`), `DELETE` blocked while seats assigned (`409`), check-in restores key + rejects double check-in, post-check-in `REVOKED` stays visible under `status=REVOKED` + blocks checkout + soft-delete hides from list.
+- **Suite 7 — Users, Batch Assets, Documents & Delete Guards (`TC-INT-53` – `TC-INT-62`):** Create user + duplicate (`409`) + short password (`400`), deactivate blocks login + reactivate with new password works, batch `ASSIGN_HARDWARE`, batch `CHECKOUT_LICENSES`, self-delete (`400`) & active-holder delete guard (`409`), batch `RETURN_HARDWARE` & `CHECKIN_LICENSES`, reject fake PDF & old `GENERAL` doc_type (`400`), upload real PDF linked to `user_id` + stream `%PDF-` from Supabase Storage, soft-delete document (`404` on re-fetch), soft-delete user once all items returned.
+- **Suite 8 — Expiry Alerts, DB-Only Settings & Cron Auth (`TC-INT-63` – `TC-INT-70`):** `GET /api/alerts`, DB-only `GET /api/alerts/settings` (no `envDefault`), reject empty/invalid emails (`400`), save & deduplicate multiple emails, `DELETE /api/alerts/settings` clears setting (`configured: false`), `POST` & `GET /api/cron/check-expiry` reject missing/wrong Bearer (`401`) and accept valid `Bearer ${CRON_SECRET}` (`200`).
+
+### 3.3 Playwright E2E Browser Tests (24 / 24 PASS)
+
+- `TC-E2E-01` – `TC-E2E-03`: Unauthenticated redirect with `callbackUrl`, password toggle, wrong password error, Admin login, solid-white SweetAlert2 (`rgb(255, 255, 255)`), Sign Out.
+- `TC-E2E-04` – `TC-E2E-05`: General User `/my-assets`, all 8 admin routes redirect guard, QR scan `/hardware/[id]` Read-Only without admin buttons.
+- `TC-E2E-06`: Dashboard KPIs, Recharts SVGs, zero `NaN`/`undefined`.
+- `TC-E2E-07` – `TC-E2E-11`: Hardware cards & Supabase images (`naturalWidth > 0`), search debounce, Add Hardware modal (no `/api/...` input, no sample placeholders, live Status ↔ Holder auto-sync), QR Sticker modal, Office Asset full CRUD + depreciation preview + soft delete, Hardware Detail maintenance modal + assigned-asset delete guard UI.
+- `TC-E2E-12` – `TC-E2E-14`: Software License cards (Edit & Delete only, no Revoke button), Add License modal without sample placeholders, assigned-seat Delete Guard SweetAlert2 error, License Detail page.
+- `TC-E2E-15` – `TC-E2E-17`: Users directory, Editable Borrow/Return PDF modal (BMSP logo, SSP Tower address, no `BMSP_FM_016`, Borrow/Return toggle without General, date picker, depreciation columns & Total row, inline edit + Reset), Upload Signed Document modal (no `Related Assets Summary`).
+- `TC-E2E-18` – `TC-E2E-21`: Categories modal, Master Data employee list + soft-delete button + Add Employee modal, Expiry Alerts separate `Recipients` & `Status` columns + Email Preview modal, DB-only Alert Settings modal (no `.env Default`, no `Reset to Default`).
+- `TC-E2E-22` – `TC-E2E-24`: Hardware Detail depreciation & activity log, Mobile responsive drawer (`390x844`), graceful invalid UUID handling without 5xx or crash.
 
 ---
 
-## 5. รายละเอียด Unit Tests (14/14 PASS)
+## 4. Commands to Re-run Full Suite
 
-ไฟล์ทดสอบ: [`tests/unit/`](../tests/unit/)
-
-| ไฟล์ | ขอบเขตที่ทดสอบ | จำนวน | สถานะ |
-|---|---|---:|---|
-| [`depreciation.test.ts`](../tests/unit/depreciation.test.ts) | ค่าเสื่อมราคาเส้นตรง 3 ปี / 5 ปี, หมดอายุตัดเหลือค่าซาก, วันซื้ออนาคต, ข้อมูลผิดพลาด/`null`/ติดลบ, clamping | 6 | ✅ **6/6 PASS** |
-| [`license-keys.test.ts`](../tests/unit/license-keys.test.ts) | `parseLicenseKeys` (CRLF/LF/ซ้ำ), `formatLicenseKeys`, `computeAvailableKeys`, `enrichLicenseWithKeys` | 4 | ✅ **4/4 PASS** |
-| [`utils-and-jwt.test.ts`](../tests/unit/utils-and-jwt.test.ts) | `isValidUuid` (กัน SQLi), `formatTHB`, แปลงวันที่โซน `Asia/Bangkok`, `signSessionToken` / `verifySessionToken` + กันปลอม Token | 4 | ✅ **4/4 PASS** |
-
----
-
-## 6. คำสั่งสำหรับรันทดสอบซ้ำ
-
-```bash
-# รัน Unit + API Integration Tests
-npm run test
-
-# รันเฉพาะ Playwright E2E บนเบราว์เซอร์จริง
-npx playwright test tests/e2e/full-system.spec.ts
-
-# เปิดดูรายงานภาพและ Trace ของ Playwright แบบโต้ตอบ
-npx playwright show-report
-
-# ตรวจสอบ TypeScript ทั้งโปรเจกต์
-npm run typecheck
+```powershell
+npm.cmd run typecheck
+npm.cmd run test:unit
+npm.cmd run test:integration
+npx.cmd playwright test tests/e2e/full-system.spec.ts --reporter=list
 ```

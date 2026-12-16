@@ -174,24 +174,27 @@ function LoginFormContent() {
           </form>
         </div>
 
-        {/* Detached Minimal Demo Account Strip */}
-        <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-          <span className="text-slate-500">Demo account:</span>
-          <button
-            type="button"
-            onClick={() => fillDemo("admin@bmsp.co.th", "Admin@1234")}
-            className="rounded-full border border-slate-300 bg-white px-3.5 py-1.5 font-medium text-slate-700 hover:border-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-colors"
-          >
-            IT Admin
-          </button>
-          <button
-            type="button"
-            onClick={() => fillDemo("somchai@bmsp.co.th", "User@1234")}
-            className="rounded-full border border-slate-300 bg-white px-3.5 py-1.5 font-medium text-slate-700 hover:border-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-colors"
-          >
-            General User
-          </button>
-        </div>
+        {/* Detached Minimal Demo Account Strip (hidden in production unless explicitly enabled) */}
+        {(process.env.NODE_ENV !== "production" ||
+          process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS === "true") && (
+          <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+            <span className="text-slate-500">Demo account:</span>
+            <button
+              type="button"
+              onClick={() => fillDemo("admin@bmsp.co.th", "Admin@1234")}
+              className="rounded-full border border-slate-300 bg-white px-3.5 py-1.5 font-medium text-slate-700 hover:border-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-colors"
+            >
+              IT Admin
+            </button>
+            <button
+              type="button"
+              onClick={() => fillDemo("somchai@bmsp.co.th", "User@1234")}
+              className="rounded-full border border-slate-300 bg-white px-3.5 py-1.5 font-medium text-slate-700 hover:border-slate-400 hover:text-slate-900 hover:bg-slate-50 transition-colors"
+            >
+              General User
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

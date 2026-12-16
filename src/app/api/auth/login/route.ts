@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     const res = await query<DbUserRow>(
       `SELECT id, employee_code, full_name, email, password_hash, department, position, role, is_active
        FROM users
-       WHERE LOWER(email) = $1
+       WHERE LOWER(email) = $1 AND is_deleted = FALSE
        LIMIT 1`,
       [email]
     );

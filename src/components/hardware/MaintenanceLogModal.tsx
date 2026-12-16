@@ -161,7 +161,6 @@ export function MaintenanceLogModal({
               type="text"
               value={repairVendor}
               onChange={(e) => setRepairVendor(e.target.value)}
-              placeholder="Dell ProSupport"
               className="input-dark"
             />
           </div>
@@ -175,7 +174,6 @@ export function MaintenanceLogModal({
               step="0.01"
               value={repairCost}
               onChange={(e) => setRepairCost(e.target.value)}
-              placeholder="0.00"
               className="input-dark"
             />
           </div>
@@ -190,7 +188,6 @@ export function MaintenanceLogModal({
             required
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Describe the issue, repair vendor ticket, or resolution"
             className="input-dark"
           />
         </div>

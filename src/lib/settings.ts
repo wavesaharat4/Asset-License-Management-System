@@ -5,8 +5,7 @@ export const ALERT_RECIPIENT_SETTING_KEY = "alert_recipient_email";
 export interface AlertRecipientConfig {
   alertRecipientEmail: string;
   emails: string[];
-  source: "database" | "env";
-  envDefault: string;
+  configured: boolean;
 }
 
 export function parseEmailList(raw: string | null | undefined): string[] {
@@ -26,11 +25,6 @@ export function parseEmailList(raw: string | null | undefined): string[] {
 }
 
 export async function getAlertRecipientConfig(): Promise<AlertRecipientConfig> {
-  const envDefault =
-    process.env.ALERT_RECIPIENT_EMAIL?.trim() ||
-    process.env.AZURE_MAILBOX?.trim() ||
-    "it-admin@bmsp.co.th";
-
   try {
     const res = await query<{ value: string }>(
       `SELECT value FROM system_settings WHERE key = $1 LIMIT 1`,
@@ -43,20 +37,17 @@ export async function getAlertRecipientConfig(): Promise<AlertRecipientConfig> {
         return {
           alertRecipientEmail: emails.join(", "),
           emails,
-          source: "database",
-          envDefault,
+          configured: true,
         };
       }
     }
   } catch {
-    // Fallback gracefully to env if system_settings has not been initialized yet
+    // Return unconfigured if system_settings has not been initialized yet
   }
 
-  const emails = parseEmailList(envDefault);
   return {
-    alertRecipientEmail: emails.join(", "),
-    emails,
-    source: "env",
-    envDefault,
+    alertRecipientEmail: "",
+    emails: [],
+    configured: false,
   };
 }

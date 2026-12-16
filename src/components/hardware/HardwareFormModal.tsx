@@ -166,6 +166,22 @@ export function HardwareFormModal({
     }
   }
 
+  function handleStatusChange(next: HardwareLifecycleStatus) {
+    setLifecycleStatus(next);
+    if (next === "IN_STOCK" || next === "RETIRED") {
+      setAssignedToUserId("");
+    }
+  }
+
+  function handleHolderChange(nextUserId: string) {
+    setAssignedToUserId(nextUserId);
+    if (nextUserId && lifecycleStatus === "IN_STOCK") {
+      setLifecycleStatus("IN_USE");
+    } else if (!nextUserId && lifecycleStatus === "IN_USE") {
+      setLifecycleStatus("IN_STOCK");
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const confirmed = await confirmAction({
@@ -311,13 +327,6 @@ export function HardwareFormModal({
                   </button>
                 )}
               </div>
-              <input
-                type="text"
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="/api/hardware/image/laptop-thinkpad.jpg or image URL"
-                className="input-dark text-xs py-1.5"
-              />
               <p className="text-[11px] text-slate-500">
                 Supports .jpg, .png, .webp up to 8 MB (defaults to category photo if left blank)
               </p>
@@ -334,7 +343,6 @@ export function HardwareFormModal({
                 required
                 value={assetTag}
                 onChange={(e) => setAssetTag(e.target.value)}
-                placeholder={isOfficeAsset ? "BMSP-OFF-001" : "BMSP-NB-010"}
                 className="input-dark font-mono"
               />
             </div>
@@ -347,11 +355,6 @@ export function HardwareFormModal({
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={
-                  isOfficeAsset
-                    ? "Standing Desk 140cm / 4-Drawer Steel Cabinet"
-                    : "Lenovo ThinkPad T14 Gen 5"
-                }
                 className="input-dark"
               />
             </div>
@@ -389,9 +392,6 @@ export function HardwareFormModal({
                 required={!isOfficeAsset}
                 value={serialNumber}
                 onChange={(e) => setSerialNumber(e.target.value)}
-                placeholder={
-                  isOfficeAsset ? "Optional for office furniture" : ""
-                }
                 className="input-dark font-mono"
               />
             </div>
@@ -402,7 +402,7 @@ export function HardwareFormModal({
               <select
                 value={lifecycleStatus}
                 onChange={(e) =>
-                  setLifecycleStatus(e.target.value as HardwareLifecycleStatus)
+                  handleStatusChange(e.target.value as HardwareLifecycleStatus)
                 }
                 className="input-dark"
               >
@@ -440,7 +440,7 @@ export function HardwareFormModal({
               </label>
               <select
                 value={assignedToUserId}
-                onChange={(e) => setAssignedToUserId(e.target.value)}
+                onChange={(e) => handleHolderChange(e.target.value)}
                 className="input-dark"
               >
                 <option value="">-- Unassigned (In Stock) --</option>

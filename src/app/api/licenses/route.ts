@@ -72,7 +72,7 @@ export async function GET(request: Request) {
   const status = searchParams.get("status")?.trim() || "";
   const categoryId = searchParams.get("categoryId")?.trim() || "";
 
-  const conditions: string[] = [];
+  const conditions: string[] = ["sl.is_deleted = FALSE"];
   const params: unknown[] = [];
 
   if (q) {

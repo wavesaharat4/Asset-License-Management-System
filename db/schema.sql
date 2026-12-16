@@ -8,27 +8,39 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 -- 1. users (ผู้ใช้งานและพนักงาน)
 CREATE TABLE IF NOT EXISTS users (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  employee_code   VARCHAR(30) NOT NULL UNIQUE,
+  employee_code   VARCHAR(30) NOT NULL,
   full_name       VARCHAR(150) NOT NULL,
-  email           VARCHAR(150) NOT NULL UNIQUE,
+  email           VARCHAR(150) NOT NULL,
   password_hash   TEXT NOT NULL,
   department      VARCHAR(100) NOT NULL,
   position        VARCHAR(100),
   role            VARCHAR(20) NOT NULL DEFAULT 'USER' CHECK (role IN ('ADMIN', 'USER')),
   is_active       BOOLEAN NOT NULL DEFAULT TRUE,
+  is_deleted      BOOLEAN NOT NULL DEFAULT FALSE,
+  deleted_at      TIMESTAMPTZ,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS uq_users_employee_code_active
+  ON users(employee_code) WHERE is_deleted = FALSE;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_users_email_active
+  ON users(email) WHERE is_deleted = FALSE;
+
 -- 2. categories (หมวดหมู่ทรัพย์สิน พร้อมเทมเพลต JSONB)
 CREATE TABLE IF NOT EXISTS categories (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  name            VARCHAR(100) NOT NULL UNIQUE,
+  name            VARCHAR(100) NOT NULL,
   type            VARCHAR(20) NOT NULL CHECK (type IN ('HARDWARE', 'SOFTWARE', 'OFFICE_ASSET')),
   description     TEXT,
   spec_template   JSONB NOT NULL DEFAULT '[]'::jsonb,
+  is_deleted      BOOLEAN NOT NULL DEFAULT FALSE,
+  deleted_at      TIMESTAMPTZ,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_categories_name_active
+  ON categories(name) WHERE is_deleted = FALSE;
 
 -- 3. hardware_assets (ทะเบียนทรัพย์สินฮาร์ดแวร์และครุภัณฑ์สำนักงาน - ใช้ UUID ใน QR URL และ JSONB เก็บสเปก)
 CREATE TABLE IF NOT EXISTS hardware_assets (
@@ -99,6 +111,8 @@ CREATE TABLE IF NOT EXISTS software_licenses (
   expiry_date     DATE,
   status          VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'EXPIRED', 'REVOKED')),
   notes           TEXT,
+  is_deleted      BOOLEAN NOT NULL DEFAULT FALSE,
+  deleted_at      TIMESTAMPTZ,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -160,19 +174,12 @@ CREATE TABLE IF NOT EXISTS asset_documents (
   file_size       INTEGER NOT NULL,
   notes           TEXT,
   uploaded_by     UUID REFERENCES users(id) ON DELETE SET NULL,
+  is_deleted      BOOLEAN NOT NULL DEFAULT FALSE,
+  deleted_at      TIMESTAMPTZ,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_asset_documents_user ON asset_documents(user_id, created_at DESC);
-
--- 8b. asset_document_items (ตารางเชื่อมแบบ Many-to-Many ระหว่างเอกสารกับทรัพย์สิน)
-CREATE TABLE IF NOT EXISTS asset_document_items (
-  document_id     UUID NOT NULL REFERENCES asset_documents(id) ON DELETE CASCADE,
-  hardware_id     UUID NOT NULL REFERENCES hardware_assets(id) ON DELETE CASCADE,
-  PRIMARY KEY (document_id, hardware_id)
-);
-
-CREATE INDEX IF NOT EXISTS idx_asset_document_items_hw ON asset_document_items(hardware_id);
 
 -- 9. system_settings (การตั้งค่าระบบ เช่น อีเมลผู้รับแจ้งเตือนหลัก)
 CREATE TABLE IF NOT EXISTS system_settings (
@@ -184,8 +191,13 @@ CREATE TABLE IF NOT EXISTS system_settings (
 
 -- Default Office Asset categories
 INSERT INTO categories (name, type, description, spec_template)
-VALUES
-  ('Office Desk', 'OFFICE_ASSET', 'โต๊ะทำงานและโต๊ะประชุม', '["Dimensions","Material","Color","Brand"]'::jsonb),
-  ('Storage Cabinet', 'OFFICE_ASSET', 'ตู้เก็บเอกสาร ตู้เหล็ก และล็อกเกอร์', '["Dimensions","Compartments","Material","Color"]'::jsonb),
-  ('Office Chair', 'OFFICE_ASSET', 'เก้าอี้สำนักงานและเก้าอี้ประชุม', '["Material","Color","Brand","Ergonomic"]'::jsonb)
-ON CONFLICT (name) DO NOTHING;
+SELECT v.name, v.type, v.description, v.spec_template
+FROM (
+  VALUES
+    ('Office Desk', 'OFFICE_ASSET', 'โต๊ะทำงานและโต๊ะประชุม', '["Dimensions","Material","Color","Brand"]'::jsonb),
+    ('Storage Cabinet', 'OFFICE_ASSET', 'ตู้เก็บเอกสาร ตู้เหล็ก และล็อกเกอร์', '["Dimensions","Compartments","Material","Color"]'::jsonb),
+    ('Office Chair', 'OFFICE_ASSET', 'เก้าอี้สำนักงานและเก้าอี้ประชุม', '["Material","Color","Brand","Ergonomic"]'::jsonb)
+) AS v(name, type, description, spec_template)
+WHERE NOT EXISTS (
+  SELECT 1 FROM categories c WHERE c.name = v.name AND c.is_deleted = FALSE
+);

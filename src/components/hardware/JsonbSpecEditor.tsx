@@ -51,14 +51,14 @@ export function JsonbSpecEditor({ specs, onChange }: JsonbSpecEditorProps) {
                 type="text"
                 value={row.key}
                 onChange={(e) => updateRow(idx, "key", e.target.value)}
-                placeholder="Key (e.g. CPU)"
+                placeholder="Key"
                 className="input-dark col-span-5 py-1.5 text-xs font-mono"
               />
               <input
                 type="text"
                 value={row.value}
                 onChange={(e) => updateRow(idx, "value", e.target.value)}
-                placeholder="Value (e.g. Core i7)"
+                placeholder="Value"
                 className="input-dark col-span-6 py-1.5 text-xs"
               />
               <div className="col-span-1 flex justify-center">

@@ -68,7 +68,7 @@ export async function runExpiryCheck(): Promise<ExpiryCheckSummary> {
       FROM hardware_assets h
       JOIN categories c ON c.id = h.category_id
       LEFT JOIN users u
-        ON u.id = h.assigned_to_user_id AND u.is_active = TRUE
+        ON u.id = h.assigned_to_user_id AND u.is_active = TRUE AND u.is_deleted = FALSE
       WHERE h.is_deleted = FALSE
         AND h.warranty_expiry_date IS NOT NULL
         AND (h.warranty_expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) IN (30, 15, 7)
@@ -98,8 +98,9 @@ export async function runExpiryCheck(): Promise<ExpiryCheckSummary> {
       LEFT JOIN license_assignments la
         ON la.license_id = sl.id AND la.is_active = TRUE
       LEFT JOIN users u
-        ON u.id = la.user_id AND u.is_active = TRUE
+        ON u.id = la.user_id AND u.is_active = TRUE AND u.is_deleted = FALSE
       WHERE sl.status = 'ACTIVE'
+        AND sl.is_deleted = FALSE
         AND sl.expiry_date IS NOT NULL
         AND (sl.expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) IN (30, 15, 7)
       GROUP BY sl.id
@@ -159,6 +160,10 @@ export async function runExpiryCheck(): Promise<ExpiryCheckSummary> {
       ...recipientConfig.emails,
       ...item.holder_emails,
     ]);
+    if (recipientEmails.length === 0) {
+      alertsFailed += 1;
+      continue;
+    }
     const recipientSummary = recipientEmails.join(", ");
 
     const sendRes = await sendExpiryAlertMail({

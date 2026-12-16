@@ -201,7 +201,6 @@ export function CheckoutModal({
                 required={isIndividualKeys}
                 value={seatKey}
                 onChange={(e) => setSeatKey(e.target.value)}
-                placeholder="XXXXX-XXXXX-XXXXX"
                 className="input-dark font-mono"
               />
             )}

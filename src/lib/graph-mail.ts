@@ -142,6 +142,8 @@ export async function sendExpiryAlertMail(
     process.env.AZURE_MAILBOX?.trim() ||
     process.env.GRAPH_SENDER_EMAIL?.trim() ||
     "it-alerts@bmsp.co.th";
+  const onBehalfOf = process.env.EMAIL_ON_BEHALF_OF?.trim() || "";
+  const fromAddress = onBehalfOf || senderEmail;
 
   // Mock/Demo mode when GRAPH_MOCK_MODE=true or Azure credentials are empty
   if (mockFlag || !tenantId || !clientId || !clientSecret) {
@@ -162,6 +164,33 @@ export async function sendExpiryAlertMail(
     const subject = `[BMSP ITAM] ${payload.thresholdDays}-Day Expiry Notice: ${payload.targetName}`;
     const graphUrl = `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(senderEmail)}/sendMail`;
 
+    const messagePayload: Record<string, unknown> = {
+      subject,
+      from: {
+        emailAddress: {
+          name: senderName,
+          address: fromAddress,
+        },
+      },
+      body: {
+        contentType: "HTML",
+        content: emailHtml,
+      },
+      toRecipients: payload.recipientEmails.map((address) => ({
+        emailAddress: {
+          address,
+        },
+      })),
+    };
+
+    if (onBehalfOf && onBehalfOf.toLowerCase() !== senderEmail.toLowerCase()) {
+      messagePayload.sender = {
+        emailAddress: {
+          address: senderEmail,
+        },
+      };
+    }
+
     const res = await fetch(graphUrl, {
       method: "POST",
       headers: {
@@ -169,24 +198,7 @@ export async function sendExpiryAlertMail(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        message: {
-          subject,
-          from: {
-            emailAddress: {
-              name: senderName,
-              address: senderEmail,
-            },
-          },
-          body: {
-            contentType: "HTML",
-            content: emailHtml,
-          },
-          toRecipients: payload.recipientEmails.map((address) => ({
-            emailAddress: {
-              address,
-            },
-          })),
-        },
+        message: messagePayload,
         saveToSentItems: true,
       }),
     });

@@ -26,7 +26,14 @@ async function seed() {
     process.exit(1);
   }
 
-  const pool = new Pool({ connectionString });
+  const useSsl =
+    connectionString.includes("supabase.co") ||
+    connectionString.includes("supabase.com") ||
+    connectionString.includes("sslmode=require");
+  const pool = new Pool({
+    connectionString,
+    ssl: useSsl ? { rejectUnauthorized: false } : undefined,
+  });
   const client = await pool.connect();
 
   try {

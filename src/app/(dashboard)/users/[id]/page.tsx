@@ -126,12 +126,6 @@ export default function UserDetailAssetsPage() {
   const [uploadDocOpen, setUploadDocOpen] = useState(false);
   const [uploadDocDefaultType, setUploadDocDefaultType] =
     useState<AssetDocumentType>("BORROW_FORM");
-  const [uploadDocDefaultAssetIds, setUploadDocDefaultAssetIds] = useState<
-    string[]
-  >([]);
-  const [uploadDocAssetOptions, setUploadDocAssetOptions] = useState<
-    HardwareAssetRecord[]
-  >([]);
   const [previewDoc, setPreviewDoc] = useState<AssetDocumentRecord | null>(
     null
   );
@@ -341,15 +335,9 @@ export default function UserDetailAssetsPage() {
   }
 
   function openUploadDocModal(
-    defaultType: AssetDocumentType = "BORROW_FORM",
-    selectedAssets: HardwareAssetRecord[] = []
+    defaultType: AssetDocumentType = "BORROW_FORM"
   ) {
-    const mergedMap = new Map<string, HardwareAssetRecord>();
-    for (const a of hardware) mergedMap.set(a.id, a);
-    for (const a of selectedAssets) mergedMap.set(a.id, a);
     setUploadDocDefaultType(defaultType);
-    setUploadDocAssetOptions(Array.from(mergedMap.values()));
-    setUploadDocDefaultAssetIds(selectedAssets.map((a) => a.id));
     setUploadDocOpen(true);
   }
 
@@ -982,9 +970,7 @@ export default function UserDetailAssetsPage() {
             </button>
             <button
               type="button"
-              onClick={() =>
-                openUploadDocModal("BORROW_RETURN_FORM", hardware)
-              }
+              onClick={() => openUploadDocModal("BORROW_FORM")}
               className="btn-primary px-3 py-1.5 text-xs"
             >
               <Upload className="h-3.5 w-3.5" />
@@ -1005,7 +991,6 @@ export default function UserDetailAssetsPage() {
                   <tr>
                     <th className="px-4 py-3">Type</th>
                     <th className="px-4 py-3">Document Title &amp; File</th>
-                    <th className="px-4 py-3">Related Assets</th>
                     <th className="px-4 py-3">Size</th>
                     <th className="px-4 py-3">Uploaded</th>
                     <th className="px-4 py-3 text-right">Actions</th>
@@ -1034,24 +1019,6 @@ export default function UserDetailAssetsPage() {
                             <div className="text-[11px] text-slate-600 mt-0.5">
                               {doc.notes}
                             </div>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-slate-600 max-w-xs">
-                          {doc.linked_assets && doc.linked_assets.length > 0 ? (
-                            <div className="flex flex-wrap gap-1.5">
-                              {doc.linked_assets.map((asset) => (
-                                <Link
-                                  key={asset.id}
-                                  href={`/hardware/${asset.id}`}
-                                  title={asset.name}
-                                  className="inline-flex items-center rounded-lg border border-sky-200/90 bg-sky-50/80 px-2 py-0.5 font-mono text-[11px] font-medium text-sky-800 hover:bg-sky-100 transition-colors"
-                                >
-                                  {asset.asset_tag}
-                                </Link>
-                              ))}
-                            </div>
-                          ) : (
-                            "-"
                           )}
                         </td>
                         <td className="px-4 py-3 font-mono text-xs text-slate-600 whitespace-nowrap">
@@ -1453,7 +1420,6 @@ export default function UserDetailAssetsPage() {
                                     e.target.value
                                   )
                                 }
-                                placeholder="XXXXX-XXXXX-XXXXX"
                                 className="input-dark py-1.5 text-xs font-mono"
                               />
                             )}
@@ -1601,7 +1567,7 @@ export default function UserDetailAssetsPage() {
           setPdfModalOpen(false);
           const nextDocType: AssetDocumentType =
             activeMode === "BORROW" ? "BORROW_FORM" : "RETURN_FORM";
-          openUploadDocModal(nextDocType, pdfModalAssets);
+          openUploadDocModal(nextDocType);
         }}
       />
 
@@ -1611,8 +1577,6 @@ export default function UserDetailAssetsPage() {
         onUploaded={loadData}
         user={user}
         defaultDocType={uploadDocDefaultType}
-        availableAssets={uploadDocAssetOptions}
-        defaultSelectedAssetIds={uploadDocDefaultAssetIds}
       />
 
       <Modal

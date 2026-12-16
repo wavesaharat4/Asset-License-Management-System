@@ -9,6 +9,7 @@ import {
   UserX,
   UserCheck,
   ExternalLink,
+  Trash2,
 } from "lucide-react";
 import type { UserRecord, UserRole } from "@/types/itam";
 import { Modal } from "@/components/ui/Modal";
@@ -174,6 +175,28 @@ export default function MasterDataPage() {
     );
   }
 
+  async function deleteUser(u: UserRecord) {
+    const confirmed = await confirmAction({
+      title: "Delete this employee account?",
+      text: `${u.employee_code} · ${u.full_name} will be soft-deleted from active lists while preserving audit history.`,
+      confirmText: "Delete",
+      variant: "danger",
+    });
+    if (!confirmed) return;
+
+    setError(null);
+    const res = await fetch(`/api/users/${u.id}`, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = data.error || "Failed to delete user";
+      setError(msg);
+      await showError("Delete Failed", msg);
+      return;
+    }
+    await loadData();
+    await showSuccess("Employee account deleted (soft delete)");
+  }
+
   return (
     <div className="page-shell">
       <div className="page-header">
@@ -282,6 +305,14 @@ export default function MasterDataPage() {
                             </>
                           )}
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteUser(u)}
+                          title="Soft delete employee"
+                          className="btn-danger px-2.5 py-1.5 text-xs"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -319,7 +350,6 @@ export default function MasterDataPage() {
                 onChange={(e) =>
                   setUserForm({ ...userForm, employee_code: e.target.value })
                 }
-                placeholder="BMSP-007"
                 className="input-dark font-mono"
               />
             </div>
@@ -420,7 +450,6 @@ export default function MasterDataPage() {
               onChange={(e) =>
                 setUserForm({ ...userForm, password: e.target.value })
               }
-              placeholder="Min 6 characters"
               className="input-dark"
             />
           </div>

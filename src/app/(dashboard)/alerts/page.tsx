@@ -7,7 +7,6 @@ import {
   Mail,
   Play,
   RefreshCw,
-  RotateCcw,
   Save,
   Settings,
 } from "lucide-react";
@@ -40,10 +39,7 @@ export default function AlertsPage() {
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [recipientInput, setRecipientInput] = useState("");
-  const [recipientSource, setRecipientSource] = useState<"database" | "env">(
-    "env"
-  );
-  const [envDefault, setEnvDefault] = useState("");
+  const [recipientConfigured, setRecipientConfigured] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
 
   const logsPagination = usePagination(logs, 10);
@@ -54,8 +50,7 @@ export default function AlertsPage() {
       if (!res.ok) return;
       const data = await res.json();
       setRecipientInput(data.alertRecipientEmail || "");
-      setRecipientSource(data.source === "database" ? "database" : "env");
-      setEnvDefault(data.envDefault || "");
+      setRecipientConfigured(Boolean(data.configured));
     } catch {
       // Ignore transient settings load errors
     }
@@ -106,47 +101,13 @@ export default function AlertsPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to save recipient");
       setRecipientInput(data.alertRecipientEmail || "");
-      setRecipientSource(data.source);
-      setEnvDefault(data.envDefault || "");
+      setRecipientConfigured(Boolean(data.configured));
       setSettingsOpen(false);
       await showSuccess("Alert email settings saved");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
       setError(msg);
       await showError("Failed to Save Settings", msg);
-    } finally {
-      setSavingSettings(false);
-    }
-  }
-
-  async function handleResetSettings() {
-    const confirmed = await confirmAction({
-      title: "Reset recipient email to .env default?",
-      text: envDefault ? `Default: ${envDefault}` : undefined,
-      confirmText: "Confirm Reset",
-      variant: "warning",
-    });
-    if (!confirmed) return;
-
-    setSavingSettings(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/alerts/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resetToEnv: true }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to reset setting");
-      setRecipientInput(data.alertRecipientEmail || "");
-      setRecipientSource(data.source);
-      setEnvDefault(data.envDefault || "");
-      setSettingsOpen(false);
-      await showSuccess("Reset to default successfully");
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Something went wrong";
-      setError(msg);
-      await showError("Reset Failed", msg);
     } finally {
       setSavingSettings(false);
     }
@@ -264,7 +225,8 @@ export default function AlertsPage() {
                   <th className="px-4 py-3">Target</th>
                   <th className="px-4 py-3">Threshold</th>
                   <th className="px-4 py-3">Expiry Date</th>
-                  <th className="px-4 py-3">Recipients &amp; Status</th>
+                  <th className="px-4 py-3">Recipients</th>
+                  <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-right">Email</th>
                 </tr>
               </thead>
@@ -311,14 +273,19 @@ export default function AlertsPage() {
                         {log.threshold_days}d
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-700 tabular-nums">
+                    <td className="px-4 py-3 text-xs text-slate-700 tabular-nums whitespace-nowrap">
                       {formatThaiDate(log.expiry_date)}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="text-xs text-slate-700 max-w-xs truncate">
+                      <div
+                        className="text-xs text-slate-700 max-w-xs truncate"
+                        title={log.recipient_email}
+                      >
                         {log.recipient_email}
                       </div>
-                      <div className="flex items-center gap-1.5 mt-1">
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <div className="flex items-center gap-1.5">
                         <Badge
                           variant={log.status === "SENT" ? "emerald" : "rose"}
                         >
@@ -362,11 +329,9 @@ export default function AlertsPage() {
       >
         <form onSubmit={handleSaveSettings} className="space-y-4">
           <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 text-xs">
-            <span className="text-slate-600 font-medium">Current Source</span>
-            <Badge variant={recipientSource === "database" ? "sky" : "slate"}>
-              {recipientSource === "database"
-                ? "Custom (Database)"
-                : ".env Default"}
+            <span className="text-slate-600 font-medium">Status</span>
+            <Badge variant={recipientConfigured ? "emerald" : "amber"}>
+              {recipientConfigured ? "Configured" : "Not Configured"}
             </Badge>
           </div>
 
@@ -385,7 +350,6 @@ export default function AlertsPage() {
                 required
                 value={recipientInput}
                 onChange={(e) => setRecipientInput(e.target.value)}
-                placeholder="it@bmsp.tech, admin@bmsp.tech"
                 className="input-dark pl-9"
               />
             </div>
@@ -394,38 +358,22 @@ export default function AlertsPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200/80">
-            <div>
-              {recipientSource === "database" && (
-                <button
-                  type="button"
-                  disabled={savingSettings}
-                  onClick={handleResetSettings}
-                  title={`Reset to .env (${envDefault})`}
-                  className="btn-secondary text-xs"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Reset to Default
-                </button>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(false)}
-                className="btn-secondary"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={savingSettings}
-                className="btn-primary"
-              >
-                <Save className="h-4 w-4" />
-                {savingSettings ? "Saving..." : "Save Settings"}
-              </button>
-            </div>
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200/80">
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(false)}
+              className="btn-secondary"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingSettings}
+              className="btn-primary"
+            >
+              <Save className="h-4 w-4" />
+              {savingSettings ? "Saving..." : "Save Settings"}
+            </button>
           </div>
         </form>
       </Modal>

@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, Search, UserPlus, ExternalLink, Pencil, Ban } from "lucide-react";
+import {
+  Plus,
+  Search,
+  UserPlus,
+  ExternalLink,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import type {
   CategoryRecord,
   HardwareAssetRecord,
@@ -110,23 +117,23 @@ export default function LicensesPage() {
     }
   }, [formOpen, checkoutLicense, loadMeta]);
 
-  async function handleRevoke(lic: SoftwareLicenseRecord) {
+  async function handleDelete(lic: SoftwareLicenseRecord) {
     const confirmed = await confirmAction({
-      title: "Revoke this license?",
-      text: `Are you sure you want to revoke "${lic.license_name}"?`,
-      confirmText: "Revoke License",
+      title: "Delete this license?",
+      text: `Remove "${lic.license_name}" from the active license list?`,
+      confirmText: "Delete License",
       variant: "danger",
     });
     if (!confirmed) return;
     try {
       const res = await fetch(`/api/licenses/${lic.id}`, { method: "DELETE" });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Failed to revoke license");
+      if (!res.ok) throw new Error(data.error || "Failed to delete license");
       await loadLicenses();
-      await showSuccess("License revoked successfully");
+      await showSuccess("License deleted successfully");
     } catch (err) {
       await showError(
-        "Failed to revoke license",
+        "Failed to delete license",
         err instanceof Error ? err.message : "Something went wrong"
       );
     }
@@ -354,17 +361,15 @@ export default function LicensesPage() {
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
-                    {lic.status === "ACTIVE" && (
-                      <button
-                        type="button"
-                        onClick={() => handleRevoke(lic)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-rose-200/90 bg-rose-50/85 backdrop-blur-sm text-rose-700 hover:bg-rose-100/90 transition-colors"
-                        title="Revoke"
-                        aria-label={`Revoke ${lic.license_name}`}
-                      >
-                        <Ban className="h-3.5 w-3.5" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(lic)}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-rose-200/90 bg-rose-50/85 backdrop-blur-sm text-rose-700 hover:bg-rose-100/90 transition-colors"
+                      title="Delete"
+                      aria-label={`Delete ${lic.license_name}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
                   </div>
 
                   <button

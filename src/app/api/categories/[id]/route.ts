@@ -25,7 +25,7 @@ export async function GET(
   }
 
   const res = await query<CategoryRecord>(
-    `SELECT id, name, type, description, spec_template, created_at FROM categories WHERE id = $1`,
+    `SELECT id, name, type, description, spec_template, created_at FROM categories WHERE id = $1 AND is_deleted = FALSE`,
     [id]
   );
   if (res.rows.length === 0) {
@@ -67,7 +67,7 @@ export async function PATCH(
          type = COALESCE($3, type),
          description = CASE WHEN $4::boolean THEN $5 ELSE description END,
          spec_template = COALESCE($6::jsonb, spec_template)
-       WHERE id = $1
+       WHERE id = $1 AND is_deleted = FALSE
        RETURNING id, name, type, description, spec_template, created_at`,
       [
         id,
@@ -109,8 +109,25 @@ export async function DELETE(
   }
 
   try {
+    const inUseRes = await query<{ hw_count: number; lic_count: number }>(
+      `SELECT
+         (SELECT COUNT(*)::int FROM hardware_assets WHERE category_id = $1 AND is_deleted = FALSE) AS hw_count,
+         (SELECT COUNT(*)::int FROM software_licenses WHERE category_id = $1 AND is_deleted = FALSE) AS lic_count`,
+      [id]
+    );
+    const { hw_count, lic_count } = inUseRes.rows[0] ?? { hw_count: 0, lic_count: 0 };
+    if (hw_count > 0 || lic_count > 0) {
+      return NextResponse.json(
+        { error: "Cannot delete this category because active assets or licenses still reference it" },
+        { status: 409 }
+      );
+    }
+
     const res = await query<{ id: string }>(
-      `DELETE FROM categories WHERE id = $1 RETURNING id`,
+      `UPDATE categories
+       SET is_deleted = TRUE, deleted_at = NOW()
+       WHERE id = $1 AND is_deleted = FALSE
+       RETURNING id`,
       [id]
     );
     if (res.rows.length === 0) {

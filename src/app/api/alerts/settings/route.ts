@@ -9,8 +9,7 @@ import {
 } from "@/lib/settings";
 
 const updateSettingsSchema = z.object({
-  alertRecipientEmail: z.string().max(1000).optional(),
-  resetToEnv: z.boolean().optional(),
+  alertRecipientEmail: z.string().max(1000),
 });
 
 const singleEmailSchema = z.string().email();
@@ -35,14 +34,6 @@ export async function PATCH(request: Request) {
         { error: parsed.error.issues[0]?.message ?? "Invalid request payload" },
         { status: 400 }
       );
-    }
-
-    if (parsed.data.resetToEnv) {
-      await query(`DELETE FROM system_settings WHERE key = $1`, [
-        ALERT_RECIPIENT_SETTING_KEY,
-      ]);
-      const config = await getAlertRecipientConfig();
-      return NextResponse.json(config);
     }
 
     const emails = parseEmailList(parsed.data.alertRecipientEmail);
@@ -79,6 +70,25 @@ export async function PATCH(request: Request) {
     console.error("Update alert settings error:", err);
     return NextResponse.json(
       { error: "Failed to save alert email settings" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE() {
+  const auth = await requireAdmin();
+  if (auth.error) return auth.error;
+
+  try {
+    await query(`DELETE FROM system_settings WHERE key = $1`, [
+      ALERT_RECIPIENT_SETTING_KEY,
+    ]);
+    const config = await getAlertRecipientConfig();
+    return NextResponse.json(config);
+  } catch (err) {
+    console.error("Clear alert settings error:", err);
+    return NextResponse.json(
+      { error: "Failed to clear alert email settings" },
       { status: 500 }
     );
   }

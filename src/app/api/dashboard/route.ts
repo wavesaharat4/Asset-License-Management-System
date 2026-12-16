@@ -69,7 +69,7 @@ export async function GET() {
         COUNT(*)::int AS active_contracts,
         COALESCE(SUM(purchase_cost), 0)::text AS total_license_cost
       FROM software_licenses
-      WHERE status = 'ACTIVE'
+      WHERE status = 'ACTIVE' AND is_deleted = FALSE
     `),
     query<{
       id: string;
@@ -81,7 +81,7 @@ export async function GET() {
     }>(`
       SELECT id, license_name, vendor, license_type, assigned_seats, total_seats
       FROM software_licenses
-      WHERE status = 'ACTIVE'
+      WHERE status = 'ACTIVE' AND is_deleted = FALSE
       ORDER BY total_seats DESC, license_name ASC
     `),
     query<{
@@ -107,6 +107,7 @@ export async function GET() {
         purchase_cost
       FROM software_licenses
       WHERE status = 'ACTIVE'
+        AND is_deleted = FALSE
         AND license_type = 'SUBSCRIPTION'
         AND expiry_date IS NOT NULL
         AND (expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) BETWEEN 0 AND 45
@@ -152,6 +153,7 @@ export async function GET() {
         (expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date)::int AS days_remaining
       FROM software_licenses
       WHERE status = 'ACTIVE'
+        AND is_deleted = FALSE
         AND expiry_date IS NOT NULL
         AND (expiry_date - (NOW() AT TIME ZONE 'Asia/Bangkok')::date) BETWEEN 0 AND 30
       ORDER BY days_remaining ASC
@@ -197,10 +199,11 @@ export async function GET() {
           )
           ELSE (
             SELECT COUNT(*)::int FROM software_licenses sl
-            WHERE sl.category_id = c.id AND sl.status = 'ACTIVE'
+            WHERE sl.category_id = c.id AND sl.status = 'ACTIVE' AND sl.is_deleted = FALSE
           )
         END AS count
       FROM categories c
+      WHERE c.is_deleted = FALSE
       ORDER BY count DESC, c.name ASC
     `),
     query<{

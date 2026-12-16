@@ -4,7 +4,6 @@ import { query, withTransaction } from "@/lib/db";
 import { requireAdmin, requireAuth } from "@/lib/auth";
 import { isValidUuid } from "@/lib/utils";
 import type {
-  AssetDocumentRecord,
   HardwareActionType,
   HardwareAssetRecord,
   HardwareLogRecord,
@@ -78,7 +77,7 @@ export async function GET(
     return NextResponse.json({ error: "Hardware asset not found" }, { status: 404 });
   }
 
-  const [logsRes, licensesRes, documentsRes] = await Promise.all([
+  const [logsRes, licensesRes] = await Promise.all([
     query<HardwareLogRecord>(
       `SELECT
          l.*,
@@ -105,28 +104,11 @@ export async function GET(
        ORDER BY la.assigned_at DESC`,
       [id]
     ),
-    query<AssetDocumentRecord>(
-      `SELECT
-         d.*,
-         ou.full_name AS user_name,
-         uu.full_name AS uploaded_by_name
-       FROM asset_document_items adi
-       JOIN asset_documents d ON d.id = adi.document_id
-       LEFT JOIN users ou ON ou.id = d.user_id
-       LEFT JOIN users uu ON uu.id = d.uploaded_by
-       WHERE adi.hardware_id = $1
-       ORDER BY d.created_at DESC`,
-      [id]
-    ),
   ]);
 
   const asset = assetRes.rows[0];
   const isAdmin = auth.user.role === "ADMIN";
   const isOwner = asset.assigned_to_user_id === auth.user.id;
-
-  const visibleDocuments = isAdmin
-    ? documentsRes.rows
-    : documentsRes.rows.filter((doc) => doc.user_id === auth.user.id);
 
   const visibleBoundLicenses =
     isAdmin || isOwner
@@ -137,7 +119,6 @@ export async function GET(
     asset,
     logs: logsRes.rows,
     boundLicenses: visibleBoundLicenses,
-    documents: visibleDocuments,
   });
 }
 
@@ -175,11 +156,27 @@ export async function PATCH(
       }
       const prev = existingRes.rows[0];
 
-      const nextStatus = d.lifecycle_status ?? prev.lifecycle_status;
-      const nextHolder =
+      let nextStatus = d.lifecycle_status ?? prev.lifecycle_status;
+      let nextHolder =
         d.assigned_to_user_id !== undefined
-          ? d.assigned_to_user_id
+          ? d.assigned_to_user_id || null
           : prev.assigned_to_user_id;
+
+      if (d.lifecycle_status === "IN_STOCK" || d.lifecycle_status === "RETIRED") {
+        if (d.lifecycle_status === "RETIRED" || d.assigned_to_user_id === undefined) {
+          nextHolder = null;
+        } else if (nextHolder) {
+          nextStatus = "IN_USE";
+        }
+      } else if (nextHolder && nextStatus === "IN_STOCK") {
+        nextStatus = "IN_USE";
+      } else if (
+        !nextHolder &&
+        nextStatus === "IN_USE" &&
+        d.assigned_to_user_id !== undefined
+      ) {
+        nextStatus = "IN_STOCK";
+      }
       const warrantyDate =
         d.warranty_expiry_date !== undefined
           ? d.warranty_expiry_date || null
@@ -286,13 +283,35 @@ export async function DELETE(
   }
 
   try {
-    const deleted = await withTransaction(async (client) => {
+    const result = await withTransaction(async (client) => {
       const prevRes = await client.query<HardwareAssetRecord>(
-        `SELECT * FROM hardware_assets WHERE id = $1 FOR UPDATE`,
+        `SELECT * FROM hardware_assets WHERE id = $1 AND is_deleted = FALSE FOR UPDATE`,
         [id]
       );
-      if (prevRes.rows.length === 0) return null;
+      if (prevRes.rows.length === 0) return { status: 404 as const };
       const prev = prevRes.rows[0];
+
+      if (prev.assigned_to_user_id) {
+        return {
+          status: 409 as const,
+          error:
+            "Cannot delete this asset while it is assigned to a user. Please return it to stock first.",
+        };
+      }
+
+      const licRes = await client.query<{ bound_licenses: number }>(
+        `SELECT COUNT(*)::int AS bound_licenses
+         FROM license_assignments
+         WHERE hardware_id = $1 AND is_active = TRUE`,
+        [id]
+      );
+      const boundLicenses = licRes.rows[0]?.bound_licenses ?? 0;
+      if (boundLicenses > 0) {
+        return {
+          status: 409 as const,
+          error: `Cannot delete this asset while ${boundLicenses} active software license(s) are bound to it. Please check in the license(s) first.`,
+        };
+      }
 
       const upd = await client.query<HardwareAssetRecord>(
         `UPDATE hardware_assets
@@ -319,13 +338,16 @@ export async function DELETE(
         ]
       );
 
-      return upd.rows[0];
+      return { status: 200 as const, asset: upd.rows[0] };
     });
 
-    if (!deleted) {
+    if (result.status === 404) {
       return NextResponse.json({ error: "Hardware asset not found" }, { status: 404 });
     }
-    return NextResponse.json({ asset: deleted });
+    if (result.status === 409) {
+      return NextResponse.json({ error: result.error }, { status: 409 });
+    }
+    return NextResponse.json({ asset: result.asset });
   } catch (err) {
     console.error("Soft delete hardware error:", err);
     return NextResponse.json({ error: "Failed to delete asset" }, { status: 500 });

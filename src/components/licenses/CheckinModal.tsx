@@ -99,7 +99,6 @@ export function CheckinModal({
             type="text"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="e.g. Offboarding / Reassignment"
             className="input-dark"
           />
         </div>

@@ -25,15 +25,15 @@ export interface NavItem {
   href: string;
   label: string;
   iconName:
-    | "dashboard"
-    | "hardware"
-    | "office-assets"
-    | "licenses"
-    | "users"
-    | "categories"
-    | "alerts"
-    | "master-data"
-    | "my-assets";
+  | "dashboard"
+  | "hardware"
+  | "office-assets"
+  | "licenses"
+  | "users"
+  | "categories"
+  | "alerts"
+  | "master-data"
+  | "my-assets";
   roles: UserRole[];
 }
 
@@ -46,7 +46,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     href: "/hardware",
-    label: "Hardware & QR",
+    label: "Hardware",
     iconName: "hardware",
     roles: ["ADMIN"],
   },
@@ -155,11 +155,10 @@ export function Sidebar({ user }: SidebarProps) {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors duration-150 ${
-                isActive
+              className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors duration-150 ${isActive
                   ? "bg-blue-600 text-white font-semibold shadow-[0_2px_8px_rgba(37,99,235,0.3)]"
                   : "font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
-              }`}
+                }`}
             >
               <span className={isActive ? "text-white" : "text-slate-400"}>
                 {renderNavIcon(item.iconName, "h-4 w-4 shrink-0")}

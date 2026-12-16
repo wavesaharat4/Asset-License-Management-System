@@ -14,14 +14,11 @@ import {
   User,
   Wrench,
   Clock,
-  Download,
-  FileText,
   Pencil,
   Trash2,
   TrendingDown,
 } from "lucide-react";
 import type {
-  AssetDocumentRecord,
   CategoryRecord,
   HardwareAssetRecord,
   HardwareLogRecord,
@@ -48,7 +45,6 @@ export default function HardwareDetailPage() {
   const [boundLicenses, setBoundLicenses] = useState<LicenseAssignmentRecord[]>(
     []
   );
-  const [documents, setDocuments] = useState<AssetDocumentRecord[]>([]);
   const [me, setMe] = useState<SessionUser | null>(null);
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [categories, setCategories] = useState<CategoryRecord[]>([]);
@@ -77,7 +73,6 @@ export default function HardwareDetailPage() {
       setAsset(hwData.asset);
       setLogs(hwData.logs || []);
       setBoundLicenses(hwData.boundLicenses || []);
-      setDocuments(hwData.documents || []);
 
       if (currentUser?.role === "ADMIN") {
         const catType =
@@ -462,84 +457,6 @@ export default function HardwareDetailPage() {
           )}
         </div>
       )}
-
-      {/* Signed Documents */}
-      <div className="surface-card p-5">
-        <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 mb-3">
-          <FileText className="h-4 w-4 text-sky-600" />
-          Signed Documents ({documents.length})
-        </div>
-        {documents.length === 0 ? (
-          <div className="text-xs text-slate-500">
-            No signed borrow/return documents linked to this asset
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {documents.map((doc) => (
-              <div
-                key={doc.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 surface-subtle p-3"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge
-                      variant={
-                        doc.doc_type === "BORROW_FORM"
-                          ? "sky"
-                          : doc.doc_type === "RETURN_FORM"
-                            ? "emerald"
-                            : "slate"
-                      }
-                    >
-                      {doc.doc_type === "BORROW_FORM"
-                        ? "Borrow Form"
-                        : doc.doc_type === "RETURN_FORM"
-                          ? "Return Form"
-                          : doc.doc_type === "BORROW_RETURN_FORM"
-                            ? "Borrow / Return"
-                            : "Other"}
-                    </Badge>
-                    <span className="text-sm font-medium text-slate-900 truncate">
-                      {doc.title}
-                    </span>
-                  </div>
-                  <div className="text-xs text-slate-600 mt-1 flex flex-wrap gap-2">
-                    {doc.user_name && (
-                      <Link
-                        href={`/users/${doc.user_id}`}
-                        className="text-sky-700 hover:underline font-medium"
-                      >
-                        {doc.user_name}
-                      </Link>
-                    )}
-                    <span>· {formatThaiDateTime(doc.created_at)}</span>
-                    {doc.uploaded_by_name && (
-                      <span>· Uploaded by {doc.uploaded_by_name}</span>
-                    )}
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <a
-                    href={`/api/documents/${doc.id}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn-secondary h-8 px-2.5 py-1 text-xs"
-                  >
-                    Open
-                  </a>
-                  <a
-                    href={`/api/documents/${doc.id}?download=1`}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-300/90 bg-white hover:border-slate-400 text-slate-700 transition-colors"
-                    title="Download"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                  </a>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
 
       {/* History */}
       <div className="surface-card p-5">

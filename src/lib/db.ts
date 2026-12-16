@@ -5,6 +5,22 @@ declare global {
   var __bmspPgPool: Pool | undefined;
 }
 
+function shouldUseSsl(connectionString: string): boolean {
+  if (process.env.PGSSLMODE === "disable") return false;
+  if (
+    process.env.PGSSLMODE === "require" ||
+    connectionString.includes("sslmode=require") ||
+    connectionString.includes("supabase.co") ||
+    connectionString.includes("supabase.com")
+  ) {
+    return true;
+  }
+  const isLocal =
+    connectionString.includes("localhost") ||
+    connectionString.includes("127.0.0.1");
+  return process.env.NODE_ENV === "production" && !isLocal;
+}
+
 function createPool(): Pool {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
@@ -13,7 +29,10 @@ function createPool(): Pool {
 
   return new Pool({
     connectionString,
-    max: 15,
+    ssl: shouldUseSsl(connectionString)
+      ? { rejectUnauthorized: false }
+      : undefined,
+    max: process.env.VERCEL ? 5 : 15,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 5_000,
   });

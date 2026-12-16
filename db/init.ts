@@ -16,7 +16,14 @@ async function main() {
   const schemaPath = path.resolve(process.cwd(), "db", "schema.sql");
   const sql = fs.readFileSync(schemaPath, "utf-8");
 
-  const pool = new Pool({ connectionString });
+  const useSsl =
+    connectionString.includes("supabase.co") ||
+    connectionString.includes("supabase.com") ||
+    connectionString.includes("sslmode=require");
+  const pool = new Pool({
+    connectionString,
+    ssl: useSsl ? { rejectUnauthorized: false } : undefined,
+  });
 
   try {
     console.log("Initializing PostgreSQL schema from db/schema.sql...");

@@ -45,7 +45,8 @@ export async function GET(request: Request) {
         WHERE la.user_id = u.id AND la.is_active = TRUE
       ) AS license_count
     FROM users u
-    ${activeOnly ? "WHERE u.is_active = TRUE" : ""}
+    WHERE u.is_deleted = FALSE
+    ${activeOnly ? "AND u.is_active = TRUE" : ""}
     ORDER BY u.employee_code ASC
   `;
 

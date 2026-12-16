@@ -30,10 +30,10 @@ function waitForCommit(): Promise<void> {
 }
 
 const BASE_SWAL_OPTIONS = {
-  background: "rgba(255, 255, 255, 0.92)",
+  background: "#ffffff",
   color: "#0f172a",
   cancelButtonColor: "#64748b",
-  backdrop: "rgba(15, 23, 42, 0.25)",
+  backdrop: "rgba(15, 23, 42, 0.35)",
   customClass: {
     popup: "swal-clean-popup",
   },

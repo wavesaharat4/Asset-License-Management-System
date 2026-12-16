@@ -166,7 +166,6 @@ export function LicenseFormModal({
               required
               value={licenseName}
               onChange={(e) => setLicenseName(e.target.value)}
-              placeholder="Microsoft 365 Business Premium"
               className="input-dark"
             />
           </div>
@@ -179,7 +178,6 @@ export function LicenseFormModal({
               required
               value={vendor}
               onChange={(e) => setVendor(e.target.value)}
-              placeholder="Microsoft"
               className="input-dark"
             />
           </div>
@@ -289,7 +287,6 @@ export function LicenseFormModal({
               min="1"
               value={validityDays}
               onChange={(e) => setValidityDays(e.target.value)}
-              placeholder="365"
               className="input-dark"
             />
           </div>
@@ -373,7 +370,6 @@ export function LicenseFormModal({
               rows={5}
               value={licenseKey}
               onChange={(e) => setLicenseKey(e.target.value)}
-              placeholder={"XXXXX-XXXXX-XXXXX-00001\nXXXXX-XXXXX-XXXXX-00002\nXXXXX-XXXXX-XXXXX-00003"}
               className="input-dark font-mono text-xs"
             />
           </div>
@@ -388,11 +384,6 @@ export function LicenseFormModal({
               type="text"
               value={licenseKey}
               onChange={(e) => setLicenseKey(e.target.value)}
-              placeholder={
-                keyMode === "VOLUME_KEY"
-                  ? "XXXXX-XXXXX-XXXXX-XXXXX"
-                  : "Optional"
-              }
               className="input-dark font-mono"
             />
           </div>

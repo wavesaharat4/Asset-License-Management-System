@@ -2,11 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { FileUp } from "lucide-react";
-import type {
-  AssetDocumentType,
-  HardwareAssetRecord,
-  UserRecord,
-} from "@/types/itam";
+import type { AssetDocumentType, UserRecord } from "@/types/itam";
 import { Modal } from "@/components/ui/Modal";
 import { showError, showSuccess } from "@/lib/swal";
 
@@ -16,8 +12,6 @@ interface UploadSignedDocModalProps {
   onUploaded: () => void;
   user: UserRecord;
   defaultDocType?: AssetDocumentType;
-  availableAssets?: HardwareAssetRecord[];
-  defaultSelectedAssetIds?: string[];
 }
 
 function formatFileSize(bytes: number): string {
@@ -47,12 +41,9 @@ export function UploadSignedDocModal({
   onUploaded,
   user,
   defaultDocType = "BORROW_FORM",
-  availableAssets = [],
-  defaultSelectedAssetIds = [],
 }: UploadSignedDocModalProps) {
   const [docType, setDocType] = useState<AssetDocumentType>(defaultDocType);
   const [title, setTitle] = useState("");
-  const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
@@ -64,19 +55,10 @@ export function UploadSignedDocModal({
       defaultDocType === "BORROW_RETURN_FORM" ? "BORROW_FORM" : defaultDocType;
     setDocType(normalizedType);
     setTitle(buildDefaultTitle(normalizedType, user.full_name));
-    setSelectedAssetIds(defaultSelectedAssetIds);
     setNotes("");
     setFile(null);
     setError(null);
-  }, [open, defaultDocType, defaultSelectedAssetIds, user.full_name]);
-
-  function toggleAssetId(assetId: string) {
-    setSelectedAssetIds((prev) =>
-      prev.includes(assetId)
-        ? prev.filter((id) => id !== assetId)
-        : [...prev, assetId]
-    );
-  }
+  }, [open, defaultDocType, user.full_name]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -91,9 +73,6 @@ export function UploadSignedDocModal({
       const fd = new FormData();
       fd.append("doc_type", docType);
       fd.append("title", title.trim() || file.name);
-      if (selectedAssetIds.length > 0) {
-        fd.append("hardware_ids", JSON.stringify(selectedAssetIds));
-      }
       if (notes.trim()) fd.append("notes", notes.trim());
       fd.append("file", file);
 
@@ -165,58 +144,6 @@ export function UploadSignedDocModal({
             className="input-dark"
           />
         </div>
-
-        {availableAssets.length > 0 && (
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-medium text-slate-700">
-                Linked Assets ({selectedAssetIds.length} selected)
-              </label>
-              <div className="flex items-center gap-2 text-[11px]">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSelectedAssetIds(availableAssets.map((a) => a.id))
-                  }
-                  className="text-sky-700 hover:underline font-medium"
-                >
-                  Select all
-                </button>
-                {selectedAssetIds.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedAssetIds([])}
-                    className="text-slate-500 hover:underline"
-                  >
-                    Clear
-                  </button>
-                )}
-              </div>
-            </div>
-            <div className="max-h-36 overflow-y-auto rounded-xl border border-slate-300/85 bg-slate-50/70 divide-y divide-slate-200/70">
-              {availableAssets.map((asset) => {
-                const checked = selectedAssetIds.includes(asset.id);
-                return (
-                  <label
-                    key={asset.id}
-                    className="flex items-center gap-2.5 px-3 py-2 text-xs cursor-pointer hover:bg-white transition-colors"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleAssetId(asset.id)}
-                      className="rounded border-slate-300"
-                    />
-                    <span className="font-mono font-semibold text-sky-700 shrink-0">
-                      {asset.asset_tag}
-                    </span>
-                    <span className="text-slate-800 truncate">{asset.name}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
         <div>
           <label className="block text-xs font-medium text-slate-700 mb-1">

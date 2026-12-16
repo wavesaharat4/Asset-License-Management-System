@@ -19,11 +19,12 @@ export async function GET(request: Request) {
   const type = searchParams.get("type");
 
   const params: unknown[] = [];
-  let whereClause = "";
+  const conditions = ["is_deleted = FALSE"];
   if (type === "HARDWARE" || type === "SOFTWARE" || type === "OFFICE_ASSET") {
-    whereClause = "WHERE type = $1";
     params.push(type);
+    conditions.push(`type = $${params.length}`);
   }
+  const whereClause = `WHERE ${conditions.join(" AND ")}`;
 
   const res = await query<CategoryRecord>(
     `SELECT id, name, type, description, spec_template, created_at
