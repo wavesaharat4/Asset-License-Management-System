@@ -10,6 +10,8 @@ import {
   UserCheck,
   ExternalLink,
   Trash2,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import type { UserRecord, UserRole } from "@/types/itam";
 import { Modal } from "@/components/ui/Modal";
@@ -37,6 +39,7 @@ export default function MasterDataPage() {
     is_active: true,
   });
   const [userSaving, setUserSaving] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const loadData = useCallback(async () => {
     if (!getCached("/api/users")) {
@@ -75,6 +78,7 @@ export default function MasterDataPage() {
       role: "USER",
       is_active: true,
     });
+    setShowPassword(false);
     setUserModalOpen(true);
   }
 
@@ -90,6 +94,7 @@ export default function MasterDataPage() {
       role: u.role,
       is_active: u.is_active,
     });
+    setShowPassword(false);
     setUserModalOpen(true);
   }
 
@@ -442,16 +447,31 @@ export default function MasterDataPage() {
                 </>
               )}
             </label>
-            <input
-              type="password"
-              required={!editingUser}
-              minLength={6}
-              value={userForm.password}
-              onChange={(e) =>
-                setUserForm({ ...userForm, password: e.target.value })
-              }
-              className="input-dark"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                required={!editingUser}
+                minLength={6}
+                autoComplete="new-password"
+                value={userForm.password}
+                onChange={(e) =>
+                  setUserForm({ ...userForm, password: e.target.value })
+                }
+                className="input-dark pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 transition-colors"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
           </div>
 
           <label className="flex items-center gap-2 text-sm text-slate-700">

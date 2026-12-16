@@ -82,15 +82,6 @@ function LoginFormContent() {
             </p>
           </div>
 
-          {safeCallback && (
-            <div className="mb-4 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-600">
-              Redirect after sign in:{" "}
-              <span className="font-mono font-medium text-slate-900">
-                {safeCallback}
-              </span>
-            </div>
-          )}
-
           {error && (
             <div className="mb-4 rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-medium text-rose-700">
               {error}
@@ -114,7 +105,6 @@ function LoginFormContent() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@bmsp.co.th"
                   className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/10"
                 />
               </div>
@@ -136,7 +126,6 @@ function LoginFormContent() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
                   className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/10"
                 />
                 <button
