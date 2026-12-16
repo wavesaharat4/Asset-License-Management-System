@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { X, LogOut, Shield, User as UserIcon } from "lucide-react";
+import { X, LogOut, Shield, User as UserIcon, KeyRound } from "lucide-react";
 import type { SessionUser } from "@/types/itam";
 import { confirmAction } from "@/lib/swal";
 import { NAV_ITEMS, renderNavIcon } from "@/components/layout/Sidebar";
@@ -12,10 +12,16 @@ import { BrandLogo } from "@/components/layout/BrandLogo";
 interface MobileNavProps {
   open: boolean;
   onClose: () => void;
+  onChangePassword: () => void;
   user: SessionUser;
 }
 
-export function MobileNav({ open, onClose, user }: MobileNavProps) {
+export function MobileNav({
+  open,
+  onClose,
+  onChangePassword,
+  user,
+}: MobileNavProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -101,6 +107,15 @@ export function MobileNav({ open, onClose, user }: MobileNavProps) {
               </div>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={onChangePassword}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-transparent px-3 py-2 text-xs font-medium text-slate-300 hover:border-blue-500/60 hover:bg-blue-500/15 hover:text-blue-200 transition-colors"
+          >
+            <KeyRound className="h-3.5 w-3.5" />
+            <span>Change Password</span>
+          </button>
 
           <button
             type="button"

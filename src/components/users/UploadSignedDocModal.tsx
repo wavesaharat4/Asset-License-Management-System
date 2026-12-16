@@ -129,6 +129,9 @@ export function UploadSignedDocModal({
             <option value="RETURN_FORM">Return Form</option>
             <option value="OTHER">Other Document</option>
           </select>
+          <p className="mt-1 text-[11px] text-slate-500">
+            Select document category (auto-generates default title)
+          </p>
         </div>
 
         <div>
@@ -140,9 +143,11 @@ export function UploadSignedDocModal({
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Document title"
             className="input-dark"
           />
+          <p className="mt-1 text-[11px] text-slate-500">
+            Required · Display title stored in this employee&apos;s document history
+          </p>
         </div>
 
         <div>
@@ -165,6 +170,9 @@ export function UploadSignedDocModal({
               Selected: {file.name} ({formatFileSize(file.size)})
             </div>
           )}
+          <p className="mt-1 text-[11px] text-slate-500">
+            Required · Valid PDF, JPG, PNG, or WebP file up to 15 MB (verified by file signature)
+          </p>
         </div>
 
         <div>
@@ -175,9 +183,11 @@ export function UploadSignedDocModal({
             type="text"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Additional notes (optional)"
             className="input-dark"
           />
+          <p className="mt-1 text-[11px] text-slate-500">
+            Optional · Additional remarks for this signed document
+          </p>
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-200/80">

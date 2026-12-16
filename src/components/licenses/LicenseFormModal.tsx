@@ -168,6 +168,9 @@ export function LicenseFormModal({
               onChange={(e) => setLicenseName(e.target.value)}
               className="input-dark"
             />
+            <p className="mt-1 text-[11px] text-slate-500">
+              Software product and plan/edition name
+            </p>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -180,6 +183,9 @@ export function LicenseFormModal({
               onChange={(e) => setVendor(e.target.value)}
               className="input-dark"
             />
+            <p className="mt-1 text-[11px] text-slate-500">
+              Publisher or supplier company name
+            </p>
           </div>
         </div>
 
@@ -215,6 +221,9 @@ export function LicenseFormModal({
               <option value="OEM">OEM (Hardware-Bound)</option>
               <option value="OPEN_SOURCE">Open Source</option>
             </select>
+            <p className="mt-1 text-[11px] text-slate-500">
+              OEM requires binding to a hardware device
+            </p>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -229,6 +238,9 @@ export function LicenseFormModal({
               <option value="EXPIRED">EXPIRED</option>
               <option value="REVOKED">REVOKED</option>
             </select>
+            <p className="mt-1 text-[11px] text-slate-500">
+              REVOKED requires 0 assigned seats
+            </p>
           </div>
         </div>
 
@@ -247,6 +259,9 @@ export function LicenseFormModal({
                 First Activation (from checkout)
               </option>
             </select>
+            <p className="mt-1 text-[11px] text-slate-500">
+              Fixed contract date or countdown from first checkout
+            </p>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -261,6 +276,9 @@ export function LicenseFormModal({
               <option value="VOLUME_KEY">Volume Key</option>
               <option value="INDIVIDUAL_KEYS">Individual Keys</option>
             </select>
+            <p className="mt-1 text-[11px] text-slate-500">
+              SSO (no key), shared Volume Key, or 1 key per seat
+            </p>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -274,6 +292,11 @@ export function LicenseFormModal({
               onChange={(e) => setTotalSeats(e.target.value)}
               className="input-dark"
             />
+            <p className="mt-1 text-[11px] text-slate-500">
+              {license
+                ? `Whole number ≥ ${license.assigned_seats} (currently assigned)`
+                : "Whole number ≥ 0"}
+            </p>
           </div>
         </div>
 
@@ -289,6 +312,9 @@ export function LicenseFormModal({
               onChange={(e) => setValidityDays(e.target.value)}
               className="input-dark"
             />
+            <p className="mt-1 text-[11px] text-slate-500">
+              Whole number ≥ 1 (for First Activation)
+            </p>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -302,6 +328,9 @@ export function LicenseFormModal({
               onChange={(e) => setPurchaseCost(e.target.value)}
               className="input-dark"
             />
+            <p className="mt-1 text-[11px] text-slate-500">
+              Number ≥ 0 (up to 2 decimals)
+            </p>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -313,6 +342,9 @@ export function LicenseFormModal({
               onChange={(e) => setStartDate(e.target.value)}
               className="input-dark"
             />
+            <p className="mt-1 text-[11px] text-slate-500">
+              Optional · Contract start date
+            </p>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -324,6 +356,9 @@ export function LicenseFormModal({
               onChange={(e) => setExpiryDate(e.target.value)}
               className="input-dark"
             />
+            <p className="mt-1 text-[11px] text-slate-500">
+              Optional · Triggers 30 / 15 / 7-day alerts
+            </p>
           </div>
         </div>
 
@@ -372,6 +407,9 @@ export function LicenseFormModal({
               onChange={(e) => setLicenseKey(e.target.value)}
               className="input-dark font-mono text-xs"
             />
+            <p className="text-[11px] text-slate-500">
+              Enter 1 unique key per line · Blank and duplicate lines are removed automatically
+            </p>
           </div>
         ) : (
           <div>
@@ -386,6 +424,11 @@ export function LicenseFormModal({
               onChange={(e) => setLicenseKey(e.target.value)}
               className="input-dark font-mono"
             />
+            <p className="mt-1 text-[11px] text-slate-500">
+              {keyMode === "VOLUME_KEY"
+                ? "Single shared key used across all assigned seats"
+                : "Optional · Leave blank for SSO / account-based licenses"}
+            </p>
           </div>
         )}
 

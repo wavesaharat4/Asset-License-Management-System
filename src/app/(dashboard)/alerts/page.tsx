@@ -353,8 +353,8 @@ export default function AlertsPage() {
                 className="input-dark pl-9"
               />
             </div>
-            <p className="mt-1.5 text-xs text-slate-500">
-              Use commas to separate multiple email addresses. Alerts are sent here automatically along with the assigned asset or license holders.
+            <p className="mt-1.5 text-[11px] text-slate-500">
+              Required · Valid email format · Separate multiple addresses with commas (duplicates removed automatically). Alerts are also sent to assigned asset/license holders.
             </p>
           </div>
 

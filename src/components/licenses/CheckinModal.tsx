@@ -101,6 +101,9 @@ export function CheckinModal({
             onChange={(e) => setNotes(e.target.value)}
             className="input-dark"
           />
+          <p className="mt-1 text-[11px] text-slate-500">
+            Optional · Reason for returning this seat (returns seat &amp; key to available pool)
+          </p>
         </div>
 
         <div className="flex justify-end gap-2 pt-3 border-t border-slate-200/60">

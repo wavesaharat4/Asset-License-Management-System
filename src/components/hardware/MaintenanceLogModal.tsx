@@ -140,6 +140,9 @@ export function MaintenanceLogModal({
                 <option value="REPAIR_SENT">Send to Repair</option>
                 <option value="REPAIR_COMPLETED">Repair Completed</option>
               </select>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Choose whether sending out or closing a repair
+              </p>
             </div>
             <div>
               <span className="block text-xs font-medium text-slate-700 mb-1">
@@ -148,6 +151,9 @@ export function MaintenanceLogModal({
               <div className="flex h-[38px] items-center rounded-xl border border-slate-200 bg-white px-3">
                 <StatusPill status={targetStatus} />
               </div>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Asset status will update automatically on save
+              </p>
             </div>
           </div>
         </div>
@@ -163,6 +169,9 @@ export function MaintenanceLogModal({
               onChange={(e) => setRepairVendor(e.target.value)}
               className="input-dark"
             />
+            <p className="mt-1 text-[11px] text-amber-800/80">
+              Optional · Service center or vendor name
+            </p>
           </div>
           <div>
             <label className="block text-xs font-medium text-amber-900 mb-1">
@@ -176,6 +185,9 @@ export function MaintenanceLogModal({
               onChange={(e) => setRepairCost(e.target.value)}
               className="input-dark"
             />
+            <p className="mt-1 text-[11px] text-amber-800/80">
+              Optional · Number ≥ 0 (up to 2 decimal places)
+            </p>
           </div>
         </div>
 
@@ -190,6 +202,9 @@ export function MaintenanceLogModal({
             onChange={(e) => setNotes(e.target.value)}
             className="input-dark"
           />
+          <p className="mt-1 text-[11px] text-slate-500">
+            Required · Enter issue details, vendor ticket number, or resolution
+          </p>
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">

@@ -369,6 +369,9 @@ export default function CategoriesPage() {
                 onChange={(e) => setName(e.target.value)}
                 className="input-dark"
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Unique category name · Cannot duplicate existing categories
+              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -383,6 +386,9 @@ export default function CategoriesPage() {
                 <option value="OFFICE_ASSET">OFFICE_ASSET (Furniture &amp; Office)</option>
                 <option value="SOFTWARE">SOFTWARE</option>
               </select>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Determines which inventory section uses this category
+              </p>
             </div>
           </div>
 
@@ -396,6 +402,9 @@ export default function CategoriesPage() {
               onChange={(e) => setDescription(e.target.value)}
               className="input-dark"
             />
+            <p className="mt-1 text-[11px] text-slate-500">
+              Optional · Brief explanation of items in this category
+            </p>
           </div>
 
           {(type === "HARDWARE" || type === "OFFICE_ASSET") && (
@@ -424,6 +433,9 @@ export default function CategoriesPage() {
                   + Add
                 </button>
               </div>
+              <p className="text-[11px] text-slate-500">
+                Optional · Type a specification field name and press Enter or + Add
+              </p>
               <div className="flex flex-wrap gap-1.5">
                 {specTemplate.map((k) => (
                   <span

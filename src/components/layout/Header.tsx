@@ -5,6 +5,7 @@ import { Menu } from "lucide-react";
 import type { SessionUser } from "@/types/itam";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { BrandLogo } from "@/components/layout/BrandLogo";
+import { ChangePasswordModal } from "@/components/auth/ChangePasswordModal";
 
 interface HeaderProps {
   user: SessionUser;
@@ -12,6 +13,7 @@ interface HeaderProps {
 
 export function Header({ user }: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [changePwOpen, setChangePwOpen] = useState(false);
 
   return (
     <>
@@ -32,7 +34,16 @@ export function Header({ user }: HeaderProps) {
       <MobileNav
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
+        onChangePassword={() => {
+          setMobileOpen(false);
+          setChangePwOpen(true);
+        }}
         user={user}
+      />
+
+      <ChangePasswordModal
+        open={changePwOpen}
+        onClose={() => setChangePwOpen(false)}
       />
     </>
   );

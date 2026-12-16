@@ -141,6 +141,9 @@ export function CheckoutModal({
                 );
               })}
           </select>
+          <p className="mt-1 text-[11px] text-slate-500">
+            Select an employee or hardware device (at least one required) · Active employees only
+          </p>
         </div>
 
         <div>
@@ -166,6 +169,11 @@ export function CheckoutModal({
                 );
               })}
           </select>
+          <p className="mt-1 text-[11px] text-slate-500">
+            {isOem
+              ? "Required for OEM · Permanently bound to this device"
+              : "Optional · Devices already bound to this license are disabled"}
+          </p>
         </div>
 
         {license.key_mode !== "IDENTITY_BASED" && (
@@ -204,6 +212,11 @@ export function CheckoutModal({
                 className="input-dark font-mono"
               />
             )}
+            <p className="mt-1 text-[11px] text-slate-500">
+              {isIndividualKeys
+                ? "Required · Must be an unused unique key for this seat"
+                : "Optional · Defaults to the shared Volume Key if left blank"}
+            </p>
           </div>
         )}
 
@@ -217,6 +230,9 @@ export function CheckoutModal({
             onChange={(e) => setNotes(e.target.value)}
             className="input-dark"
           />
+          <p className="mt-1 text-[11px] text-slate-500">
+            Optional · Ticket number or assignment remarks
+          </p>
         </div>
 
         <div className="flex justify-end gap-2 pt-3 border-t border-slate-200/60">

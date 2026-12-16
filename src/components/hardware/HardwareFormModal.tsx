@@ -345,6 +345,9 @@ export function HardwareFormModal({
                 onChange={(e) => setAssetTag(e.target.value)}
                 className="input-dark font-mono"
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Unique code · Cannot duplicate existing assets
+              </p>
             </div>
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -357,6 +360,11 @@ export function HardwareFormModal({
                 onChange={(e) => setName(e.target.value)}
                 className="input-dark"
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                {isOfficeAsset
+                  ? "Furniture or office item name and size/model"
+                  : "Device brand, model, or descriptive name"}
+              </p>
             </div>
           </div>
 
@@ -381,6 +389,9 @@ export function HardwareFormModal({
                   ))
                 )}
               </select>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Loads default spec fields for this category
+              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -394,6 +405,11 @@ export function HardwareFormModal({
                 onChange={(e) => setSerialNumber(e.target.value)}
                 className="input-dark font-mono"
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                {isOfficeAsset
+                  ? "Optional · Must be unique if entered"
+                  : "Required (min 2 chars) · Must be unique"}
+              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -411,6 +427,9 @@ export function HardwareFormModal({
                 <option value="MAINTENANCE">Maintenance</option>
                 <option value="RETIRED">Retired</option>
               </select>
+              <p className="mt-1 text-[11px] text-slate-500">
+                In Stock / Retired automatically clears Assigned Holder
+              </p>
             </div>
           </div>
         </div>
@@ -433,6 +452,9 @@ export function HardwareFormModal({
                 onChange={(e) => setLocation(e.target.value)}
                 className="input-dark"
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Building, floor, room, or storage area
+              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -452,6 +474,9 @@ export function HardwareFormModal({
                     </option>
                   ))}
               </select>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Optional · Active employees only · Auto-syncs with Status
+              </p>
             </div>
           </div>
         </div>
@@ -474,6 +499,9 @@ export function HardwareFormModal({
                 onChange={(e) => setPurchaseDate(e.target.value)}
                 className="input-dark"
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Acquisition date (used for depreciation)
+              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -487,6 +515,9 @@ export function HardwareFormModal({
                 onChange={(e) => setPurchaseCost(e.target.value)}
                 className="input-dark"
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Number ≥ 0 (up to 2 decimal places)
+              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -498,6 +529,9 @@ export function HardwareFormModal({
                 onChange={(e) => setWarrantyExpiryDate(e.target.value)}
                 className="input-dark"
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Optional · Triggers 30 / 15 / 7-day alerts
+              </p>
             </div>
           </div>
 
@@ -515,6 +549,9 @@ export function HardwareFormModal({
                 onChange={(e) => setUsefulLifeYears(e.target.value)}
                 className="input-dark"
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Whole number 1–50 years (default: {isOfficeAsset ? "5" : "3"} yrs)
+              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -528,6 +565,9 @@ export function HardwareFormModal({
                 onChange={(e) => setSalvageValue(e.target.value)}
                 className="input-dark"
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Residual value ≥ 0 at end of useful life (default: ฿1)
+              </p>
             </div>
           </div>
 
@@ -576,6 +616,9 @@ export function HardwareFormModal({
               onChange={(e) => setNotes(e.target.value)}
               className="input-dark"
             />
+            <p className="mt-1 text-[11px] text-slate-500">
+              Optional · Additional remarks or condition notes
+            </p>
           </div>
         </div>
 

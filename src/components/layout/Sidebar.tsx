@@ -20,6 +20,7 @@ import {
 import type { SessionUser, UserRole } from "@/types/itam";
 import { confirmAction } from "@/lib/swal";
 import { BrandLogo } from "@/components/layout/BrandLogo";
+import { ChangePasswordModal } from "@/components/auth/ChangePasswordModal";
 
 export interface NavItem {
   href: string;
@@ -125,6 +126,7 @@ export function Sidebar({ user }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [changePwOpen, setChangePwOpen] = useState(false);
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(user.role));
 
   async function handleLogout() {
@@ -195,6 +197,15 @@ export function Sidebar({ user }: SidebarProps) {
 
         <button
           type="button"
+          onClick={() => setChangePwOpen(true)}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-transparent px-3 py-2 text-xs font-medium text-slate-300 hover:border-blue-500/60 hover:bg-blue-500/15 hover:text-blue-200 transition-colors"
+        >
+          <KeyRound className="h-3.5 w-3.5" />
+          <span>Change Password</span>
+        </button>
+
+        <button
+          type="button"
           onClick={handleLogout}
           disabled={loggingOut}
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-transparent px-3 py-2 text-xs font-medium text-slate-300 hover:border-rose-500/60 hover:bg-rose-500/15 hover:text-rose-300 transition-colors disabled:opacity-50"
@@ -203,6 +214,11 @@ export function Sidebar({ user }: SidebarProps) {
           <span>{loggingOut ? "Signing out..." : "Sign Out"}</span>
         </button>
       </div>
+
+      <ChangePasswordModal
+        open={changePwOpen}
+        onClose={() => setChangePwOpen(false)}
+      />
     </aside>
   );
 }

@@ -357,6 +357,9 @@ export default function MasterDataPage() {
                 }
                 className="input-dark font-mono"
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Unique employee ID · Cannot duplicate existing staff
+              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -372,6 +375,9 @@ export default function MasterDataPage() {
                 <option value="USER">USER (Standard Employee)</option>
                 <option value="ADMIN">ADMIN (IT Administrator)</option>
               </select>
+              <p className="mt-1 text-[11px] text-slate-500">
+                USER accesses My Assets &amp; QR view; ADMIN manages all data
+              </p>
             </div>
           </div>
 
@@ -389,6 +395,9 @@ export default function MasterDataPage() {
                 }
                 className="input-dark"
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Employee full name (used on borrow/return PDF forms)
+              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -403,6 +412,9 @@ export default function MasterDataPage() {
                 }
                 className="input-dark"
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Unique work email · Used for login and expiry alerts
+              </p>
             </div>
           </div>
 
@@ -420,6 +432,9 @@ export default function MasterDataPage() {
                 }
                 className="input-dark"
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Department or team name
+              </p>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
@@ -433,6 +448,9 @@ export default function MasterDataPage() {
                 }
                 className="input-dark"
               />
+              <p className="mt-1 text-[11px] text-slate-500">
+                Optional · Job title
+              </p>
             </div>
           </div>
 
@@ -472,6 +490,11 @@ export default function MasterDataPage() {
                 )}
               </button>
             </div>
+            <p className="mt-1 text-[11px] text-slate-500">
+              {editingUser
+                ? "Optional · Min 6 characters if setting a new password"
+                : "Required · At least 6 characters"}
+            </p>
           </div>
 
           <label className="flex items-center gap-2 text-sm text-slate-700">

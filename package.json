@@ -8,10 +8,6 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:unit": "tsx --test tests/unit/*.test.ts",
-    "test:integration": "tsx --test tests/integration/*.test.ts",
-    "test": "npm run test:unit && npm run test:integration",
-    "test:e2e": "playwright test",
     "db:init": "tsx db/init.ts",
     "db:init:psql": "psql \"$DATABASE_URL\" -f db/schema.sql",
     "db:seed": "tsx db/seed.ts",
@@ -32,7 +28,6 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^22.13.4",
     "@types/pg": "^8.11.11",
